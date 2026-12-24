@@ -467,8 +467,8 @@ hud();updateQuest();drawMap();
 const TRACKS={
  // chords are root notes (MIDI numbers); lead is one note per half beat, as steps above the root
  menu:{bpm:96,chords:[40,40,36,38],lead:[12,null,19,null,15,null,null,22,null,19,null,null,15,null,14,null]},
- game:{bpm:132,chords:[38,34,41,36],lead:[24,null,24,27,null,31,null,29,27,null,24,null,22,24,null,null]},
- boss:{bpm:156,chords:[37,37,38,35],lead:[24,25,24,null,31,null,30,24,25,null,24,32,31,null,25,null]}
+ game:{bpm:150,chords:[38,34,41,36],lead:[24,null,31,29,null,27,26,null,24,null,27,31,null,34,31,29]},
+ boss:{bpm:172,chords:[38,39,34,37],lead:[36,35,31,null,36,35,30,null,34,31,null,27,30,31,34,36]}
 };
 function makeBand(ctx,out){
  const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
@@ -476,6 +476,10 @@ function makeBand(ctx,out){
  const tone=(t,midi,len,type,vol,cutoff)=>{const o=ctx.createOscillator(),f=ctx.createBiquadFilter();o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);f.type='lowpass';f.frequency.value=cutoff;o.connect(f);f.connect(env(t,vol,len));o.start(t);o.stop(t+len+.05)};
  const kick=t=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);o.connect(env(t,.8,.2));o.start(t);o.stop(t+.25)};
  const hiss=(t,len,vol,freq)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=freq;s.connect(f);f.connect(env(t,vol,len));s.start(t,Math.random()*.5);s.stop(t+len+.05)};
+ const amp=ctx.createWaveShaper(),curve=new Float32Array(1024);for(let i=0;i<1024;i++)curve[i]=Math.tanh((i/511.5-1)*7);amp.curve=curve;amp.oversample='2x';
+ const low=ctx.createBiquadFilter(),cab=ctx.createBiquadFilter(),level=ctx.createGain();low.type='highpass';low.frequency.value=90;cab.type='lowpass';cab.frequency.value=3800;level.gain.value=.17;amp.connect(low);low.connect(cab);cab.connect(level);level.connect(out);
+ // Two slightly detuned strings per note; a short length with a low cutoff gives a palm mute.
+ const guitar=(t,midi,len,vol,cutoff=5000)=>{const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=cutoff;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.006);g.gain.setTargetAtTime(vol*.6,t+.02,len*.4);g.gain.setTargetAtTime(.0001,t+len*.85,.02);f.connect(g);g.connect(amp);for(const cents of [-7,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=440*Math.pow(2,(midi-69)/12);o.detune.value=cents;o.connect(f);o.start(t);o.stop(t+len+.15)}};
  // plays one sixteenth note of a track
  return (name,step,t)=>{
   const tr=TRACKS[name],sixteenth=60/tr.bpm/4,bar=Math.floor(step/16),root=tr.chords[bar%4],s=step%16,lead=step%2?null:tr.lead[(step/2+(bar%8>3?8:0))%16];
@@ -487,13 +491,18 @@ function makeBand(ctx,out){
    if(lead!==null&&bar%2)tone(t,root+lead+12,sixteenth*3,'square',.06,2200);
    return;
   }
-  const boss=name==='boss';
-  if(s%4===0||(boss&&(s===7||s===14)))kick(t);
-  if(s===4||s===12){hiss(t,.16,.32,1500);tone(t,52,.08,'triangle',.2,1200)}
-  if(s%2===0||boss)hiss(t,.035,s%4===2?.14:.07,7000);
-  if(s%2===0)tone(t,root+(s%4===2?12:0),sixteenth*1.7,'sawtooth',.22,boss?1400:900);
-  if(s===2||s===6||s===11)for(const k of [12,19,boss?25:24])tone(t,root+k,sixteenth*1.5,'sawtooth',.045,2600);
-  if(lead!==null&&(boss||bar%8>1)){tone(t,root+lead,sixteenth*1.8,'square',.09,3200);tone(t,root+lead+.12,sixteenth*1.8,'sawtooth',.045,3200)}
+  // Rock: palm-muted verse for 4 bars, then an open, soaring chorus for 4.
+  const boss=name==='boss',chorus=boss||bar%8>=4,fill=bar%4===3&&s>=12;
+  if(boss?(s%4<2):[0,6,8,11].includes(s))kick(t);
+  if(s===4||s===12||fill){hiss(t,.18,fill?.26:.38,1200);tone(t,55,.11,'triangle',.3,1500)}
+  if(s%2===0&&!fill)hiss(t,chorus?.14:.035,chorus?.09:.11,chorus?5000:8000);
+  if(s===0&&bar%4===0)hiss(t,.9,.16,3500);
+  if(s%2===0)tone(t,root-(root>39?12:0),sixteenth*1.8,'sawtooth',.2,500);
+  const chord=(len,vol,cut)=>{for(const k of [0,7,12])guitar(t,root+k,len,vol,cut)};
+  if(chorus){if([0,3,6,8,11,14].includes(s))chord(sixteenth*(s===14?1.8:2.8),.3,4500)}
+  else if([0,6,11].includes(s))chord(sixteenth*2.5,.34,3000);
+  else if(s%2===0||s===13||s===15)guitar(t,root,sixteenth*.7,.5,900);
+  if(lead!==null&&chorus)guitar(t,root+lead,sixteenth*2.2,.13,6000);
  };
 }
 const musicSettings={volume:.6,muted:false};
