@@ -333,10 +333,10 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  group.scale.setScalar(id==='uzi'?1.08:1);
  return group;
 }
-const WEAPON_NAMES={tessa:'Estate Sidearm',worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
+const WEAPON_NAMES={tessa:'Arc Relay',worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
 // Starting-weapon locker. Each drone has its own color-coded unlock tree.
 const WEAPON_SHOP={
- tessa:[{id:'tessa-sidearm',name:'Estate Sidearm',cost:0,type:'ranged',range:18,damage:32,visual:'default'},{id:'tessa-blade',name:'Heirloom Blade',cost:50,type:'melee',range:4.4,damage:50,visual:'greatblade'}],
+ tessa:[{id:'tessa-sidearm',name:'Arc Relay',cost:0,type:'ranged',range:20,damage:44,chain:true,visual:'default'},{id:'tessa-blade',name:'Heirloom Blade',cost:50,type:'melee',range:5,damage:60,visual:'greatblade'}],
  worker:[{id:'worker-blaster',name:'Colony Blaster',cost:0,type:'ranged',range:14,damage:25,visual:'default'},{id:'worker-arc',name:'Arc Carbine',cost:30,type:'ranged',range:19,damage:34,visual:'rifle'},{id:'worker-cryo',name:'Cryo Cannon',cost:55,type:'ranged',range:12,damage:43,visual:'cannon'}],
  uzi:[{id:'uzi-railgun',name:'Railgun',cost:0,type:'ranged',range:22,damage:31,visual:'default'},{id:'uzi-scatter',name:'Pulse Scattergun',cost:40,type:'ranged',range:10,damage:42,visual:'shotgun'},{id:'uzi-void',name:'Void Lance',cost:75,type:'ranged',range:28,damage:49,visual:'lance'}],
  n:[{id:'n-sword',name:'Solver Sword',cost:0,type:'melee',range:3.8,damage:36,visual:'default'},{id:'n-spear',name:'Sentinel Spear',cost:35,type:'melee',range:5.5,damage:44,visual:'spear'},{id:'n-greatblade',name:'Guardian Greatblade',cost:70,type:'melee',range:4.5,damage:54,visual:'greatblade'}],
@@ -355,11 +355,11 @@ for(const [skin,list] of Object.entries(WEAPON_SHOP)){
 function equippedWeaponId(skin=selectedSkin){return progress.weaponLoadout?.[skin]||WEAPON_SHOP[skin]?.[0]?.id;}
 function equippedWeapon(skin=selectedSkin){const list=WEAPON_SHOP[skin]||WEAPON_SHOP.worker;return list.find(w=>w.id===equippedWeaponId(skin))||list[0];}
 
-const COMBAT_KITS={tessa:{name:'Override Command',cooldown:10,range:13,damage:55,color:0x8dffc4},worker:{name:'Overcharge Shot',cooldown:9,range:19,damage:48,color:0x75e8f2},uzi:{name:'Railgun Burst',cooldown:8,range:25,damage:72,color:0xa56cff},n:{name:'Guardian Dash',cooldown:7,range:5,damage:52,color:0xffd34f},v:{name:'Frenzy Lunge',cooldown:6,range:6,damage:62,color:0xff5d9a},j:{name:'Precision Volley',cooldown:8,range:23,damage:58,color:0xff526d},doll:{name:'Solver Snare',cooldown:10,range:13,damage:42,color:0xff343f},cyn:{name:'Absolute Solver Pulse',cooldown:12,range:14,damage:66,color:0xff8a36}};
+const COMBAT_KITS={tessa:{name:'Override Command',cooldown:12,range:14,damage:66,color:0x8dffc4},worker:{name:'Overcharge Shot',cooldown:9,range:19,damage:48,color:0x75e8f2},uzi:{name:'Railgun Burst',cooldown:8,range:25,damage:72,color:0xa56cff},n:{name:'Guardian Dash',cooldown:7,range:5,damage:52,color:0xffd34f},v:{name:'Frenzy Lunge',cooldown:6,range:6,damage:62,color:0xff5d9a},j:{name:'Precision Volley',cooldown:8,range:23,damage:58,color:0xff526d},doll:{name:'Solver Snare',cooldown:10,range:13,damage:42,color:0xff343f},cyn:{name:'Absolute Solver Pulse',cooldown:12,range:14,damage:66,color:0xff8a36}};
 let abilityCooldown=0;
 // Each character's second hotbar weapon. Slot 1 stays their everyday weapon.
 const SPECIALS={
- tessa:{slot:'FLARE',name:'Signal Flare',icon:'✴',cooldown:8,color:0x8dffc4,info:'Burns and stuns everything around you'},
+ tessa:{slot:'BLACKOUT',name:'Blackout Protocol',icon:'✴',cooldown:12,color:0x8dffc4,info:'Halves the HP of nearby enemies and stuns them'},
  worker:{slot:'BATON',name:'Shock Baton',icon:'ϟ',cooldown:5,color:0x75e8f2,info:'Stuns everything close in front'},
  uzi:{slot:'GRENADE',name:'Plasma Grenade',icon:'✸',cooldown:7,color:0xa56cff,info:'Explodes on a group of enemies'},
  n:{slot:'HARPOON',name:'Harpoon',icon:'⚓',cooldown:5,color:0xffd34f,info:'Drags one enemy to you'},
@@ -368,7 +368,7 @@ const SPECIALS={
  doll:{slot:'HEX',name:'Crimson Hex',icon:'⬢',cooldown:9,color:0xff1f35,info:'Traps the 3 closest enemies in red crystal'},
  cyn:{slot:'NULL',name:'Null',icon:'∅',cooldown:12,color:0xd9c8ff,info:'Halves the HP of every nearby enemy'}
 };
-const BASIC_LABELS={tessa:'SIDEARM',worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
+const BASIC_LABELS={tessa:'RELAY',worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
 let specialCooldown=0;const effects=[];
 function updateSlots(){
  const k=SPECIALS[selectedSkin],slots=document.querySelectorAll('.slot');
@@ -477,7 +477,7 @@ function useSpecial(){
  else if(selectedSkin==='v'){hits=alive.filter(e=>dist(e)<4.5);ringEffect(here.clone().setY(1),4.5,k.color);ringEffect(here.clone().setY(1.6),3.5,k.color);player.userData.attackTimer=.34;hits.forEach(e=>hurt(e,42))}
  else if(selectedSkin==='j'){hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here).setY(0),along=to.dot(fwd);return along>0&&along<30&&to.addScaledVector(fwd,-along).length()<1.6});beamEffect(chest,chest.clone().addScaledVector(fwd,30),k.color);hits.forEach(e=>hurt(e,48))}
  else if(selectedSkin==='doll'){hits=alive.filter(e=>dist(e)<15).slice(0,3);hits.forEach(e=>{e.attack=3;beamEffect(chest,mid(e),k.color);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=effect(new THREE.OctahedronGeometry(.3),k.color,e.mesh.position.clone().add(new THREE.Vector3(Math.cos(a)*1.3,.9,Math.sin(a)*1.3)),{life:3});c.scale.y=2.6}hurt(e,30)})}
- else if(selectedSkin==='tessa'){hits=alive.filter(e=>dist(e)<8);ringEffect(here.clone().setY(1),8,k.color);hits.forEach(e=>{e.attack=2.5;hurt(e,40)})}
+ else if(selectedSkin==='tessa'){hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{e.attack=2.5;beamEffect(chest,mid(e),k.color);hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
  else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
  specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();sfx('special',selectedSkin);assets.setState(player,'attack');
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
@@ -903,7 +903,10 @@ function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s
 function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
 function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;if(net.role!=='guest'){p.active=false;p.mesh.visible=false}if(net.role==='guest'){net.send({t:'take',id:p.id});return}if(p.loot){collectLoot(p);return}sfx('pickup',selectedSkin);if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(weapon.chain){
+ const next=enemies.filter(o=>o!==e&&o.alive&&o.mesh.position.distanceTo(e.mesh.position)<9).sort((a,b)=>a.mesh.position.distanceTo(e.mesh.position)-b.mesh.position.distanceTo(e.mesh.position))[0];
+ if(next){beamEffect(e.mesh.position.clone().setY(1.2),next.mesh.position.clone().setY(1.2),0x8dffc4);hurt(next,weapon.damage/2,'ranged')}break}
+ if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
 function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=maxHp()){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(maxHp(),health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}if(net.role==='guest')net.send({t:'emp'});toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
 function useAbility(){
@@ -1031,7 +1034,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted|
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');assets.update(dt);player.position.y=Math.max(0,player.position.y);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?(sprinting?'run':'walk'):'idle');assets.update(dt);player.position.y=Math.max(0,player.position.y);
  if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}
  coopUpdate(dt);
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}

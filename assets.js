@@ -44,7 +44,7 @@ export async function createAssets(THREE, scene, onError) {
     group.children.forEach(c => c.visible = false);
     group.add(root);
     const mixer = new THREE.AnimationMixer(root), actions = {};
-    for (const state of ['idle', 'walk', 'attack']) {
+    for (const state of ['idle', 'walk', 'run', 'attack']) {
       const wanted = (cfg.animations?.[state] || state).toLowerCase();
       const clip = gltf.animations.find(c => c.name.toLowerCase() === wanted);
       if (clip) actions[state] = mixer.clipAction(clip);
@@ -57,7 +57,7 @@ export async function createAssets(THREE, scene, onError) {
   }
 
   function play(inst, state) {
-    const next = inst.actions[state] || inst.actions.idle;
+    const next = inst.actions[state] || (state === 'run' && inst.actions.walk) || inst.actions.idle;
     if (!next || next === inst.current) return;
     inst.current?.fadeOut(.15);
     next.reset().fadeIn(.15).play();

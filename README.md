@@ -10,7 +10,7 @@ next to each file (a CREDITS.md in this folder works well).
 {
   "models": {
     "uzi":   { "file": "models/uzi.glb", "scale": 1, "turn": 0, "lift": 0,
-               "animations": { "idle": "Idle", "walk": "Run", "attack": "Shoot" } },
+               "animations": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Shoot" } },
     "boss":  { "file": "models/boss.glb", "scale": 1.5 }
   },
   "sounds": {
@@ -26,5 +26,5 @@ Sound names (listed under a character id): `claw shot ability special hurt picku
 - For one map only, prefix an enemy id with `crystal_`, `reactor_`, `dunes_` or `spire_` (for example `dunes_boss`).
 - `turn` is in degrees. Use 180 if the model walks backwards.
 - `scale`: the built-in drones are about 2.4 units tall.
-- `animations` gives the clip names inside your file. Without it, clips called idle, walk and attack are used.
+- `animations` gives the clip names inside your file. Without it, clips called idle, walk, run and attack are used.
 - `.glb` only, with textures embedded. For phones aim for under 15k triangles and 1024px textures.
