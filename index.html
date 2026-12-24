@@ -87,56 +87,10 @@
   <div id="gameOver" class="overlay hidden">
     <div class="start-card pause-card"><div class="eyebrow">CRITICAL FAILURE</div><h2>DRONE OFFLINE</h2><p>Your signal has been lost in the snow.</p><button id="restartBtn" class="primary-btn">REBOOT DRONE <span>↻</span></button></div>
   </div>
+  <div id="victoryScreen" class="overlay hidden">
+    <div class="start-card pause-card"><div class="eyebrow">COPPER-9 // SECTOR REPORT</div><h2>SECTOR SECURED</h2><p>You completed every objective and eliminated the hostile threat. You can keep exploring the colony.</p><button id="continueExploreBtn" class="primary-btn">CONTINUE EXPLORING <span>→</span></button></div>
+  </div>
 
-
-  <script>
-  (function () {
-    window.__c9SelectedSkin = 'worker';
-    const skinDetails = {
-      worker:'Standard colony worker', uzi:'Purple hoodie colors + visor glow',
-      n:'Warm yellow eyes + pilot cap', v:'Pink eyes + sleek dark wings',
-      j:'Corporate silver + red accents', doll:'Crimson-and-black palette',
-      cyn:'Pale shell + orange solver glow'
-    };
-    function showStatus(message) {
-      const status = document.getElementById('statusText');
-      if (status) status.textContent = message;
-    }
-    document.addEventListener('click', function (event) {
-      const skinButton = event.target.closest && event.target.closest('[data-skin]');
-      if (skinButton) {
-        const id = skinButton.dataset.skin;
-        window.__c9SelectedSkin = id;
-        document.querySelectorAll('[data-skin]').forEach(function (button) {
-          button.classList.toggle('chosen', button.dataset.skin === id);
-        });
-        const description = document.getElementById('skinDescription');
-        if (description) description.textContent = skinDetails[id] || '';
-        if (typeof window.__c9ApplySkin === 'function') {
-          window.__c9ApplySkin(id, true);
-          event.stopImmediatePropagation();
-        }
-      }
-      if (event.target.closest && event.target.closest('#startBtn')) {
-        if (typeof window.__c9StartGame === 'function') {
-          window.__c9StartGame();
-          event.stopImmediatePropagation();
-        } else if (!window.__c9GameReady) {
-          window.__c9StartRequested = true;
-          showStatus('STARTING — LOADING 3D ENGINE');
-        }
-      }
-    }, true);
-    window.addEventListener('error', function (event) {
-      showStatus('GAME ERROR — REFRESH TO RETRY');
-      console.error('Copper-9 startup/runtime error:', event.error || event.message);
-    });
-    window.addEventListener('unhandledrejection', function (event) {
-      showStatus('GAME LOAD ERROR — CHECK CONNECTION');
-      console.error('Copper-9 loading error:', event.reason);
-    });
-  })();
-  </script>
   <script type="module" src="game.js"></script>
 </body>
 </html>

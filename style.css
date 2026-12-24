@@ -13,3 +13,13 @@
 @media(max-width:700px){.skin-picker{padding:8px;margin-bottom:12px}.skin-choice{min-height:43px;font-size:7px}.skin-choice i{width:13px;height:13px}.skin-heading{font-size:8px}.skin-picker>small{font-size:9px}}
 
 .action-btn.ability{background:#18213dcc;border-color:#b18cff;color:#d7bdff;width:49px;height:49px;font-size:16px}.action-btn.ability small{color:#cbb4ff}
+
+/* Mobile layout: keep the hotbar above the joystick/action row. */
+@media(max-width:700px){
+  .hotbar{bottom:122px;z-index:7}
+  .mobile-controls{bottom:12px;z-index:6}
+}
+@media(orientation:landscape) and (max-height:500px){
+  .hotbar{bottom:88px}
+  .mobile-controls{bottom:7px}
+}
