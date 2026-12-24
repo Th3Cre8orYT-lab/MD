@@ -27,19 +27,19 @@ const MAPS=[
   find:'Find the glowing cyan beacon at the uplink pylon, then tap USE.',
   buildings:[[-18,-17,7,14,11],[18,-17,7,14,11],[-36,-22,7,16,14],[36,-22,7,16,14],[-18,22,7,16,9],[18,22,7,16,9],[-36,22,7,16,12],[36,22,7,16,12]],
   enemies:[[9,-6],[-9,16],[27,0],[-27,0],[8,-36],[-8,34],[-48,-40],[48,38]],boss:[0,-52]},
- {name:'FROSTBITE OUTPOST',info:'A buried colony on the frozen ridge',sky:0x9cb7c8,fog:.013,ground:0x8198a5,patch:0x4b7588,peak:0x405a6c,building:0x607887,flake:0xe7f7ff,drift:1.2,theme:'city',bossHp:190,power:1.15,
+ {name:'FROSTBITE OUTPOST',info:'A buried colony on the frozen ridge',sky:0x9cb7c8,fog:.013,ground:0x8198a5,patch:0x4b7588,peak:0x405a6c,building:0x607887,flake:0xe7f7ff,drift:1.2,theme:'frost',bossHp:190,power:1.15,
   find:'Find the beacon beside the collapsed relay station, then tap USE.',
   buildings:[[-30,-20,14,18,12],[28,-22,12,20,17],[-32,24,18,14,10],[30,28,16,18,14],[-4,-48,18,12,16],[48,-2,12,18,9]],
   enemies:[[12,-5],[-14,18],[36,5],[-38,-25],[8,-35],[-28,42],[48,32]],boss:[0,-68]},
- {name:'DISASSEMBLY PLANT',info:'A derelict factory still running',sky:0x563b36,fog:.016,ground:0x48403d,patch:0xd65b25,peak:0x332523,building:0x69483c,flake:0xffb27b,drift:1.8,theme:'factory',bossHp:260,power:1.35,
+ {name:'DISASSEMBLY PLANT',info:'A derelict factory still running',sky:0x563b36,fog:.016,ground:0x48403d,patch:0xd65b25,peak:0x332523,building:0x69483c,flake:0xffb27b,drift:1.8,theme:'plant',bossHp:260,power:1.35,
   find:'Locate the cyan control beacon at the central conveyor, then tap USE.',
   buildings:[[-42,-22,18,30,13],[42,-22,18,30,13],[-42,30,18,22,10],[42,30,18,22,11],[-12,-52,20,12,18],[16,-52,20,12,18],[0,20,12,18,12]],
   enemies:[[15,-5],[-15,15],[30,34],[-30,-32],[12,-35],[-22,42],[50,5],[-52,8]],boss:[0,-72]},
- {name:'NULL RESEARCH LAB',info:'A sealed Solver research complex',sky:0x101b2b,fog:.019,ground:0x273443,patch:0x8b3e70,peak:0x1b2639,building:0x35475b,flake:0xc8d9ef,drift:.35,theme:'citadel',bossHp:340,power:1.55,
+ {name:'NULL RESEARCH LAB',info:'A sealed Solver research complex',sky:0x101b2b,fog:.019,ground:0x273443,patch:0x8b3e70,peak:0x1b2639,building:0x35475b,flake:0xc8d9ef,drift:.35,theme:'lab',bossHp:340,power:1.55,
   find:'Find the research beacon in the center of the containment ring, then tap USE.',
   buildings:[[-28,-26,12,20,15],[28,-26,12,20,15],[-42,12,14,18,12],[42,12,14,18,12],[-18,42,18,12,10],[18,42,18,12,10],[-48,-48,12,12,18],[48,-48,12,12,18]],
   enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30]],boss:[0,-64]},
- {name:'ABSOLUTE FACILITY',info:'The last door leads to Cyn',sky:0x170d20,fog:.022,ground:0x21172b,patch:0x8e244f,peak:0x100b19,building:0x35233f,flake:0xff748f,drift:.15,theme:'citadel',bossHp:520,power:1.85,cynBoss:true,
+ {name:'ABSOLUTE FACILITY',info:'The last door leads to Cyn',sky:0x170d20,fog:.022,ground:0x21172b,patch:0x8e244f,peak:0x100b19,building:0x35233f,flake:0xff748f,drift:.15,theme:'absolute',bossHp:520,power:1.85,cynBoss:true,
   find:'Reach the sealed Solver chamber and activate the central beacon.',
   buildings:[[-24,-28,14,22,18],[24,-28,14,22,18],[-42,8,12,20,15],[42,8,12,20,15],[-22,42,18,14,13],[22,42,18,14,13],[-52,-48,14,14,20],[52,-48,14,14,20]],
   enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30],[0,48]],boss:[0,-72]}
@@ -77,6 +77,10 @@ for(const [x,z,w,d,h] of MAP.buildings){
 // crashed transport / beacon landmark
 if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);}
 else if(MAP.theme==='factory'){box(0,.6,-12,6,1.2,3,mats.metal);box(0,1.8,-12.8,5,1.4,.4,mats.dark);for(let k=-2;k<=2;k++)box(k*.9,2,-12.55,.6,.5,.12,k%2?mats.red:mats.yellow);}
+else if(MAP.theme==='frost'){box(0,.7,-12,8,1.4,5,mats.ice);for(let x=-2;x<=2;x+=2)cylinder(x,2.4,-12,.12,.3,3,mats.metal);}
+else if(MAP.theme==='plant'){box(0,.6,-12,10,1.2,4,mats.dark);for(let x=-3;x<=3;x+=2)cylinder(x,2.4,-12,.35,.35,2.4,mats.red);}
+else if(MAP.theme==='lab'){cylinder(0,.5,-12,4,4,1,mats.dark);for(let a=0;a<6;a++){const p=box(Math.cos(a*Math.PI/3)*3,2,-12+Math.sin(a*Math.PI/3)*3,.3,4,.3,mats.red);p.rotation.z=.2}}
+else if(MAP.theme==='absolute'){cylinder(0,.5,-12,5,5,1,mats.black);const seal=new THREE.Mesh(new THREE.TorusGeometry(4,.35,10,48),mats.red);seal.rotation.x=Math.PI/2;seal.position.set(0,1.2,-12);scene.add(seal);}
 else{cylinder(0,.4,-12,3.4,4,.8,mats.dark);cylinder(0,2,-12,.6,1.4,2.6,mats.metal);}
 cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon= new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon);
 for(let i=0;i<22;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18||MAP.theme!=='city')continue;const h=1+Math.random()*3;const a=box(x,h/2,z,.5+Math.random()*1.2,h,.5+Math.random()*1.2,mats.dark,Math.random()*2);a.rotation.z=(Math.random()-.5)*.5;}
@@ -116,6 +120,29 @@ if(MAP.theme==='city'){
  scatter(14,(x,z)=>{const h=9+Math.random()*9;cylinder(x,h/2,z,.9,1.5,h,mats.dark);cylinder(x,h,z,1.05,1.05,.6,mats.red)},40);
  for(const z of [-36,44]){for(let x=-52;x<=52;x+=13)cylinder(x,3,z,.2,.2,6,mats.dark);const p=cylinder(0,6,z,.7,.7,108,mats.metal);p.rotation.z=Math.PI/2}
  scatter(30,(x,z)=>{cylinder(x,.7,z,.5,.5,1.4,mats.dark);cylinder(x,1.05,z,.53,.53,.14,mats.yellow)},16);
+}else if(MAP.theme==='frost'){
+ // Frostbite: ice ridges, frozen ravines, antenna masts and scattered ice spires.
+ const iceWall=new THREE.MeshStandardMaterial({color:0x9ed9ec,metalness:.18,roughness:.24,transparent:true,opacity:.78});
+ for(let side of [-1,1])for(let z=-68;z<=68;z+=17){const h=5+Math.random()*8;const shard=new THREE.Mesh(new THREE.ConeGeometry(3+Math.random()*2,h,5),iceWall);shard.position.set(side*(36+Math.random()*13),h/2,z);shard.rotation.z=(Math.random()-.5)*.25;scene.add(shard)}
+ for(let z=-55;z<=55;z+=22){box(-18,1.4,z,2.2,2.8,3,mats.dark);box(18,1.4,z,2.2,2.8,3,mats.dark);for(let x of [-18,18]){cylinder(x,6,z,.12,.22,9,mats.metal);box(x,10,z,.8,.18,.8,mats.cyan)}}
+ scatter(42,(x,z)=>{const h=1+Math.random()*5;const q=new THREE.Mesh(new THREE.ConeGeometry(.6+Math.random(),h,5),iceWall);q.position.set(x,h/2,z);scene.add(q)},18);
+}else if(MAP.theme==='plant'){
+ // Disassembly plant: overhead gantries, scrap crushers, cutting lasers and wreck piles.
+ for(const z of [-42,-12,18,48]){for(const x of [-42,42]){cylinder(x,8,z,.35,.35,16,mats.dark);box(0,16,z,86,.8,1.2,mats.metal);for(let x2=-36;x2<=36;x2+=12){const hook=box(x2,12,z,.35,7,.35,mats.yellow);hook.rotation.z=.12;box(x2,8.4,z,2.8,.35,2.8,mats.red)}}}
+ for(const x of [-26,26])for(let z=-45;z<=45;z+=18){box(x,1.2,z,7,2.4,5,mats.dark);for(let k=-2;k<=2;k++)box(x+k*1.2,2.6,z,.65,.45,5,mats.metal)}
+ scatter(36,(x,z)=>{for(let k=0;k<4;k++){const h=.5+Math.random()*2;box(x+(Math.random()-.5)*2,h/2,z+(Math.random()-.5)*2,1+Math.random()*2,h,1+Math.random()*2,mats.building,Math.random()*3)}},17);
+}else if(MAP.theme==='lab'){
+ // Null lab: sealed containment pods, specimen tubes, hazard grids and broken glass.
+ for(let x=-48;x<=48;x+=16)for(let z=-48;z<=48;z+=24){cylinder(x,3,z,1.4,1.4,6,mats.dark);cylinder(x,3,z,.95,.95,5,mats.cyan);cylinder(x,5.8,z,1.5,1.5,.25,mats.red);}
+ for(let k=-60;k<=60;k+=15){box(k,.05,-8,.18,.04,120,mats.red);box(0,.06,k,120,.04,.18,mats.cyan)}
+ for(let x of [-52,52])for(let z of [-48,0,48]){box(x,5,z,1,10,1,mats.metal);box(x,10.2,z,4,.4,4,mats.red)}
+ scatter(30,(x,z)=>{const h=2+Math.random()*5;const shard=new THREE.Mesh(new THREE.OctahedronGeometry(h*.45),mats.ice);shard.position.set(x,h/2,z);shard.scale.y=1.8;scene.add(shard)},18);
+}else if(MAP.theme==='absolute'){
+ // Absolute Facility: a vast ritual chamber with fractured rings, black spires and Solver rifts.
+ for(let r of [16,27,40]){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.42,8,100),r===27?mats.red:mats.cyan);ring.rotation.x=Math.PI/2;ring.position.y=.12;scene.add(ring)}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*48,z=Math.sin(a)*48,h=10+Math.random()*13;const spire=box(x,h/2,z,3,h,3,mats.dark,a);box(x,h+.2,z,3.5,.3,3.5,mats.red,a);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,14,6),mats.red);beam.position.set(x/2,h/2,z/2);beam.rotation.z=Math.atan2(x,z);scene.add(beam)}
+ for(let i=0;i<7;i++){const r=7+i*3;const arc=new THREE.Mesh(new THREE.TorusGeometry(r,.16,6,48,Math.PI*.72),i%2?mats.red:mats.cyan);arc.rotation.x=Math.PI/2;arc.rotation.z=i*.73;arc.position.set(0,.35+i*.08,-38);scene.add(arc)}
+ cylinder(0,8,-78,2,7,16,mats.black);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(4,1),mats.red);core.position.set(0,18,-78);scene.add(core);
 }else{
  // Glowing circuit floor, cables, sentry pylons and the central mind tower
  for(let k=-72;k<=72;k+=12){box(k,.03,0,.12,.02,150,mats.cyan);box(0,.035,k,150,.02,.12,mats.cyan)}
@@ -355,12 +382,14 @@ function updateEnemy(e,dt){
  if(d>=(e.boss?26:19)&&!e.engaged){assets.setState(e.mesh,'idle');return}
  if(e.boss){
   e.engaged=d<34;if(!e.engaged)return;
-  if(!e.enraged&&e.hp<=e.maxHp/2){e.enraged=true;e.speed*=1.35;toast('PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),9,0xff2040)}
-  e.slam-=dt;if(e.slam<=0&&d<11){e.slam=e.enraged?5:8;e.windup=e.enraged?1:1.35;showWarning(e,7);toast('SLAM INCOMING — GET CLEAR OR JUMP');return}
+  const ratio=e.hp/e.maxHp,phase=MAP.cynBoss?(ratio<=.34?3:ratio<=.68?2:1):(ratio<=.5?2:1);
+  if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:1.18;e.damage*=MAP.cynBoss?1.22:1.12;e.slam=1;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
+  e.slam-=dt;const attackRange=MAP.cynBoss?16:13;
+  if(e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
  }
  to.normalize();const moving=d>2.3;if(moving)e.mesh.position.addScaledVector(to,e.speed*dt);
  e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,moving?1:0);assets.setState(e.mesh,moving?'walk':'idle');
- if(d<2.6){e.windup=e.boss?.65:.5;showWarning(e,e.boss?3.6:2.8)}
+ if(d<(e.boss&&MAP.cynBoss?4.2:2.6)){e.windup=e.boss?(MAP.cynBoss?.42:.65):.5;showWarning(e,e.boss?(MAP.cynBoss?5.2:3.6):2.8)}
 }
 function updateBossBar(){
  const b=enemies.find(e=>e.boss&&e.alive&&e.engaged);$('bossBar').classList.toggle('hidden',!b);if(!b)return;
@@ -601,7 +630,7 @@ function animateEnemy(mesh,time,move){
 }
 function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
 
-const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*1.6:kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed,damage:kind.damage,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
@@ -621,7 +650,11 @@ const QUESTS={
  citadel:[BEACON,
   {type:'use',title:'MEMORY HEIST',desc:'Steal 4 data cores from the corners of the citadel. Follow the arrow.',goal:4,label:'CORES STOLEN',points:[[-27,-38],[27,-38],[-27,38],[27,38]]},
   {type:'hold',title:'UPLOAD THE VIRUS',desc:'Defend the yellow ring until the upload finishes.',goal:45,label:'SECONDS UPLOADED',points:[[0,14]]},
-  BOSS('PULL THE PLUG','Destroy the citadel guardian beneath the tower.')]
+  BOSS('PULL THE PLUG','Destroy the citadel guardian beneath the tower.')],
+ frost:[BEACON,{type:'scrap',title:'SALVAGE THE RELAY',desc:'Recover 7 frozen power cells from the snowdrifts.',goal:7,label:'POWER CELLS',points:[]},{type:'kill',title:'BREAK THE ICE PATROL',desc:'Destroy 5 patrol drones guarding the ridge.',goal:5,label:'PATROLS DESTROYED'},BOSS('THE GLACIER WARDEN','Defeat the armored sentinel at the ridge beacon.')],
+ plant:[BEACON,{type:'use',title:'JAM THE CRUSHERS',desc:'Disable the three crusher control stations.',goal:3,label:'CRUSHERS DISABLED',points:[[-34,-38],[34,-38],[0,34]]},{type:'kill',title:'STOP THE DISASSEMBLY LINE',desc:'Destroy 6 active assembly drones.',goal:6,label:'MACHINES DESTROYED'},BOSS('THE SCRAP TITAN','Destroy the colossal machine at the end of the plant.')],
+ lab:[BEACON,{type:'use',title:'SEAL THE SPECIMEN PODS',desc:'Close four unstable containment pods.',goal:4,label:'PODS SEALED',points:[[-34,-38],[34,-38],[-34,32],[34,32]]},{type:'hold',title:'CONTAINMENT BREACH',desc:'Hold the central containment ring for 55 seconds.',goal:55,label:'SECONDS STABLE',points:[[0,8]]},BOSS('THE NULL EXPERIMENT','Defeat the escaped Solver experiment.')],
+ absolute:[BEACON,{type:'use',title:'BREAK THE SEALS',desc:'Destroy the four Solver seals around the ritual chamber.',goal:4,label:'SEALS BROKEN',points:[[-30,-42],[30,-42],[-30,30],[30,30]]},{type:'kill',title:'SURVIVE THE NULL WAVE',desc:'Eliminate 8 elite drones before Cyn awakens.',goal:8,label:'ELITES ELIMINATED'},BOSS('CYN — ABSOLUTE SOLVER','Survive all three phases and destroy Cyn.')]
 };
 const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.
