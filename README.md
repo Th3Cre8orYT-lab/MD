@@ -23,3 +23,6 @@ Fallen City, Assembly Works and Server Citadel. Beat a map to unlock the next (s
 
 ## Music
 Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.
+
+## Menu song
+Add `knife-dance.mp3` next to `index.html` (used with permission from Glitch, per the project owner). Without the file, the built-in menu music plays.

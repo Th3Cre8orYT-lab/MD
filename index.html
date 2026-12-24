@@ -30,7 +30,7 @@
     <p id="questDesc">Find the signal beacon.</p>
     <div class="quest-progress"><i id="questFill"></i></div>
     <small id="questCount">0 / 1 COMPLETE</small>
-    <ol id="questSteps"></ol>
+    <div id="questGuide"><span id="questArrow">▲</span><span id="questDistance"></span></div>
   </section>
 
   <section class="minimap-wrap panel">
@@ -61,7 +61,7 @@
 
   <div id="startScreen" class="overlay menu">
     <div class="menu-panel">
-      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.8</div>
+      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.10</div>
       <h1>MURDER DRONES<br><em>COPPER-9</em></h1>
       <p class="subtitle">The machines took the planet. Your signal remains.</p>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
@@ -96,6 +96,7 @@
       <div class="settings">
         <label>Music volume <input id="volumeRange" type="range" min="0" max="1" step="0.05"></label>
         <label>Mute music <input id="muteCheck" type="checkbox"></label>
+        <label>Show minimap <input id="mapCheck" type="checkbox"></label>
         <label>Look sensitivity <input id="sensRange" type="range" min="0.3" max="2.5" step="0.1"></label>
         <label>Camera distance <input id="distanceRange" type="range" min="3.5" max="11" step="0.1"></label>
         <label>Camera follows movement <input id="followCheck" type="checkbox"></label>

@@ -100,3 +100,18 @@ body.in-menu :is(.topbar,.hud-left,.quest-panel,.minimap-wrap,.hotbar,.mobile-co
   #questSteps{display:none}
 }
 @media(orientation:landscape) and (max-height:500px){.quest-panel{top:52px}#questSteps,.quest-panel p{display:none}.hud-left{bottom:8px;top:auto;width:220px}.minimap-wrap{top:52px;bottom:auto}}
+
+/* Compact objective: title, progress and a direction arrow */
+body.no-map .minimap-wrap{display:none}
+.quest-panel{width:210px;padding:8px 11px}
+.quest-panel .panel-heading{font-size:7px}
+.quest-panel>b{font-size:10px;margin-top:4px}
+.quest-panel p{display:none;font-size:11px;margin:3px 0 0}
+.quest-panel.brief p{display:block}
+.quest-panel .quest-progress{margin-top:6px}
+.quest-panel small{margin-top:3px;font-size:8px}
+#questGuide{display:flex;align-items:center;gap:7px;margin-top:-11px;font:700 9px Orbitron,sans-serif;color:var(--cyan)}
+#questArrow{display:inline-block;font-size:12px}
+.quest-panel small{min-height:11px}
+@media(max-width:700px){.quest-panel{top:150px;width:168px;padding:6px 9px}.quest-panel p{font-size:10px}.quest-panel>b{font-size:8px}}
+@media(orientation:landscape) and (max-height:500px){.quest-panel.brief p{display:none}}

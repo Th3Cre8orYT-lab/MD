@@ -309,12 +309,58 @@ function applySkin(id,showToast=false){
 }
 const player=makeDrone('worker',0xe3e9ed);player.position.set(0,0,7);scene.add(player);applySkin('worker');let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=100,xp=0,level=1,scrap=0,kills=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
-const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6};
+const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||'{}'))}catch(e){}
 function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringify(settings))}catch(e){}}
 let inMenu=true,lastLook=-10;
 const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);npcs.push({name,x,z,role,mesh:g});}addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter');
-const enemies=[];function addEnemy(x,z,boss=false){const g=makeDrone('enemy',0x343b4b);g.userData.eye=mats.red;g.position.set(x,0,z);g.scale.setScalar(boss?1.55:1);scene.add(g);enemies.push({mesh:g,hp:boss?MAP.bossHp:55,maxHp:boss?MAP.bossHp:55,boss,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+// Each enemy type has its own shape, toughness, speed and bite.
+const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15}};
+// A box with softened edges: pull each corner in, then push it back out along a curve.
+function roundedBox(w,h,d){
+ const r=Math.min(w,h,d)*.42,geo=new THREE.BoxGeometry(w,h,d,6,6,6),pos=geo.attributes.position,normal=geo.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),half=new THREE.Vector3(w/2-r,h/2-r,d/2-r),low=half.clone().negate();
+ for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);c.copy(v).clamp(low,half);v.sub(c).normalize();normal.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(c);pos.setXYZ(i,v.x,v.y,v.z)}
+ return geo;
+}
+function makeEnemy(type){
+ const g=new THREE.Group(),body=new THREE.Group();g.add(body);
+ const hull=new THREE.MeshStandardMaterial({color:{crawler:0x3f4a2e,sentry:0x6d7280,brute:0x7a4a22,boss:0x2a1020}[type],metalness:.7,roughness:.35,emissive:0x000000});
+ const eye=new THREE.MeshStandardMaterial({color:0xff3b4e,emissive:0xff1030,emissiveIntensity:1.5});
+ const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m};
+ const B=roundedBox,S=r=>new THREE.SphereGeometry(r,24,18),C=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,20),K=(r,h)=>new THREE.ConeGeometry(r,h,16);
+ const legs=[],spinners=[];
+ const spiderLegs=(count,height,reach)=>{for(let i=0;i<count;i++){const side=i%2?1:-1,z=(Math.floor(i/2)/(count/2-1)-.5)*1.1;const leg=new THREE.Group();leg.position.set(side*.35,height,z);g.add(leg);legs.push(leg);add(leg,B(reach,.11,.11),mats.dark,side*reach*.45,.15,0,0,0,side*.45);add(leg,K(.09,height+.35),hull,side*reach*.9,-(height-.3)/2,0,Math.PI)}};
+ if(type==='crawler'){
+  spiderLegs(6,.6,.8);add(body,S(.45),hull,0,.7,-.1).scale.set(1,.65,1.35);add(body,S(.26),mats.dark,0,.72,.55);
+  for(const x of [-.14,0,.14])add(body,S(.055),eye,x,.8,.76);for(const x of [-.15,.15])add(body,K(.05,.35),mats.metal,x,.6,.82,Math.PI/2);
+ }else if(type==='sentry'){
+  add(body,S(.55),hull,0,1.5,0);add(body,S(.26),eye,0,1.5,.42);add(body,C(.3,.3,.12),mats.dark,0,1.5,.4,Math.PI/2);
+  const ring=add(g,new THREE.TorusGeometry(.85,.06,8,28),mats.metal,0,1.5,0,Math.PI/2);spinners.push(ring);
+  for(const x of [-1,1]){add(body,B(.14,.14,.7),mats.dark,x*.68,1.3,.15);add(body,S(.07),eye,x*.68,1.3,.52)}
+  add(body,K(.22,.6),mats.dark,0,.75,0,Math.PI);add(body,C(.02,.02,.5),mats.metal,0,2.25,0);
+ }else if(type==='brute'){
+  for(const x of [-.38,.38]){const leg=new THREE.Group();leg.position.set(x,.8,0);g.add(leg);legs.push(leg);add(leg,B(.34,.8,.4),mats.dark,0,-.35,0);add(leg,B(.46,.18,.6),hull,0,-.71,.08)}
+  add(body,B(1.3,.95,.8),hull,0,1.35,0);add(body,B(1.34,.12,.84),mats.yellow,0,1.05,0);add(body,B(.5,.34,.4),mats.dark,0,2,.1);add(body,B(.36,.08,.05),eye,0,2,.32);
+  for(const x of [-1,1]){add(body,S(.3),mats.metal,x*.8,1.7,0);add(body,B(.3,1,.34),mats.dark,x*.9,1.15,.1);add(body,B(.46,.46,.52),hull,x*.9,.55,.18)}
+ }else{
+  spiderLegs(8,1.2,1.3);add(body,S(.85),hull,0,1.35,-.25).scale.set(1,.7,1.25);add(body,C(.32,.5,1),mats.dark,0,2,.35,.35);add(body,S(.42),hull,0,2.65,.55);
+  add(body,S(.17),eye,0,2.68,.93);for(const x of [-.24,.24])add(body,S(.07),eye,x,2.8,.86);
+  for(let i=-2;i<=2;i++)add(body,K(.09,.7-Math.abs(i)*.1),mats.red,i*.22,3.15-Math.abs(i)*.08,.45,0,0,-i*.35);
+  for(const x of [-1,1]){add(body,B(.16,.16,1.1),mats.metal,x*.75,2,.75,0,-x*.2);add(body,K(.14,.9),mats.red,x*.66,2,1.6,Math.PI/2)}
+ }
+ g.userData={enemy:true,type,body,hull,legs,spinners,animPhase:Math.random()*6,attackTimer:0};
+ return g;
+}
+function animateEnemy(mesh,time,move){
+ const u=mesh.userData,t=time*(u.type==='crawler'?16:9)+u.animPhase;
+ u.legs.forEach((leg,i)=>{const beat=Math.sin(t+(i%4===0||i%4===3?0:Math.PI))*move;if(u.type==='brute')leg.rotation.x=beat*.5;else{leg.rotation.y=beat*.35;leg.rotation.z=Math.abs(beat)*.12*(i%2?1:-1)}});
+ u.body.position.y=u.type==='sentry'?Math.sin(time*2.5+u.animPhase)*.18:Math.abs(Math.sin(t))*.05*move;
+ u.spinners.forEach(r=>{r.rotation.z=time*3;r.position.y=1.5+u.body.position.y});
+}
+function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
+
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=boss?MAP.bossHp:kind.hp;const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(1.35);scene.add(g);enemies.push({mesh:g,hp,maxHp:hp,boss,speed:kind.speed,damage:kind.damage,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
@@ -327,11 +373,11 @@ const QUESTS={
   {type:'kill',title:'CLEAR THE STREETS',desc:'Destroy 3 hostile drones before they swarm you.',goal:3,label:'HOSTILES ELIMINATED'},
   BOSS('THE STREET HUNTER','Defeat the large hostile signature to the north.')],
  factory:[BEACON,
-  {type:'use',title:'CUT THE POWER',desc:'Pull all 3 breakers to stop the assembly lines. Follow the white markers on the map.',goal:3,label:'BREAKERS PULLED',points:[[-24,4],[32,-4],[2,34]]},
+  {type:'use',title:'CUT THE POWER',desc:'Pull all 3 breakers to stop the assembly lines. Follow the arrow.',goal:3,label:'BREAKERS PULLED',points:[[-24,4],[32,-4],[2,34]]},
   {type:'hold',title:'OVERRIDE',desc:'Stay inside the yellow ring while the override runs. Reinforcements are coming.',goal:30,label:'SECONDS HELD',points:[[0,-26]]},
   BOSS('THE FOREMAN','Destroy the giant machine guarding the far end of the works.')],
  citadel:[BEACON,
-  {type:'use',title:'MEMORY HEIST',desc:'Steal 4 data cores from the corners of the citadel. Follow the white markers on the map.',goal:4,label:'CORES STOLEN',points:[[-27,-38],[27,-38],[-27,38],[27,38]]},
+  {type:'use',title:'MEMORY HEIST',desc:'Steal 4 data cores from the corners of the citadel. Follow the arrow.',goal:4,label:'CORES STOLEN',points:[[-27,-38],[27,-38],[-27,38],[27,38]]},
   {type:'hold',title:'UPLOAD THE VIRUS',desc:'Defend the yellow ring until the upload finishes.',goal:45,label:'SECONDS UPLOADED',points:[[0,14]]},
   BOSS('PULL THE PLUG','Destroy the citadel guardian beneath the tower.')]
 };
@@ -355,9 +401,27 @@ function updateQuest(){
  if(q.type==='scrap')quest.progress=collected;else if(q.type==='kill')quest.progress=kills;else if(q.type==='boss')quest.progress=bossDown?1:0;
  $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;renderSteps();
  if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){winMap();return}toast('OBJECTIVE COMPLETE');updateQuest()}}
+let briefUntil=0,briefStage=-1,briefLeft=8;
+// Points at whatever the current objective needs next.
+function objectiveTarget(){
+ const q=quests[quest.stage];if(!q)return null;
+ const nearest=list=>list.sort((a,b)=>a.distanceTo(player.position)-b.distanceTo(player.position))[0];
+ if(q.type==='hold')return holdZone&&holdZone.position;
+ if(q.type==='kill')return nearest(enemies.filter(e=>e.alive&&!e.boss).map(e=>e.mesh.position));
+ if(q.type==='boss')return nearest(enemies.filter(e=>e.alive&&e.boss).map(e=>e.mesh.position));
+ const type=q.type==='use'?'target':q.type;return nearest(pickups.filter(p=>p.active&&p.type===type).map(p=>p.mesh.position));
+}
+function updateGuide(dt){
+ // The full description shows for a few seconds at the start of each step.
+ if(briefStage!==quest.stage){briefStage=quest.stage;briefLeft=8}
+ briefLeft=Math.max(0,briefLeft-dt);document.querySelector('.quest-panel').classList.toggle('brief',briefLeft>0);
+ const t=objectiveTarget();$('questGuide').classList.toggle('hidden',!t);if(!t)return;
+ const dx=t.x-player.position.x,dz=t.z-player.position.z;
+ $('questArrow').style.transform=`rotate(${cameraYaw-Math.atan2(dx,dz)}rad)`;$('questDistance').textContent=Math.round(Math.hypot(dx,dz))+' m';
+}
 function renderSteps(){
  $('questStep').textContent=quest.stage<quests.length?`STEP ${quest.stage+1} OF ${quests.length}`:'COMPLETE';
- $('questSteps').innerHTML=quests.map((q,i)=>`<li class="${i<quest.stage?'done':i===quest.stage?'now':''}">${q.title}</li>`).join('');
+ 
 }
 function winMap(){
  renderSteps();
@@ -376,7 +440,7 @@ function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s
 function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
 function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;p.active=false;p.mesh.visible=false;if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;e.hp-=damage;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));e.mesh.userData.body.material=mats.red;setTimeout(()=>{if(e.alive)e.mesh.userData.body.material=mats.dark},120);if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');hud()}if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;e.hp-=damage;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));flash(e);if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');hud()}if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
 function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}if(attackCooldown>0)return;abilityCooldown=kit.cooldown;attackCooldown=.7;faceCamera();player.userData.attackTimer=.62;let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){e.hp-=kit.damage;count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();}}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
 
 function useSlot(){if(selectedSlot===2){if(repairCooldown>0)return;if(health>=100){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(100,health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
@@ -447,6 +511,8 @@ const sens=$('sensRange'),distanceRange=$('distanceRange'),followCheck=$('follow
 sens.value=settings.sensitivity;distanceRange.value=settings.distance;followCheck.checked=settings.autoFollow;invertCheck.checked=settings.invertY;
 sens.oninput=()=>{settings.sensitivity=Number(sens.value);saveSettings()};
 distanceRange.oninput=()=>{settings.distance=Number(distanceRange.value);saveSettings();followCamera(0,true)};
+const mapCheck=$('mapCheck'),showMap=()=>document.body.classList.toggle('no-map',!settings.showMap);mapCheck.checked=settings.showMap;showMap();
+mapCheck.onchange=()=>{settings.showMap=mapCheck.checked;saveSettings();showMap()};
 followCheck.onchange=()=>{settings.autoFollow=followCheck.checked;saveSettings()};
 invertCheck.onchange=()=>{settings.invertY=invertCheck.checked;saveSettings()};
 
@@ -458,9 +524,9 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted|
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;animateDrone(player,clock.elapsedTime,moveAmount,dt);player.position.y=Math.max(0,player.position.y);
- for(const e of enemies){if(!e.alive)continue;animateDrone(e.mesh,clock.elapsedTime,0,dt);const to=player.position.clone().sub(e.mesh.position);to.y=0;const d=to.length();if(e.attack>0){e.attack-=dt;continue}if(d<19){to.normalize();const enemyMoving=d>2.3;if(enemyMoving)e.mesh.position.addScaledVector(to,2.7*dt);e.mesh.rotation.y=Math.atan2(to.x,to.z);animateDrone(e.mesh,clock.elapsedTime,enemyMoving?0.8:0,dt);if(d<2.6){e.attack=1.15;health=Math.max(0,health-Math.round((e.boss?15:8)*MAP.power));hud();if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}}}}
+ for(const e of enemies){if(!e.alive)continue;animateEnemy(e.mesh,clock.elapsedTime,0);const to=player.position.clone().sub(e.mesh.position);to.y=0;const d=to.length();if(e.attack>0){e.attack-=dt;continue}if(d<19){to.normalize();const enemyMoving=d>2.3;if(enemyMoving)e.mesh.position.addScaledVector(to,e.speed*dt);e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,enemyMoving?1:0);if(d<2.6){e.attack=1.15;health=Math.max(0,health-Math.round(e.damage*MAP.power));hud();if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}}}}
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
- updateHold(dt);followCamera(dt);
+ updateHold(dt);followCamera(dt);updateGuide(dt);
  const near=nearestInteract();$('interactionHint').classList.toggle('hidden',!near||dialogueOpen);if(near&&near.pickup)$('interactionHint').innerHTML='PRESS <b>E</b> TO COLLECT';else $('interactionHint').innerHTML='PRESS <b>E</b> TO INTERACT';
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
@@ -559,10 +625,19 @@ try{Object.assign(musicSettings,JSON.parse(localStorage.getItem('copper9-music')
 let audio=null,master=null,band=null,trackName='',beatStep=0,nextBeat=0;
 const musicLevel=()=>musicSettings.muted?0:musicSettings.volume*(paused?.25:.6);
 function currentTrack(){if(inMenu||!gameStarted)return 'menu';return enemies.some(e=>e.boss&&e.alive&&e.mesh.position.distanceTo(player.position)<26)?'boss':'game'}
+// Menu song: put your copy of the track next to index.html with this exact name.
+// Until it is there, the built-in menu music plays instead.
+const menuSong=new Audio('knife-dance.mp3');menuSong.loop=true;menuSong.preload='auto';
+let songReady=false;menuSong.addEventListener('canplay',()=>songReady=true);menuSong.addEventListener('error',()=>songReady=false);
+function playSong(){
+ const want=songReady&&!musicSettings.muted&&!document.hidden&&currentTrack()==='menu';
+ if(want){menuSong.volume=musicSettings.volume;if(menuSong.paused)menuSong.play().catch(()=>{})}else if(!menuSong.paused)menuSong.pause();
+ return songReady;
+}
 function musicTick(){
  if(!audio||audio.state!=='running')return;
  master.gain.setTargetAtTime(musicLevel(),audio.currentTime,.1);
- const name=currentTrack();if(name!==trackName){trackName=name;beatStep=0;nextBeat=audio.currentTime+.05}
+ const name=currentTrack();if(playSong()&&name==='menu'){trackName=name;return}if(name!==trackName){trackName=name;beatStep=0;nextBeat=audio.currentTime+.05}
  if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.05;
  while(nextBeat<audio.currentTime+.2){if(!musicSettings.muted)band(name,beatStep,nextBeat);nextBeat+=60/TRACKS[name].bpm/4;beatStep++}
 }
@@ -571,9 +646,10 @@ function wakeMusic(){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  if(!audio){audio=new AC();const limit=audio.createDynamicsCompressor();limit.connect(audio.destination);master=audio.createGain();master.gain.value=musicLevel();master.connect(limit);band=makeBand(audio,master);setInterval(musicTick,50)}
  if(audio.state!=='running'&&!document.hidden)audio.resume();
+ playSong();
 }
 for(const ev of ['pointerdown','pointerup','touchend','keydown'])addEventListener(ev,wakeMusic,true);
-document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.suspend():audio.resume()});
+document.addEventListener('visibilitychange',()=>{playSong();if(audio)document.hidden?audio.suspend():audio.resume()});
 const volumeRange=$('volumeRange'),muteCheck=$('muteCheck');volumeRange.value=musicSettings.volume;muteCheck.checked=musicSettings.muted;
 function saveMusic(){try{localStorage.setItem('copper9-music',JSON.stringify(musicSettings))}catch(e){}$('muteBtn').textContent=musicSettings.muted?'MUSIC: OFF':'MUSIC: ON'}
 volumeRange.oninput=()=>{musicSettings.volume=Number(volumeRange.value);saveMusic()};
