@@ -271,6 +271,19 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  const visual=(WEAPON_SHOP[id]||[]).find(w=>w.id===weaponId)?.visual||'default';
  const glow=new THREE.MeshStandardMaterial({color:glowColor,emissive:glowColor,emissiveIntensity:1.15,metalness:.35,roughness:.2});
  const part=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
+ if(visual==='raygun'){
+  const teal=new THREE.MeshStandardMaterial({color:0x14d9c5,emissive:0x0fb8a8,emissiveIntensity:1.2,metalness:.3,roughness:.25});
+  const black=new THREE.MeshStandardMaterial({color:0x07090c,metalness:.7,roughness:.3});
+  part(new THREE.BoxGeometry(.1,.24,.12),black,[0,-.01,0],[.25,0,0]);
+  part(new THREE.SphereGeometry(.14,18,14),black,[0,.17,.12]);
+  part(new THREE.CylinderGeometry(.06,.08,.42,14),black,[0,.17,.4],[Math.PI/2,0,0]);
+  for(let k=0;k<3;k++)part(new THREE.TorusGeometry(.11-k*.015,.022,8,20),teal,[0,.17,.3+k*.13]);
+  part(new THREE.ConeGeometry(.11,.16,14,1,true),black,[0,.17,.66],[-Math.PI/2,0,0]);
+  part(new THREE.SphereGeometry(.055,12,10),teal,[0,.17,.7]);
+  part(new THREE.BoxGeometry(.035,.12,.2),teal,[0,.33,.08],[-.4,0,0]);
+  group.position.set(0,-.62,.16);group.rotation.x=-.18;
+  return group;
+ }
  // The grip sits in the drone's palm; the business end points forward (+Z).
  part(new THREE.CylinderGeometry(.045,.055,.28,8),dark,[0,-.02,0],[0,0,0]);
  part(new THREE.BoxGeometry(.13,.07,.09),metal,[0,.13,0]);
@@ -333,21 +346,24 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  group.scale.setScalar(id==='uzi'?1.08:1);
  return group;
 }
-const WEAPON_NAMES={tessa:'Arc Relay',worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
+const WEAPON_NAMES={tessa:'Teal Raygun',worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
 // Starting-weapon locker. Each drone has its own color-coded unlock tree.
 const WEAPON_SHOP={
- tessa:[{id:'tessa-sidearm',name:'Arc Relay',cost:0,type:'ranged',range:20,damage:44,chain:true,visual:'default'},{id:'tessa-blade',name:'Heirloom Blade',cost:50,type:'melee',range:5,damage:60,visual:'greatblade'}],
+ tessa:[{id:'tessa-ray',name:'Teal Raygun',cost:0,type:'ranged',range:22,damage:50,visual:'raygun'},{id:'tessa-sidearm',name:'Arc Relay',cost:0,type:'ranged',range:20,damage:44,chain:true,visual:'default'},{id:'tessa-blade',name:'Heirloom Blade',cost:50,type:'melee',range:5,damage:60,visual:'greatblade'}],
  worker:[{id:'worker-blaster',name:'Colony Blaster',cost:0,type:'ranged',range:14,damage:25,visual:'default'},{id:'worker-arc',name:'Arc Carbine',cost:30,type:'ranged',range:19,damage:34,visual:'rifle'},{id:'worker-cryo',name:'Cryo Cannon',cost:55,type:'ranged',range:12,damage:43,visual:'cannon'}],
  uzi:[{id:'uzi-railgun',name:'Railgun',cost:0,type:'ranged',range:22,damage:31,visual:'default'},{id:'uzi-scatter',name:'Pulse Scattergun',cost:40,type:'ranged',range:10,damage:42,visual:'shotgun'},{id:'uzi-void',name:'Void Lance',cost:75,type:'ranged',range:28,damage:49,visual:'lance'}],
  n:[{id:'n-sword',name:'Solver Sword',cost:0,type:'melee',range:3.8,damage:36,visual:'default'},{id:'n-spear',name:'Sentinel Spear',cost:35,type:'melee',range:5.5,damage:44,visual:'spear'},{id:'n-greatblade',name:'Guardian Greatblade',cost:70,type:'melee',range:4.5,damage:54,visual:'greatblade'}],
  v:[{id:'v-knife',name:'Combat Knife',cost:0,type:'melee',range:3.2,damage:38,visual:'default'},{id:'v-twins',name:'Twin Daggers',cost:35,type:'melee',range:3.9,damage:46,visual:'twins'},{id:'v-claws',name:'Executioner Claws',cost:70,type:'melee',range:3.5,damage:55,visual:'claws'}],
  j:[{id:'j-sidearm',name:'Precision Sidearm',cost:0,type:'ranged',range:17,damage:27,visual:'default'},{id:'j-burst',name:'Corporate Burst Rifle',cost:40,type:'ranged',range:21,damage:35,visual:'rifle'},{id:'j-sniper',name:'Longshot Rifle',cost:75,type:'ranged',range:29,damage:48,visual:'sniper'}],
  doll:[{id:'doll-dagger',name:'Crimson Dagger',cost:0,type:'melee',range:3.2,damage:33,visual:'default'},{id:'doll-scythe',name:'Crimson Scythe',cost:45,type:'melee',range:5.2,damage:45,visual:'scythe'},{id:'doll-orb',name:'Solver Orb',cost:80,type:'ranged',range:17,damage:48,visual:'orb'}],
- cyn:[{id:'cyn-blade',name:'Solver Blade',cost:0,type:'melee',range:3.4,damage:40,visual:'default'},{id:'cyn-null',name:'Null Scythe',cost:65,type:'melee',range:5.6,damage:55,visual:'scythe'},{id:'cyn-core',name:'Absolute Core',cost:110,type:'ranged',range:20,damage:62,visual:'orb'}]
+ cyn:[{id:'cyn-blade',name:'Solver Blade',cost:0,type:'melee',range:3.4,damage:40,visual:'default'},{id:'cyn-null',name:'Null Scythe',cost:65,type:'melee',range:5.6,damage:55,visual:'scythe'},{id:'cyn-ray',name:'Teal Raygun',cost:40,type:'ranged',range:22,damage:50,visual:'raygun'},{id:'cyn-core',name:'Absolute Core',cost:110,type:'ranged',range:20,damage:62,visual:'orb'}]
 };
 const WEAPON_TINT={tessa:'#8dffc4',worker:'#75e8f2',uzi:'#a56cff',n:'#ffd34f',v:'#ff5d9a',j:'#ff526d',doll:'#ff343f',cyn:'#ff8a36'};
 progress.weaponUnlocks=Array.isArray(progress.weaponUnlocks)?progress.weaponUnlocks:[];
 progress.weaponLoadout=progress.weaponLoadout&&typeof progress.weaponLoadout==='object'?progress.weaponLoadout:{};
+// Arc Relay stays free. Older saves switch to the raygun once.
+if(!progress.weaponUnlocks.includes('tessa-sidearm'))progress.weaponUnlocks.push('tessa-sidearm');
+if(!progress.tessaRayDefault){progress.weaponLoadout.tessa='tessa-ray';progress.tessaRayDefault=true}
 for(const [skin,list] of Object.entries(WEAPON_SHOP)){
  const starter=list[0].id;if(!progress.weaponUnlocks.includes(starter))progress.weaponUnlocks.push(starter);
  if(!list.some(w=>w.id===progress.weaponLoadout[skin])||!progress.weaponUnlocks.includes(progress.weaponLoadout[skin]))progress.weaponLoadout[skin]=starter;
@@ -368,7 +384,7 @@ const SPECIALS={
  doll:{slot:'HEX',name:'Crimson Hex',icon:'⬢',cooldown:9,color:0xff1f35,info:'Traps the 3 closest enemies in red crystal'},
  cyn:{slot:'NULL',name:'Null',icon:'∅',cooldown:12,color:0xd9c8ff,info:'Halves the HP of every nearby enemy'}
 };
-const BASIC_LABELS={tessa:'RELAY',worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
+const BASIC_LABELS={tessa:'RAYGUN',worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
 let specialCooldown=0;const effects=[];
 function updateSlots(){
  const k=SPECIALS[selectedSkin],slots=document.querySelectorAll('.slot');
@@ -903,7 +919,7 @@ function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s
 function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
 function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;if(net.role!=='guest'){p.active=false;p.mesh.visible=false}if(net.role==='guest'){net.send({t:'take',id:p.id});return}if(p.loot){collectLoot(p);return}sfx('pickup',selectedSkin);if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(weapon.chain){
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');if(weapon.visual==='raygun'){const from=player.position.clone().add(new THREE.Vector3(0,1.2,0));beamEffect(from,from.clone().add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(weapon.range)),0x14d9c5)}const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(weapon.chain){
  const next=enemies.filter(o=>o!==e&&o.alive&&o.mesh.position.distanceTo(e.mesh.position)<9).sort((a,b)=>a.mesh.position.distanceTo(e.mesh.position)-b.mesh.position.distanceTo(e.mesh.position))[0];
  if(next){beamEffect(e.mesh.position.clone().setY(1.2),next.mesh.position.clone().setY(1.2),0x8dffc4);hurt(next,weapon.damage/2,'ranged')}break}
  if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
