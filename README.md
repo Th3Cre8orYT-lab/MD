@@ -12,3 +12,8 @@ Four files for the GitHub Pages project.
 - Cyn: Absolute Solver Pulse (wide-area damage and stun)
 
 Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTACK button/click.
+
+## Camera and menus
+- Third-person follow camera: swings in behind the drone as you move, and pulls in so buildings don't block the view.
+- Mouse or finger drag to look, scroll wheel to zoom.
+- Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
