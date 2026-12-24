@@ -62,9 +62,9 @@
 
   <div id="startScreen" class="overlay menu">
     <div class="menu-panel">
-      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.2</div>
+      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.4</div>
       <h1>MURDER DRONES<br><em>COPPER-9</em></h1>
-      <p class="subtitle">The colony went quiet. Your signal didn't.</p>
+      <p class="subtitle">The machines took the planet. Your signal remains.</p>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
         <button class="skin-choice chosen" data-skin="worker"><i style="--swatch:#e3e9ed"></i><b>WORKER</b></button>
         <button class="skin-choice" data-skin="uzi"><i style="--swatch:#9c70df"></i><b>UZI</b></button>
@@ -74,6 +74,7 @@
         <button class="skin-choice" data-skin="doll"><i style="--swatch:#b94b55"></i><b>DOLL</b></button>
         <button class="skin-choice" data-skin="cyn"><i style="--swatch:#ff8a36"></i><b>CYN</b></button>
       </div><small id="skinDescription">Standard colony worker</small></div>
+      <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR MAP</div><div id="mapGrid" class="map-grid"></div></div>
       <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <details class="how-to"><summary>HOW TO PLAY</summary>
         <dl>
@@ -101,6 +102,10 @@
       <button id="resumeBtn" class="primary-btn">RESUME <span>→</span></button>
       <button id="quitBtn" class="secondary-btn">QUIT TO MENU (PROGRESS RESETS)</button>
     </div>
+  </div>
+
+  <div id="winScreen" class="overlay hidden">
+    <div class="start-card pause-card"><div class="eyebrow">SECTOR SECURED</div><h2>YOU WIN</h2><p id="winText"></p><button id="nextBtn" class="primary-btn">NEXT MAP <span>→</span></button><button id="menuBtn" class="secondary-btn">MAIN MENU</button></div>
   </div>
 
   <div id="gameOver" class="overlay hidden">

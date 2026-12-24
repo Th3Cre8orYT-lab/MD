@@ -17,3 +17,6 @@ Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTA
 - Third-person follow camera: swings in behind the drone as you move, and pulls in so buildings don't block the view.
 - Mouse or finger drag to look, scroll wheel to zoom.
 - Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
+
+## Maps
+Fallen City, Assembly Works and Server Citadel. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`.

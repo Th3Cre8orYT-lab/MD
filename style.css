@@ -63,3 +63,8 @@ body.in-menu :is(.topbar,.hud-left,.quest-panel,.minimap-wrap,.hotbar,.mobile-co
   .menu-panel h1{font-size:26px;margin:8px 0 2px}.menu-panel .subtitle{font-size:14px;margin:4px 0 10px}
 }
 @media(max-width:700px) and (orientation:portrait){.minimap-wrap{bottom:216px;width:112px}}
+
+.map-grid{display:grid;gap:6px}
+.map-choice{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;background:#101d2b;border:1px solid #7896ad55;color:#cfe2ed;text-align:left;cursor:pointer;touch-action:manipulation}
+.map-choice b{font:9px Orbitron,sans-serif;letter-spacing:1px}.map-choice small{font-size:11px;color:#8fa9bb;text-align:right}
+.map-choice.chosen{border-color:var(--cyan);background:#123044}.map-choice:disabled{opacity:.5;cursor:default}

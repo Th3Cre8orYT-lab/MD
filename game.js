@@ -8,15 +8,36 @@ try {
 }
 
 const $ = id => document.getElementById(id);
+
+// ---- Maps. Add another entry here to make a new one. ----
+const MAPS=[
+ {name:'FALLEN CITY',info:'What humans left behind',sky:0x9a9a8e,fog:.012,ground:0x8b8a80,patch:0x55584c,peak:0x5d6266,building:0x8a8178,flake:0xd8d4c8,drift:-.8,theme:'city',bossHp:140,power:1,
+  find:'Find the glowing cyan beacon beside the wrecked convoy, then tap USE.',
+  buildings:[[-22,-14,11,11,15],[22,-18,11,11,20],[-22,14,11,11,9],[24,18,11,11,13],[-22,-44,11,11,22],[22,-46,11,11,12],[-48,-14,11,11,10],[48,-16,11,11,17],[-48,26,11,11,14],[46,40,11,11,8]],
+  enemies:[[14,-4],[-12,18],[36,2],[-36,-28],[8,-34]],boss:[0,-62]},
+ {name:'ASSEMBLY WORKS',info:'Where machines build machines',sky:0x6b4a42,fog:.014,ground:0x55504c,patch:0xff6a1f,peak:0x3c2b28,building:0x6a4638,flake:0xffa040,drift:1.6,theme:'factory',bossHp:220,power:1.3,
+  find:'Find the glowing cyan beacon at the shutdown console, then tap USE.',
+  buildings:[[-36,-18,16,26,9],[36,-18,16,26,9],[-36,26,16,20,8],[36,26,16,20,8],[-16,-48,18,10,13],[18,-48,18,10,13]],
+  enemies:[[14,-4],[-14,15],[20,30],[-20,-28],[10,-32],[-18,36],[54,6]],boss:[0,-66]},
+ {name:'SERVER CITADEL',info:'The machine mind lives here',sky:0x0c0a1e,fog:.016,ground:0x1f2036,patch:0x4fd8d0,peak:0x17142e,building:0x2a2b48,flake:0xff5a6e,drift:.6,theme:'citadel',bossHp:300,power:1.6,
+  find:'Find the glowing cyan beacon at the uplink pylon, then tap USE.',
+  buildings:[[-18,-17,7,14,11],[18,-17,7,14,11],[-36,-22,7,16,14],[36,-22,7,16,14],[-18,22,7,16,9],[18,22,7,16,9],[-36,22,7,16,12],[36,22,7,16,12]],
+  enemies:[[9,-6],[-9,16],[27,0],[-27,0],[8,-36],[-8,34],[-48,-40],[48,38]],boss:[0,-52]}
+];
+const progress={unlocked:1,map:0,skin:'worker'};
+try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
+function saveProgress(){try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
+const mapIndex=Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
+const MAP=MAPS[mapIndex];
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9eb4c4);
-scene.fog = new THREE.FogExp2(0x9eb4c4, 0.012);
+scene.background = new THREE.Color(MAP.sky);
+scene.fog = new THREE.FogExp2(MAP.sky, MAP.fog);
 const camera = new THREE.PerspectiveCamera(68, innerWidth/innerHeight, .1, 260);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7)); renderer.setSize(innerWidth,innerHeight); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; $('game').appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xcfeeff,0x35465a,2.0));
 const sun=new THREE.DirectionalLight(0xd9efff,2.2); sun.position.set(-35,55,25); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024); sun.shadow.camera.left=-65;sun.shadow.camera.right=65;sun.shadow.camera.top=65;sun.shadow.camera.bottom=-65;scene.add(sun);
-const mats={snow:new THREE.MeshStandardMaterial({color:0xcbd8df,roughness:.96}),ice:new THREE.MeshStandardMaterial({color:0x6c9eaf,roughness:.3,metalness:.25}),dark:new THREE.MeshStandardMaterial({color:0x182534,metalness:.72,roughness:.4}),metal:new THREE.MeshStandardMaterial({color:0x788c9a,metalness:.75,roughness:.32}),yellow:new THREE.MeshStandardMaterial({color:0xffc75d,emissive:0x553000}),cyan:new THREE.MeshStandardMaterial({color:0x73e9f2,emissive:0x176a78}),red:new THREE.MeshStandardMaterial({color:0xff526d,emissive:0x771629}),black:new THREE.MeshStandardMaterial({color:0x080d17}),white:new THREE.MeshStandardMaterial({color:0xe5edf1}),building:new THREE.MeshStandardMaterial({color:0x596c7a,metalness:.45,roughness:.8})};
+const mats={snow:new THREE.MeshStandardMaterial({color:MAP.ground,roughness:.96}),ice:new THREE.MeshStandardMaterial({color:MAP.patch,emissive:MAP.theme==='colony'?0x000000:MAP.patch,emissiveIntensity:.45,roughness:.3,metalness:.25}),dark:new THREE.MeshStandardMaterial({color:0x182534,metalness:.72,roughness:.4}),metal:new THREE.MeshStandardMaterial({color:0x788c9a,metalness:.75,roughness:.32}),yellow:new THREE.MeshStandardMaterial({color:0xffc75d,emissive:0x553000}),cyan:new THREE.MeshStandardMaterial({color:0x73e9f2,emissive:0x176a78}),red:new THREE.MeshStandardMaterial({color:0xff526d,emissive:0x771629}),black:new THREE.MeshStandardMaterial({color:0x080d17}),white:new THREE.MeshStandardMaterial({color:0xe5edf1}),peak:new THREE.MeshStandardMaterial({color:MAP.peak,roughness:.8,flatShading:true}),building:new THREE.MeshStandardMaterial({color:MAP.building,metalness:.45,roughness:.8})};
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mats.snow);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // Frosted ground patches and industrial debris
 for(let i=0;i<95;i++){const r=1+Math.random()*4;const m=new THREE.Mesh(new THREE.CircleGeometry(r,7),i%3===0?mats.ice:mats.snow);m.rotation.x=-Math.PI/2;m.position.set((Math.random()-.5)*190,.018,(Math.random()-.5)*190);m.scale.y=.55;scene.add(m)}
@@ -24,19 +45,64 @@ function box(x,y,z,sx,sy,sz,mat,rot=0){const o=new THREE.Mesh(new THREE.BoxGeome
 function cylinder(x,y,z,r1,r2,h,mat){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8),mat);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
 // Colony structures
 const buildings=[],cameraBlockers=[];
-for(const [x,z,w,d,h] of [[-25,-12,13,11,12],[22,-23,16,12,17],[-32,23,15,13,9],[29,27,18,12,13],[0,-48,22,12,10],[-52,-35,10,18,8],[52,-2,12,18,11]]){
+for(const [x,z,w,d,h] of MAP.buildings){
  const b=box(x,h/2,z,w,h,d,mats.building,Math.random()*.18);buildings.push({x,z,w,d});cameraBlockers.push(b);
  for(let k=0;k<3;k++){box(x-w*.3+k*w*.3,h*.55,z-d/2-.06,1.7,.5,.12,mats.cyan);}
  cameraBlockers.push(box(x,h+.35,z,w+.8,.35,d+.8,mats.dark));
  for(let k=0;k<4;k++)box(x-w/2+.5+k*(w-1)/3,1.6,z-d/2-.08,.35,2,.2,mats.yellow);
 }
 // crashed transport / beacon landmark
-box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon= new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon);
-for(let i=0;i<22;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18)continue;const h=1+Math.random()*3;const a=box(x,h/2,z,.5+Math.random()*1.2,h,.5+Math.random()*1.2,mats.dark,Math.random()*2);a.rotation.z=(Math.random()-.5)*.5;}
+if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);}
+else if(MAP.theme==='factory'){box(0,.6,-12,6,1.2,3,mats.metal);box(0,1.8,-12.8,5,1.4,.4,mats.dark);for(let k=-2;k<=2;k++)box(k*.9,2,-12.55,.6,.5,.12,k%2?mats.red:mats.yellow);}
+else{cylinder(0,.4,-12,3.4,4,.8,mats.dark);cylinder(0,2,-12,.6,1.4,2.6,mats.metal);}
+cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon= new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon);
+for(let i=0;i<22;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18||MAP.theme!=='city')continue;const h=1+Math.random()*3;const a=box(x,h/2,z,.5+Math.random()*1.2,h,.5+Math.random()*1.2,mats.dark,Math.random()*2);a.rotation.z=(Math.random()-.5)*.5;}
 // Distant mountains
-for(let i=0;i<26;i++){const a=i/26*Math.PI*2;const r=91;const m=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*8,15+Math.random()*20,5),mats.ice);m.position.set(Math.cos(a)*r,5,Math.sin(a)*r);m.castShadow=true;scene.add(m)}
+for(let i=0;i<(MAP.theme==='citadel'?0:26);i++){const a=i/26*Math.PI*2;const r=91;const m=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*8,15+Math.random()*20,5),mats.peak);m.position.set(Math.cos(a)*r,5,Math.sin(a)*r);m.castShadow=true;scene.add(m)}
 // snow particles
-const snowGeo=new THREE.BufferGeometry(), snowPos=[];for(let i=0;i<900;i++)snowPos.push((Math.random()-.5)*100,Math.random()*35,(Math.random()-.5)*100);snowGeo.setAttribute('position',new THREE.Float32BufferAttribute(snowPos,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.8}));scene.add(snow);
+const snowGeo=new THREE.BufferGeometry(), snowPos=[];for(let i=0;i<900;i++)snowPos.push((Math.random()-.5)*100,Math.random()*35,(Math.random()-.5)*100);snowGeo.setAttribute('position',new THREE.Float32BufferAttribute(snowPos,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:MAP.flake,size:.12,transparent:true,opacity:.8}));scene.add(snow);
+
+// ---- Extra world detail ----
+const blocked=(x,z,pad=1)=>buildings.some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad);
+function scatter(n,fn,clear=12){for(let i=0,made=0;made<n&&i<n*20;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z-2)<clear||blocked(x,z,2))continue;fn(x,z);made++}}
+// Doors, window rows, corner trim and rooftop gear on every building
+for(const [x,z,w,d,h] of MAP.buildings){
+ const front=z+d/2+.08;
+ box(x,1.5,front,2.4,3,.16,mats.dark);box(x,3.15,front,2.8,.2,.3,mats.yellow);
+ for(let y=4.6;y<h-1;y+=2.6)for(let k=-1;k<=1;k++){box(x+k*w*.3,y,front,1.5,.8,.12,Math.random()<.65?mats.cyan:mats.black);box(x+w/2+.06,y,z+k*d*.3,.12,.8,1.5,Math.random()<.5?mats.cyan:mats.black)}
+ for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*w/2,h/2,z+sz*d/2,.45,h,.45,mats.metal);
+ box(x-w*.2,h+1,z,2.6,1,2,mats.metal);cylinder(x+w*.28,h+2.2,z-d*.2,.07,.12,3.6,mats.dark);box(x+w*.28,h+4.1,z-d*.2,.3,.3,.3,mats.red);
+}
+const solid=o=>(o.receiveShadow=true,o);
+if(MAP.theme==='city'){
+ // Cracked roads, abandoned cars, street lamps, broken rooftops and a fallen billboard
+ const road=new THREE.MeshStandardMaterial({color:0x34353a,roughness:1});
+ for(const [x,z,w,d] of [[0,0,12,170],[0,-30,170,9],[0,30,170,9]]){const r=solid(new THREE.Mesh(new THREE.PlaneGeometry(w,d),road));r.rotation.x=-Math.PI/2;r.position.set(x,w<d?.04:.05,z);scene.add(r)}
+ for(let z=-80;z<=80;z+=7)box(0,.07,z,.3,.04,2.6,mats.yellow);
+ const paint=[0x8a3b32,0x3d5c73,0xb08a3a,0x6d7468].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.7,metalness:.4}));
+ for(const [x,z,a] of [[-4,22,.2],[4,31,1.4],[-3,-24,2.9],[5,-40,.7],[-30,-30,1.6],[34,-29,1.2],[40,30,1.8],[-40,31,1.4],[3,48,.1]]){const m=paint[Math.floor(Math.random()*4)];box(x,.75,z,2.1,.8,4.2,m,a);box(x,1.45,z,1.8,.65,2,mats.black,a)}
+ for(const x of [-7,7])for(let z=-58;z<=56;z+=19){cylinder(x,2.6,z,.1,.16,5.2,mats.dark);box(x-Math.sign(x)*.7,5.2,z,1.6,.14,.3,mats.metal)}
+ for(const [x,z,w,d,h] of MAP.buildings)for(let k=0;k<6;k++){const s=1+Math.random()*3;box(x+(Math.random()-.5)*(w-2),h+s/2,z+(Math.random()-.5)*(d-2),.6+Math.random()*2,s,.6,mats.building,Math.random()*3)}
+ cylinder(-12,3,-30,.3,.3,6,mats.metal);const board=box(-11,6.4,-30,9,3.6,.3,mats.white);board.rotation.z=-.28;box(-11,6.4,-29.8,6,.5,.1,mats.red).rotation.z=-.28;
+ scatter(45,(x,z)=>{for(let k=0;k<4;k++)box(x+Math.random()*2-1,.25,z+Math.random()*2-1,.4+Math.random(),.5,.4+Math.random(),mats.building,Math.random()*3)},14);
+}else if(MAP.theme==='factory'){
+ // Conveyor lines carrying half-built drones, robot arms, chimneys and pipes
+ for(const x of [-18,22]){box(x,.55,2,3,.5,70,mats.dark);for(let z=-32;z<=36;z+=2)box(x,.84,z,2.7,.08,.5,mats.metal);for(const s of [-1.6,1.6])box(x+s,.95,2,.2,.3,70,mats.yellow);
+  for(let z=-28;z<=32;z+=10){box(x,1.45,z,.8,1,.5,mats.metal);box(x,2.3,z,.7,.6,.6,mats.black);box(x,2.35,z+.33,.4,.12,.05,mats.red)}
+  for(let z=-23;z<=27;z+=20){const bx=x+Math.sign(x)*3.4;cylinder(bx,1.2,z,.5,.8,2.4,mats.metal);const lower=box(bx-Math.sign(x)*.9,3.2,z,.5,3,.5,mats.yellow);lower.rotation.z=Math.sign(x)*.7;box(bx-Math.sign(x)*2.6,4.2,z,2.6,.45,.45,mats.yellow);cylinder(x,3.6,z,.08,.2,1,mats.dark)}}
+ scatter(14,(x,z)=>{const h=9+Math.random()*9;cylinder(x,h/2,z,.9,1.5,h,mats.dark);cylinder(x,h,z,1.05,1.05,.6,mats.red)},40);
+ for(const z of [-36,44]){for(let x=-52;x<=52;x+=13)cylinder(x,3,z,.2,.2,6,mats.dark);const p=cylinder(0,6,z,.7,.7,108,mats.metal);p.rotation.z=Math.PI/2}
+ scatter(30,(x,z)=>{cylinder(x,.7,z,.5,.5,1.4,mats.dark);cylinder(x,1.05,z,.53,.53,.14,mats.yellow)},16);
+}else{
+ // Glowing circuit floor, cables, sentry pylons and the central mind tower
+ for(let k=-72;k<=72;k+=12){box(k,.03,0,.12,.02,150,mats.cyan);box(0,.035,k,150,.02,.12,mats.cyan)}
+ for(const [x,z,w,dp,h] of MAP.buildings){for(let y=1;y<h;y+=1.4)for(const s of [-1,1])box(x+s*(w/2+.05),y,z,.08,.16,dp-1.5,Math.random()<.5?mats.red:mats.cyan);const c=cylinder(x/2,h-1,z,.12,.12,Math.abs(x),mats.black);c.rotation.z=Math.PI/2}
+ cylinder(0,14,-78,3,8,28,mats.building);
+ const rings=[9,7,5].map((r,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.45,8,40),i===1?mats.cyan:mats.red);m.position.set(0,20+i*6,-78);m.rotation.x=Math.PI/2+(i-1)*.25;scene.add(m);return m});
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(3.4,0),mats.red);core.position.set(0,33,-78);scene.add(core);
+ for(const x of [-9,9])for(let z=-42;z<=42;z+=14){cylinder(x,1.6,z,.15,.45,3.2,mats.metal);const o=new THREE.Mesh(new THREE.OctahedronGeometry(.42),mats.red);o.position.set(x,3.7,z);scene.add(o)}
+ scatter(35,(x,z)=>{const h=.6+Math.random()*2.4;box(x,h/2,z,1.1,h,1.1,mats.building);box(x,h+.08,z,.9,.12,.9,mats.cyan)},16);
+}
 
 function makeDrone(kind='worker',color=0xe7edf1){
  const g=new THREE.Group();
@@ -248,12 +314,24 @@ try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||
 function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringify(settings))}catch(e){}}
 let inMenu=true,lastLook=-10;
 const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);npcs.push({name,x,z,role,mesh:g});}addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter');
-const enemies=[];function addEnemy(x,z,boss=false){const g=makeDrone('enemy',0x343b4b);g.userData.eye=mats.red;g.position.set(x,0,z);g.scale.setScalar(boss?1.55:1);scene.add(g);enemies.push({mesh:g,hp:boss?140:55,maxHp:boss?140:55,boss,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
-addEnemy(16,-5);addEnemy(-14,17);addEnemy(34,6);addEnemy(-36,-12);addEnemy(12,-35);addEnemy(0,-57,true);
-const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true});}addPickup(2,-13,'beacon');for(let i=0;i<15;i++)addPickup((Math.random()-.5)*75,(Math.random()-.5)*75);
+const enemies=[];function addEnemy(x,z,boss=false){const g=makeDrone('enemy',0x343b4b);g.userData.eye=mats.red;g.position.set(x,0,z);g.scale.setScalar(boss?1.55:1);scene.add(g);enemies.push({mesh:g,hp:boss?MAP.bossHp:55,maxHp:boss?MAP.bossHp:55,boss,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
+const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
-const quest={stage:0,progress:0};const quests=[{title:'A COLD START',desc:'Find the glowing cyan beacon by the crashed transport (near the colony center), then tap USE.',goal:1,label:'BEACON FOUND'},{title:'SCRAP RUN',desc:'Collect 5 pieces of scrap to help Thad repair the comms.',goal:5,label:'SCRAP COLLECTED'},{title:'CLEAR THE PERIMETER',desc:'Destroy 3 hostile drones near the colony.',goal:3,label:'HOSTILES ELIMINATED'},{title:'THE HUNTER IN THE SNOW',desc:'Defeat the large hostile signature beyond the colony.',goal:1,label:'BOSS DEFEATED'}];
-function updateQuest(){const q=quests[Math.min(quest.stage,quests.length-1)];$('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){$('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='The colony has a chance. More sectors are coming.';$('questCount').textContent='ALL OBJECTIVES COMPLETE';$('questFill').style.width='100%';toast('SECTOR SECURED — GOOD WORK, DRONE');return}toast('OBJECTIVE COMPLETE');updateQuest();}}
+const quest={stage:0,progress:0};let collected=0,bossDown=false;const quests=[{title:'A COLD START',desc:MAP.find,goal:1,label:'BEACON FOUND'},{title:'SCRAP RUN',desc:'Collect 5 pieces of scrap to help Thad repair the comms.',goal:5,label:'SCRAP COLLECTED'},{title:'CLEAR THE PERIMETER',desc:'Destroy 3 hostile drones before they swarm you.',goal:3,label:'HOSTILES ELIMINATED'},{title:'THE HUNTER IN THE SNOW',desc:'Defeat the large hostile signature to the north.',goal:1,label:'BOSS DEFEATED'}];
+function updateQuest(){
+ // Scrap and kills from before an objective started still count, so a map can't get stuck.
+ if(quest.stage===1)quest.progress=collected;else if(quest.stage===2)quest.progress=kills;else if(quest.stage===3)quest.progress=bossDown?1:0;
+ const q=quests[quest.stage];if(!q)return;
+ $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;
+ if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){winMap();return}toast('OBJECTIVE COMPLETE');updateQuest()}}
+function winMap(){
+ $('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='All objectives complete.';$('questFill').style.width='100%';
+ const next=MAPS[mapIndex+1];progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));saveProgress();
+ gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();
+ $('winText').textContent=next?`${next.name} is now unlocked.`:'You cleared every map.';
+ $('nextBtn').classList.toggle('hidden',!next);$('winScreen').classList.remove('hidden');
+}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2300)}
 function hud(){$('healthText').textContent=`${Math.ceil(health)} / 100`;$('healthFill').style.width=health+'%';$('xpText').textContent=`${xp} / ${level*100}`;$('xpFill').style.width=(xp/(level*100)*100)+'%';$('levelText').textContent='LV '+level;$('scrapText').textContent=scrap;$('killText').textContent=kills;}
 function gainXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;health=Math.min(100,health+25);toast('LEVEL UP — LV '+level)}hud()}
@@ -261,10 +339,10 @@ function openDialogue(name,text,choices){dialogueOpen=true;if(document.pointerLo
 function closeDialogue(){dialogueOpen=false;$('dialogue').classList.add('hidden')}$('dialogueClose').onclick=closeDialogue;
 function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT','You made it! The beacon is alive, but the comms need scrap. Can you bring me five pieces?', [{label:'I’ll find the scrap.',action:()=>toast('THAD: Watch the snow. Something is moving out there.')},{label:'Any combat tips?',action:()=>toast('THAD: Keep moving. The red-eyed ones lunge when close.')}]);}else if(npc.name==='LIZZY'){openDialogue('LIZZY — MECHANIC','I can patch you up. Scrap is useful, but staying alive is more useful.',[{label:'Repair 30 integrity (10 scrap)',action:()=>{if(scrap>=10&&health<100){scrap-=10;health=Math.min(100,health+30);hud();toast('REPAIRS COMPLETE')}else toast('NEED 10 SCRAP AND SOME DAMAGE')}},{label:'What is that EMP slot?',action:()=>toast('LIZZY: EMP briefly stuns nearby hostiles.')}]);}else{openDialogue('V — UNKNOWN ALLY?','Try not to get yourself dismantled. There is a bigger signal in the frozen dark.',[{label:'I can handle it.',action:()=>toast('V: We’ll see.')},{label:'Where is the signal?',action:()=>toast('V: North. Follow the wreckage.')}]);}}
 function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
-function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;p.active=false;p.mesh.visible=false;if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;if(quest.stage===1){quest.progress++;updateQuest()}gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
+function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;p.active=false;p.mesh.visible=false;if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;if(quest.stage===1)updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;e.hp-=damage;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));e.mesh.userData.body.material=mats.red;setTimeout(()=>{if(e.alive)e.mesh.userData.body.material=mats.dark},120);if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(quest.stage===2){quest.progress++;updateQuest()}if(e.boss&&quest.stage===3){quest.progress=1;updateQuest()}toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');hud()}if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
-function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}abilityCooldown=kit.cooldown;faceCamera();player.userData.attackTimer=.62;let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){e.hp-=kit.damage;count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(quest.stage===2){quest.progress++;updateQuest()}if(e.boss&&quest.stage===3){quest.progress=1;updateQuest()}}}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;e.hp-=damage;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));e.mesh.userData.body.material=mats.red;setTimeout(()=>{if(e.alive)e.mesh.userData.body.material=mats.dark},120);if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');hud()}if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
+function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}abilityCooldown=kit.cooldown;faceCamera();player.userData.attackTimer=.62;let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){e.hp-=kit.damage;count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();}}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
 
 function useSlot(){if(selectedSlot===2){if(repairCooldown>0)return;if(health>=100){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(100,health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
@@ -320,8 +398,13 @@ function startGame(){
   $('pauseScreen').classList.add('hidden');
   toast('SURVIVAL PROTOCOL ONLINE');
 }
-document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{applySkin(button.dataset.skin,true);$('skinDescription').textContent=SKINS[button.dataset.skin].detail;}));
+document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;}));
 $('startBtn').addEventListener('click', startGame);
+if(SKINS[progress.skin]){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
+MAPS.forEach((m,i)=>{const b=document.createElement('button'),locked=i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
+ b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
+ b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
+$('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};$('menuBtn').onclick=()=>location.reload();
 function togglePause(){if(!gameStarted)return;paused=!paused;$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>location.reload();
 // Esc releases the mouse without sending a key press, so pause when the lock is lost.
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&gameStarted&&!paused&&!dialogueOpen)togglePause()});
@@ -340,11 +423,11 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted|
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;animateDrone(player,clock.elapsedTime,moveAmount,dt);player.position.y=Math.max(0,player.position.y);
- for(const e of enemies){if(!e.alive)continue;animateDrone(e.mesh,clock.elapsedTime,0,dt);const to=player.position.clone().sub(e.mesh.position);to.y=0;const d=to.length();if(e.attack>0){e.attack-=dt;continue}if(d<19){to.normalize();const enemyMoving=d>2.3;if(enemyMoving)e.mesh.position.addScaledVector(to,2.7*dt);e.mesh.rotation.y=Math.atan2(to.x,to.z);animateDrone(e.mesh,clock.elapsedTime,enemyMoving?0.8:0,dt);if(d<2.6){e.attack=1.15;health=Math.max(0,health-(e.boss?15:8));hud();if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}}}}
+ for(const e of enemies){if(!e.alive)continue;animateDrone(e.mesh,clock.elapsedTime,0,dt);const to=player.position.clone().sub(e.mesh.position);to.y=0;const d=to.length();if(e.attack>0){e.attack-=dt;continue}if(d<19){to.normalize();const enemyMoving=d>2.3;if(enemyMoving)e.mesh.position.addScaledVector(to,2.7*dt);e.mesh.rotation.y=Math.atan2(to.x,to.z);animateDrone(e.mesh,clock.elapsedTime,enemyMoving?0.8:0,dt);if(d<2.6){e.attack=1.15;health=Math.max(0,health-Math.round((e.boss?15:8)*MAP.power));hud();if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}}}}
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
  followCamera(dt);
  const near=nearestInteract();$('interactionHint').classList.toggle('hidden',!near||dialogueOpen);if(near&&near.pickup)$('interactionHint').innerHTML='PRESS <b>E</b> TO COLLECT';else $('interactionHint').innerHTML='PRESS <b>E</b> TO INTERACT';
- const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)-dt*2.2;if(y<0)y=35;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
+ const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
