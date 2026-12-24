@@ -936,3 +936,14 @@ volumeRange.oninput=()=>{musicSettings.volume=Number(volumeRange.value);saveMusi
 muteCheck.onchange=()=>{musicSettings.muted=muteCheck.checked;saveMusic()};
 $('muteBtn').onclick=()=>{musicSettings.muted=!musicSettings.muted;muteCheck.checked=musicSettings.muted;saveMusic()};
 saveMusic();
+// Map data
+const maps = [
+  { id: 1, name: "Map 1" },
+  { id: 2, name: "Map 2" },
+  { id: 3, name: "Map 3" },
+  { id: 4, name: "Map 4" },
+  { id: 5, name: "Abandoned Factory" },
+  { id: 6, name: "Cyberpunk City" },
+  { id: 7, name: "Underground Bunker" },
+  { id: 8, name: "Final Showdown" }
+];
