@@ -7,8 +7,17 @@
   <meta name="description" content="Copper-9 Survival — a 3D mobile-friendly sci-fi adventure." />
   <title>Murder Drones: Copper-9 Survival</title>
   <link rel="stylesheet" href="style.css" />
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body class="in-menu">
+  <div id="loading"><b>LOADING COPPER-9…</b><p id="loadError" class="hidden">The game could not start. Check your connection and reload.</p><button id="reloadBtn" class="primary-btn hidden" onclick="location.reload()">RELOAD</button></div>
+  <script>
+    // Shows a message instead of a white screen if the game fails to start.
+    (function(){var fail=function(){var l=document.getElementById('loading');if(l&&!l.classList.contains('hidden')){document.getElementById('loadError').classList.remove('hidden');document.getElementById('reloadBtn').classList.remove('hidden')}};
+    addEventListener('error',fail,true);addEventListener('unhandledrejection',fail);setTimeout(fail,20000)})();
+  </script>
+  <div id="hurtFlash"></div>
+  <div id="bossBar" class="hidden"><span id="bossName">BOSS</span><div><i id="bossFill"></i></div></div>
   <div id="game"></div>
   <div id="vignette"></div>
   <header class="topbar">
@@ -20,6 +29,7 @@
   <section class="hud-left panel">
     <div class="player-name"><span class="level" id="levelText">LV 1</span> <span id="playerName">WORKER DRONE</span></div>
     <div class="vital"><div class="bar health"><i id="healthFill" class="health-fill"></i></div><span>HP</span><b id="healthText">100 / 100</b></div>
+    <div class="bar stamina"><i id="staminaFill"></i></div>
     <div class="bar xp"><i id="xpFill"></i></div>
     <div class="statline"><span>XP <b id="xpText">0 / 100</b></span><span>SCRAP <b id="scrapText">0</b></span><span>ELIMS <b id="killText">0</b></span></div>
   </section>
@@ -56,7 +66,7 @@
 
   <div class="mobile-controls">
     <div id="joystick" class="joystick"><div id="stick" class="stick"></div></div>
-    <div class="action-buttons"><button id="interactBtn" class="action-btn interact">E<small>USE</small></button><button id="jumpBtn" class="action-btn">↑<small>JUMP</small></button><button id="abilityBtn" class="action-btn ability">Q<small>SKILL</small></button><button id="attackBtn" class="action-btn attack">✦<small>ATTACK</small></button></div>
+    <div class="action-buttons"><button id="interactBtn" class="action-btn interact">E<small>USE</small></button><button id="sprintBtn" class="action-btn sprint">»<small>RUN</small></button><button id="jumpBtn" class="action-btn">↑<small>JUMP</small></button><button id="abilityBtn" class="action-btn ability">Q<small>SKILL</small></button><button id="attackBtn" class="action-btn attack">✦<small>ATTACK</small></button></div>
   </div>
 
   <div id="startScreen" class="overlay menu">
@@ -74,6 +84,13 @@
         <button class="skin-choice" data-skin="cyn"><i style="--swatch:#ff8a36"></i><b>CYN</b></button>
       </div><small id="skinDescription">Standard colony worker</small></div>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR MAP</div><div id="mapGrid" class="map-grid"></div></div>
+      <label class="menu-row">DIFFICULTY <select id="difficultySelect"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+      <details id="coopPanel" class="coop"><summary>PLAY CO-OP (2 PLAYERS)</summary>
+        <button id="coopHost" class="secondary-btn">HOST A ROOM</button>
+        <div class="coop-join"><input id="coopCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="coopJoin" class="secondary-btn">JOIN</button></div>
+        <p id="coopStatus">One player hosts. The other types the room code and joins.</p>
+        <button id="coopLeave" class="secondary-btn hidden">LEAVE ROOM</button>
+      </details>
       <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
       <details class="how-to"><summary>HOW TO PLAY</summary>
@@ -83,17 +100,25 @@
           <dt>Attack / use item</dt><dd>Left click · ATTACK</dd>
           <dt>Skill</dt><dd>Q · SKILL</dd>
           <dt>Interact</dt><dd>E · USE</dd>
+          <dt>Sprint</dt><dd>Hold Shift · RUN</dd>
           <dt>Jump</dt><dd>Space · JUMP</dd>
           <dt>Pick item</dt><dd>1–4 · tap the hotbar</dd>
           <dt>Pause</dt><dd>Esc · Ⅱ</dd>
+          <dt>Combat</dt><dd>Red circles warn of attacks. Move out, or jump a boss slam.</dd>
+          <dt>Weak points</dt><dd>Crawlers: melee. Sentries: ranged. Brutes: skills.</dd>
+          <dt>Upgrades</dt><dd>Spend scrap in the pause menu.</dd>
         </dl>
       </details>
+      <button id="eraseBtn" class="secondary-btn">ERASE SAVE</button>
     </div>
   </div>
 
   <div id="pauseScreen" class="overlay hidden">
     <div class="start-card pause-card"><div class="eyebrow">SYSTEM SUSPENDED</div><h2>PAUSED</h2>
+      <div class="upgrades"><div class="skin-heading">UPGRADES · SCRAP <span id="upgradeScrap">0</span></div><div id="upgradeList"></div></div>
       <div class="settings">
+        <label>Graphics <select id="qualitySelect"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+        <label>Effects volume <input id="sfxRange" type="range" min="0" max="1" step="0.05"></label>
         <label>Music volume <input id="volumeRange" type="range" min="0" max="1" step="0.05"></label>
         <label>Mute music <input id="muteCheck" type="checkbox"></label>
         <label>Show minimap <input id="mapCheck" type="checkbox"></label>
@@ -103,8 +128,12 @@
         <label>Invert up / down <input id="invertCheck" type="checkbox"></label>
       </div>
       <button id="resumeBtn" class="primary-btn">RESUME <span>→</span></button>
-      <button id="quitBtn" class="secondary-btn">QUIT TO MENU (PROGRESS RESETS)</button>
+      <button id="quitBtn" class="secondary-btn">QUIT TO MENU</button>
     </div>
+  </div>
+
+  <div id="coopLost" class="overlay hidden">
+    <div class="start-card pause-card"><div class="eyebrow">CO-OP ENDED</div><h2>SIGNAL LOST</h2><p>The connection to the host closed.</p><button id="coopLostBtn" class="primary-btn">MAIN MENU</button></div>
   </div>
 
   <div id="winScreen" class="overlay hidden">
@@ -112,7 +141,7 @@
   </div>
 
   <div id="gameOver" class="overlay hidden">
-    <div class="start-card pause-card"><div class="eyebrow">CRITICAL FAILURE</div><h2>DRONE OFFLINE</h2><p>Your signal has been lost in the snow.</p><button id="restartBtn" class="primary-btn">REBOOT DRONE <span>↻</span></button></div>
+    <div class="start-card pause-card"><div class="eyebrow">CRITICAL FAILURE</div><h2>DRONE OFFLINE</h2><p>Your signal has been lost in the snow. You restart at your current objective.</p><button id="restartBtn" class="primary-btn">REBOOT DRONE <span>↻</span></button></div>
   </div>
 
   <script type="module" src="game.js"></script>

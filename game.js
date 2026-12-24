@@ -7,6 +7,10 @@ try {
   THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
 }
 
+import { createAssets } from './assets.js';
+import { createSfx } from './sfx.js';
+import { createCoop } from './coop.js';
+
 const $ = id => document.getElementById(id);
 
 // ---- Maps. Add another entry here to make a new one. ----
@@ -26,8 +30,9 @@ const MAPS=[
 ];
 const progress={unlocked:1,map:0,skin:'worker'};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
-function saveProgress(){try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
-const mapIndex=Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
+function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
+const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
+const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
 const MAP=MAPS[mapIndex];
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(MAP.sky);
@@ -269,9 +274,79 @@ function updateEffects(dt){
   if(f.life<=0){scene.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();effects.splice(i,1)}}
  if(specialCooldown>0){specialCooldown=Math.max(0,specialCooldown-dt);updateSlots()}
 }
-function hurt(e,damage){
- if(!e.alive)return;e.hp-=damage;flash(e);
- if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;if(e.boss)bossDown=true;gainXP(e.boss?180:45);updateQuest();hud()}
+// Each drone type takes more from one kind of attack and less from another.
+const MATCHUPS={crawler:{melee:1.4,ranged:.8},sentry:{ranged:1.4,melee:.8},brute:{skill:1.5,ranged:.75},boss:{}};
+function hurt(e,damage,source='skill',exact=false){
+ if(!e.alive)return;
+ const factor=exact?1:(MATCHUPS[e.type][source]||1),amount=Math.max(0,Math.round(damage*factor*(exact?1:powerBonus())));
+ e.hp-=amount;e.engaged=true;flash(e);sfx('hit');
+ floatText(e.mesh.position,amount,factor>1?'weak':factor<1?'resist':'');
+ if(net.role==='guest'){e.hp=Math.max(1,e.hp);net.send({t:'hit',i:enemies.indexOf(e),amount,stun:e.attack,x:e.mesh.position.x,z:e.mesh.position.z});return}
+ finishHit(e);
+}
+function finishHit(e){
+ if(e.hp<=0){e.alive=false;e.mesh.visible=false;clearWarning(e);kills++;sfx('kill');if(e.boss)bossDown=true;else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
+}
+const floatPoint=new THREE.Vector3();
+function floatText(pos,text,kind=''){
+ floatPoint.set(pos.x+(Math.random()-.5),pos.y+2.6,pos.z).project(camera);if(floatPoint.z>1)return;
+ const el=document.createElement('div');el.className='float '+kind;el.textContent=kind==='weak'?text+' WEAK':kind==='resist'?text+' RESIST':text;
+ el.style.left=(floatPoint.x+1)/2*innerWidth+'px';el.style.top=(1-floatPoint.y)/2*innerHeight+'px';document.body.appendChild(el);setTimeout(()=>el.remove(),800);
+}
+const healthMat=new THREE.MeshStandardMaterial({color:0x6effba,emissive:0x17804f});
+function dropLoot(pos,kind){
+ const heal=kind?kind==='health':Math.random()<.3,g=new THREE.Mesh(heal?new THREE.BoxGeometry(.5,.5,.5):new THREE.OctahedronGeometry(.36),heal?healthMat:mats.yellow);
+ g.position.set(pos.x,.8,pos.z);scene.add(g);pickups.push({mesh:g,type:'loot',loot:heal?'health':'scrap',active:true,id:nextPickupId++});
+}
+function collectLoot(p){
+ p.active=false;p.mesh.visible=false;sfx('pickup',selectedSkin);
+ if(p.loot==='health'){health=Math.min(maxHp(),health+25);toast('REPAIR CELL +25 HP')}else{scrap+=2;collected+=2;toast('+2 SCRAP');updateQuest()}
+ hud();saveRun();
+}
+// ---- Enemy attacks show a red warning first, so they can be dodged ----
+function showWarning(e,radius){
+ const m=new THREE.Mesh(new THREE.CircleGeometry(radius,32),new THREE.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.3,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.set(e.mesh.position.x,.12,e.mesh.position.z);scene.add(m);e.warning=m;sfx('warn');
+}
+function clearWarning(e){e.windup=0;if(!e.warning)return;scene.remove(e.warning);e.warning.geometry.dispose();e.warning.material.dispose();e.warning=null}
+function damagePlayer(base){
+ takeDamage(Math.round(base*MAP.power*DIFF.damage));
+}
+function takeDamage(amount){
+ if(downed>0||health<=0)return;health=Math.max(0,health-amount);hud();sfx('hurt',selectedSkin);floatText(player.position,'-'+amount,'mine');
+ const f=$('hurtFlash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');navigator.vibrate?.(40);
+ if(health<=0&&net.connected){downed=5;downUntil=performance.now()+5000;toast('DRONE DOWN — REBOOTING IN 5 SECONDS');return}
+ if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}
+}
+function updateEnemy(e,dt){
+ const near=targets().sort((a,b)=>a.pos.distanceToSquared(e.mesh.position)-b.pos.distanceToSquared(e.mesh.position))[0];
+ const to=(near?near.pos:e.mesh.position).clone().sub(e.mesh.position);to.y=0;const d=near?to.length():999;
+ animateEnemy(e.mesh,clock.elapsedTime,0);
+ if(e.attack>0){e.attack-=dt;if(e.windup>0&&e.attack>.3)clearWarning(e);if(e.windup<=0){assets.setState(e.mesh,'idle');return}}
+ if(e.windup>0){
+  e.windup-=dt;e.warning.material.opacity=.25+.35*Math.abs(Math.sin(e.windup*18));
+  if(e.windup<=0){
+   const radius=e.warning.geometry.parameters.radius,w=e.warning.position,slam=radius>4;clearWarning(e);assets.setState(e.mesh,'attack');
+   if(slam){sfx('slam');ringEffect(new THREE.Vector3(w.x,.4,w.z),radius,0xff2040)}
+   // Jumping clears a boss slam.
+   for(const t of targets())if(Math.hypot(t.pos.x-w.x,t.pos.z-w.z)<radius&&!(slam&&t.pos.y>.6))t.hit(slam?e.damage*1.4:e.damage);
+   e.attack=e.enraged?.55:.9;
+  }
+  return;
+ }
+ if(d>=(e.boss?26:19)&&!e.engaged){assets.setState(e.mesh,'idle');return}
+ if(e.boss){
+  e.engaged=d<34;if(!e.engaged)return;
+  if(!e.enraged&&e.hp<=e.maxHp/2){e.enraged=true;e.speed*=1.35;toast('PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),9,0xff2040)}
+  e.slam-=dt;if(e.slam<=0&&d<11){e.slam=e.enraged?5:8;e.windup=e.enraged?1:1.35;showWarning(e,7);toast('SLAM INCOMING — GET CLEAR OR JUMP');return}
+ }
+ to.normalize();const moving=d>2.3;if(moving)e.mesh.position.addScaledVector(to,e.speed*dt);
+ e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,moving?1:0);assets.setState(e.mesh,moving?'walk':'idle');
+ if(d<2.6){e.windup=e.boss?.65:.5;showWarning(e,e.boss?3.6:2.8)}
+}
+function updateBossBar(){
+ const b=enemies.find(e=>e.boss&&e.alive&&e.engaged);$('bossBar').classList.toggle('hidden',!b);if(!b)return;
+ $('bossName').textContent=(quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
 }
 function useSpecial(){
  if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;
@@ -281,14 +356,14 @@ function useSpecial(){
  const dist=e=>Math.hypot(e.mesh.position.x-here.x,e.mesh.position.z-here.z),facing=e=>e.mesh.position.clone().sub(here).setY(0).normalize().dot(fwd);
  const alive=enemies.filter(e=>e.alive).sort((a,b)=>dist(a)-dist(b)),mid=e=>e.mesh.position.clone().add(new THREE.Vector3(0,1,0));
  let hits=[];
- if(selectedSkin==='worker'){hits=alive.filter(e=>dist(e)<5&&facing(e)>.3);hits.forEach(e=>{e.attack=2.2;beamEffect(chest,mid(e),k.color);hurt(e,30)});ringEffect(here.clone().addScaledVector(fwd,2).setY(.8),2.5,k.color)}
- else if(selectedSkin==='uzi'){const aim=alive.find(e=>dist(e)<20&&facing(e)>.8),spot=aim?aim.mesh.position.clone():here.clone().addScaledVector(fwd,9);hits=alive.filter(e=>Math.hypot(e.mesh.position.x-spot.x,e.mesh.position.z-spot.z)<6);beamEffect(chest,spot.clone().setY(.8),k.color);effect(new THREE.SphereGeometry(1,20,14),k.color,spot.clone().setY(1),{grow:5});hits.forEach(e=>hurt(e,45))}
+ if(selectedSkin==='worker'){hits=alive.filter(e=>dist(e)<5&&facing(e)>.3);hits.forEach(e=>{e.attack=2.2;beamEffect(chest,mid(e),k.color);hurt(e,30,'melee')});ringEffect(here.clone().addScaledVector(fwd,2).setY(.8),2.5,k.color)}
+ else if(selectedSkin==='uzi'){const aim=alive.find(e=>dist(e)<20&&facing(e)>.8),spot=aim?aim.mesh.position.clone():here.clone().addScaledVector(fwd,9);hits=alive.filter(e=>Math.hypot(e.mesh.position.x-spot.x,e.mesh.position.z-spot.z)<6);beamEffect(chest,spot.clone().setY(.8),k.color);effect(new THREE.SphereGeometry(1,20,14),k.color,spot.clone().setY(1),{grow:5});hits.forEach(e=>hurt(e,45,'skill'))}
  else if(selectedSkin==='n'){const e=alive.find(e=>dist(e)<16&&facing(e)>.8);if(e){hits=[e];beamEffect(chest,mid(e),k.color);if(!e.boss)e.mesh.position.copy(here).addScaledVector(fwd,2.2).setY(0);e.attack=1;hurt(e,30)}else beamEffect(chest,chest.clone().addScaledVector(fwd,12),k.color)}
  else if(selectedSkin==='v'){hits=alive.filter(e=>dist(e)<4.5);ringEffect(here.clone().setY(1),4.5,k.color);ringEffect(here.clone().setY(1.6),3.5,k.color);player.userData.attackTimer=.34;hits.forEach(e=>hurt(e,42))}
  else if(selectedSkin==='j'){hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here).setY(0),along=to.dot(fwd);return along>0&&along<30&&to.addScaledVector(fwd,-along).length()<1.6});beamEffect(chest,chest.clone().addScaledVector(fwd,30),k.color);hits.forEach(e=>hurt(e,48))}
  else if(selectedSkin==='doll'){hits=alive.filter(e=>dist(e)<15).slice(0,3);hits.forEach(e=>{e.attack=3;beamEffect(chest,mid(e),k.color);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=effect(new THREE.OctahedronGeometry(.3),k.color,e.mesh.position.clone().add(new THREE.Vector3(Math.cos(a)*1.3,.9,Math.sin(a)*1.3)),{life:3});c.scale.y=2.6}hurt(e,30)})}
- else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1))})}
- specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();
+ else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
+ specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();sfx('special',selectedSkin);assets.setState(player,'attack');
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
 }
 function applySkin(id,showToast=false){
@@ -355,15 +430,31 @@ function applySkin(id,showToast=false){
   for(const x of [-.34,.34]){add(new THREE.CylinderGeometry(.045,.07,.62,6),0x292a30,x,1.91,-.36,0,0,x<0?-.18:.18);spike(0xff8a36,x,1.56,-.36,.09,.22,.09,0,x<0?-.2:.2)}
   add(new THREE.SphereGeometry(.12,8,8),0xff8a36,0,1.1,.3);
  }
- specialCooldown=0;updateSlots();$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
+ specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
-const player=makeDrone('worker',0xe3e9ed);player.position.set(0,0,7);scene.add(player);applySkin('worker');let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=100,xp=0,level=1,scrap=0,kills=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
+const assetProblems=[];
+// co-op state
+let net={role:null,connected:false,send(){}},friend=null,downed=0,downUntil=0,wasGuest=false,nextPickupId=1;
+const assets=await createAssets(THREE,scene,m=>{console.warn(m);assetProblems.push(m)});
+let sfxVolume=.7;try{const v=Number(localStorage.getItem('copper9-sfx')??.7);if(v>=0&&v<=1)sfxVolume=v}catch(e){}
+const sfx=createSfx(()=>sfxVolume,assets.sounds);
+const DIFFICULTY={easy:{label:'EASY',hp:.75,damage:.6},normal:{label:'NORMAL',hp:1,damage:1},hard:{label:'HARD',hp:1.35,damage:1.45}};
+if(!DIFFICULTY[progress.difficulty])progress.difficulty='normal';
+const DIFF=DIFFICULTY[progress.difficulty];
+progress.run=Object.assign({level:1,xp:0,scrap:0},progress.run);
+progress.upgrades=Object.assign({armor:0,power:0,stamina:0},progress.upgrades);
+progress.checkpoints=progress.checkpoints||{};
+const saved=progress.checkpoints[MAP.theme]||{stage:0,collected:0,kills:0};
+const UPGRADES={armor:{name:'Armor plating',info:'+20 max HP'},power:{name:'Weapon tuning',info:'+10% damage'},stamina:{name:'Coolant cell',info:'+25 sprint energy'}};
+const MAX_UPGRADE=5;
+const maxHp=()=>100+progress.upgrades.armor*20,maxStamina=()=>100+progress.upgrades.stamina*25,powerBonus=()=>1+progress.upgrades.power*.1;
+const player=makeDrone('worker',0xe3e9ed);player.position.set(0,0,7);scene.add(player);applySkin('worker');let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=maxHp(),xp=progress.run.xp,level=progress.run.level,scrap=progress.run.scrap,kills=saved.kills,stamina=maxStamina(),sprinting=false,stepTimer=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
 const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||'{}'))}catch(e){}
 function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringify(settings))}catch(e){}}
 let inMenu=true,lastLook=-10;
-const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);npcs.push({name,x,z,role,mesh:g});}addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter');
+const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter');
 // Each enemy type has its own shape, toughness, speed and bite.
 const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15}};
 // A box with softened edges: pull each corner in, then push it back out along a curve.
@@ -409,12 +500,12 @@ function animateEnemy(mesh,time,move){
 }
 function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
 
-const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=boss?MAP.bossHp:kind.hp;const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(1.35);scene.add(g);enemies.push({mesh:g,hp,maxHp:hp,boss,speed:kind.speed,damage:kind.damage,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*1.6:kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(1.35);scene.add(g);assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed,damage:kind.damage,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
-const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
+const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
-const quest={stage:0,progress:0};let collected=0,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
+const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
 const BEACON={type:'beacon',title:'A COLD START',goal:1,label:'BEACON FOUND'};
 const BOSS=(title,desc)=>({type:'boss',title,desc,goal:1,label:'BOSS DEFEATED'});
 const QUESTS={
@@ -435,22 +526,23 @@ const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.
 function enterStage(q){
  if(holdZone){scene.remove(holdZone);holdZone=null}
- if(q.type==='use')for(const [x,z] of q.points){addPickup(x,z,'target');const g=pickups[pickups.length-1].mesh;g.scale.setScalar(1.6);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,6),mats.white);beam.position.y=5;g.add(beam)}
+ if(q.type==='use'&&net.role!=='guest')for(const [x,z] of q.points){addPickup(x,z,'target');const g=pickups[pickups.length-1].mesh;g.scale.setScalar(1.6);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,6),mats.white);beam.position.y=5;g.add(beam)}
  if(q.type==='hold'){const [x,z]=q.points[0];holdTime=0;reinforce=0;holdZone=new THREE.Mesh(new THREE.TorusGeometry(6,.18,8,48),mats.yellow);holdZone.rotation.x=Math.PI/2;holdZone.position.set(x,.2,z);scene.add(holdZone)}
 }
 function updateHold(dt){
- if(!holdZone||Math.hypot(player.position.x-holdZone.position.x,player.position.z-holdZone.position.z)>6)return;
+ if(!holdZone||net.role==='guest'||!targets().some(t=>Math.hypot(t.pos.x-holdZone.position.x,t.pos.z-holdZone.position.z)<=6))return;
  // Destroyed drones are rebuilt at their posts and sent to the ring.
- reinforce+=dt;if(reinforce>7){reinforce=0;const e=enemies.find(e=>!e.alive&&!e.boss);if(e){e.alive=true;e.hp=e.maxHp;e.attack=1;e.mesh.visible=true;e.mesh.position.set(holdZone.position.x+(Math.random()<.5?-13:13),0,holdZone.position.z);toast('REINFORCEMENTS INBOUND')}}
+ reinforce+=dt;if(reinforce>7){reinforce=0;const e=enemies.find(e=>!e.alive&&!e.boss);if(e){e.alive=true;e.hp=e.maxHp;e.attack=1;e.engaged=true;e.mesh.visible=true;e.mesh.position.set(holdZone.position.x+(Math.random()<.5?-13:13),0,holdZone.position.z);toast('REINFORCEMENTS INBOUND')}}
  const before=Math.floor(holdTime);holdTime+=dt;if(Math.floor(holdTime)!==before){quest.progress=Math.floor(holdTime);updateQuest()}
 }
 function updateQuest(){
  const q=quests[quest.stage];if(!q)return;
+ if(quest.stage>0)for(const p of pickups)if(p.type==='beacon'){p.active=false;p.mesh.visible=false}
  if(staged!==quest.stage){staged=quest.stage;enterStage(q)}
  // Scrap and kills from before an objective started still count, so a map can't get stuck.
  if(q.type==='scrap')quest.progress=collected;else if(q.type==='kill')quest.progress=kills;else if(q.type==='boss')quest.progress=bossDown?1:0;
  $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;renderSteps();
- if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){winMap();return}toast('OBJECTIVE COMPLETE');updateQuest()}}
+ if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){winMap();return}toast('OBJECTIVE COMPLETE');updateQuest();saveRun()}}
 let briefUntil=0,briefStage=-1,briefLeft=8;
 // Points at whatever the current objective needs next.
 function objectiveTarget(){
@@ -476,24 +568,24 @@ function renderSteps(){
 function winMap(){
  renderSteps();
  $('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='All objectives complete.';$('questFill').style.width='100%';
- const next=MAPS[mapIndex+1];progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));saveProgress();
+ const next=wasGuest?null:MAPS[mapIndex+1];if(!wasGuest){progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));delete progress.checkpoints[MAP.theme]}saveRun(false);if(net.role==='host')sendState();
  gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();
- $('winText').textContent=next?`${next.name} is now unlocked.`:'You cleared every map.';
+ $('winText').textContent=wasGuest?'Co-op sector cleared.':next?`${next.name} is now unlocked.`:'You cleared every map.';
  $('nextBtn').classList.toggle('hidden',!next);$('winScreen').classList.remove('hidden');
 }
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2300)}
-function hud(){$('healthText').textContent=`${Math.ceil(health)} / 100`;$('healthFill').style.width=health+'%';$('xpText').textContent=`${xp} / ${level*100}`;$('xpFill').style.width=(xp/(level*100)*100)+'%';$('levelText').textContent='LV '+level;document.querySelector('.hud-left').classList.toggle('low',health<=30);$('scrapText').textContent=scrap;$('killText').textContent=kills;}
-function gainXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;health=Math.min(100,health+25);toast('LEVEL UP — LV '+level)}hud()}
+function hud(){$('healthText').textContent=`${Math.ceil(health)} / ${maxHp()}`;$('healthFill').style.width=health/maxHp()*100+'%';$('xpText').textContent=`${xp} / ${level*100}`;$('xpFill').style.width=(xp/(level*100)*100)+'%';$('levelText').textContent='LV '+level;document.querySelector('.hud-left').classList.toggle('low',health<=maxHp()*.3);$('scrapText').textContent=scrap;$('killText').textContent=kills;}
+function gainXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;health=Math.min(maxHp(),health+25);toast('LEVEL UP — LV '+level);sfx('level',selectedSkin)}hud();saveRun()}
 function openDialogue(name,text,choices){dialogueOpen=true;if(document.pointerLockElement)document.exitPointerLock();$('dialogueName').textContent=name;$('dialogueText').textContent=text;const root=$('dialogueChoices');root.innerHTML='';choices.forEach(c=>{const b=document.createElement('button');b.className='choice-btn';b.textContent=c.label;b.onclick=()=>{c.action();closeDialogue()};root.appendChild(b)});$('dialogue').classList.remove('hidden')}
 function closeDialogue(){dialogueOpen=false;$('dialogue').classList.add('hidden')}$('dialogueClose').onclick=closeDialogue;
-function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s the job: ${(quests[quest.stage]||quests[quests.length-1]).desc}`,[{label:'On it.',action:()=>toast('THAD: Watch yourself. Something is moving out there.')},{label:'Any combat tips?',action:()=>toast('THAD: Keep moving. The red-eyed ones lunge when close.')}]);}else if(npc.name==='LIZZY'){openDialogue('LIZZY — MECHANIC','I can patch you up. Scrap is useful, but staying alive is more useful.',[{label:'Repair 30 integrity (10 scrap)',action:()=>{if(scrap>=10&&health<100){scrap-=10;health=Math.min(100,health+30);hud();toast('REPAIRS COMPLETE')}else toast('NEED 10 SCRAP AND SOME DAMAGE')}},{label:'What is that EMP slot?',action:()=>toast('LIZZY: EMP briefly stuns nearby hostiles.')}]);}else{openDialogue('V — UNKNOWN ALLY?','Try not to get yourself dismantled. There is a bigger signal in the frozen dark.',[{label:'I can handle it.',action:()=>toast('V: We’ll see.')},{label:'Where is the signal?',action:()=>toast('V: North. Follow the wreckage.')}]);}}
+function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s the job: ${(quests[quest.stage]||quests[quests.length-1]).desc}`,[{label:'On it.',action:()=>toast('THAD: Watch yourself. Something is moving out there.')},{label:'Any combat tips?',action:()=>toast('THAD: Keep moving. The red-eyed ones lunge when close.')}]);}else if(npc.name==='LIZZY'){openDialogue('LIZZY — MECHANIC','I can patch you up. Scrap is useful, but staying alive is more useful.',[{label:'Repair 30 integrity (10 scrap)',action:()=>{if(scrap>=10&&health<maxHp()){scrap-=10;health=Math.min(maxHp(),health+30);hud();toast('REPAIRS COMPLETE')}else toast('NEED 10 SCRAP AND SOME DAMAGE')}},{label:'What is that EMP slot?',action:()=>toast('LIZZY: EMP briefly stuns nearby hostiles.')}]);}else{openDialogue('V — UNKNOWN ALLY?','Try not to get yourself dismantled. There is a bigger signal in the frozen dark.',[{label:'I can handle it.',action:()=>toast('V: We’ll see.')},{label:'Where is the signal?',action:()=>toast('V: North. Follow the wreckage.')}]);}}
 function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
-function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;p.active=false;p.mesh.visible=false;if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
+function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;if(net.role!=='guest'){p.active=false;p.mesh.visible=false}if(net.role==='guest'){net.send({t:'take',id:p.id});return}if(p.loot){collectLoot(p);return}sfx('pickup',selectedSkin);if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;e.hp-=damage;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));flash(e);if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');hud()}if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
-function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}if(attackCooldown>0)return;abilityCooldown=kit.cooldown;attackCooldown=.7;faceCamera();player.userData.attackTimer=.62;let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){e.hp-=kit.damage;count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();}}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(['worker','uzi','j'].includes(selectedSkin)?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
+function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}if(attackCooldown>0)return;abilityCooldown=kit.cooldown;attackCooldown=.7;faceCamera();player.userData.attackTimer=.62;sfx('ability',selectedSkin);assets.setState(player,'attack');let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));hurt(e,kit.damage,'skill')}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
 
-function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=100){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(100,health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
+function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=maxHp()){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(maxHp(),health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}if(net.role==='guest')net.send({t:'emp'});toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
 let joy={x:0,y:0,active:false,pointerId:null};const joystick=$('joystick'),stick=$('stick');function joyMove(e){const r=joystick.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=Math.min(34,r.width*.34);if(len>max&&len>0){x=x/len*max;y=y/len*max}joy.x=x/max;joy.y=y/max;stick.style.transform=`translate(${x}px,${y}px)`}joystick.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.pointerId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});joystick.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointerId)joyMove(e)});function joyEnd(e){if(e&&joy.pointerId!==null&&e.pointerId!==joy.pointerId)return;joy.active=false;joy.pointerId=null;joy.x=joy.y=0;stick.style.transform=''}joystick.addEventListener('pointerup',joyEnd);joystick.addEventListener('pointercancel',joyEnd);joystick.addEventListener('lostpointercapture',joyEnd);
@@ -554,7 +646,7 @@ MAPS.forEach((m,i)=>{const b=document.createElement('button'),locked=i>=progress
  b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
  b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
 $('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};$('menuBtn').onclick=()=>location.reload();
-function togglePause(){if(!gameStarted)return;paused=!paused;$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>location.reload();
+function togglePause(){if(!gameStarted)return;paused=!paused;if(paused){renderUpgrades();saveRun()}$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>{if(confirm('Quit to menu? Your level, scrap, upgrades and current objective are saved.')){saveRun();location.reload()}};
 // Esc releases the mouse without sending a key press, so pause when the lock is lost.
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&gameStarted&&!paused&&!dialogueOpen)togglePause()});
 const sens=$('sensRange'),distanceRange=$('distanceRange'),followCheck=$('followCheck'),invertCheck=$('invertCheck');
@@ -568,21 +660,159 @@ invertCheck.onchange=()=>{settings.invertY=invertCheck.checked;saveSettings()};
 
 const mini=$('minimap'),ctx=mini.getContext('2d');function drawMap(){const w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1724';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#264357';ctx.lineWidth=1;for(let i=0;i<=w;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke()}const map=(x,z)=>({x:w/2+x*1.25,y:h/2+z*1.25});ctx.fillStyle='#536c7b';for(const b of buildings){const p=map(b.x,b.z);ctx.fillRect(p.x-b.w*.55,p.y-b.d*.55,b.w*1.1,b.d*1.1)}if(holdZone){const p=map(holdZone.position.x,holdZone.position.z);ctx.strokeStyle='#ffc75d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,7.5,0,Math.PI*2);ctx.stroke()}for(const n of npcs){const p=map(n.mesh.position.x,n.mesh.position.z);ctx.fillStyle='#ffc66e';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}for(const e of enemies){if(!e.alive)continue;const p=map(e.mesh.position.x,e.mesh.position.z);ctx.fillStyle='#ff526d';ctx.beginPath();ctx.arc(p.x,p.y,e.boss?5:3,0,Math.PI*2);ctx.fill()}for(const p of pickups){if(!p.active)continue;const q=map(p.mesh.position.x,p.mesh.position.z);const s=p.type==='target'?8:4;ctx.fillStyle=p.type==='target'?'#ffffff':'#75e8f2';ctx.fillRect(q.x-s/2,q.y-s/2,s,s)}const me=map(player.position.x,player.position.z);ctx.save();ctx.translate(me.x,me.y);ctx.rotate(Math.PI-playerYaw);ctx.fillStyle='#75e8f2';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.restore()}
 
-const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted||paused)return;attackCooldown=Math.max(0,attackCooldown-dt);abilityCooldown=Math.max(0,abilityCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);repairCooldown=Math.max(0,repairCooldown-dt);
- let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side+=joy.x;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}const moveSpeed=7;const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(-Math.cos(cameraYaw),0,Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>buildings.some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=Math.atan2(move.x,move.z);
+const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted||(paused&&!net.connected))return;if(downed>0){downed=Math.max(0,(downUntil-performance.now())/1000);keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;attackCooldown=abilityCooldown=Math.max(.2,attackCooldown);if(downed<=0){health=maxHp();player.position.set(0,0,7);hud();toast('BACK ONLINE')}}attackCooldown=Math.max(0,attackCooldown-dt);abilityCooldown=Math.max(0,abilityCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);repairCooldown=Math.max(0,repairCooldown-dt);
+ let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side+=joy.x;if(downed>0)forward=side=0;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}sprinting=(keys.ShiftLeft||keys.ShiftRight||sprintHeld)&&mag>.1&&stamina>1;const moveSpeed=sprinting?11:7;stamina=THREE.MathUtils.clamp(stamina+(sprinting?-30:18)*dt,0,maxStamina());$('staminaFill').style.width=stamina/maxStamina()*100+'%';if(mag>.1&&player.position.y<.01){stepTimer-=dt;if(stepTimer<=0){stepTimer=sprinting?.24:.34;sfx('step',selectedSkin)}}const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(-Math.cos(cameraYaw),0,Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>buildings.some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=Math.atan2(move.x,move.z);
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;animateDrone(player,clock.elapsedTime,moveAmount,dt);player.position.y=Math.max(0,player.position.y);
- for(const e of enemies){if(!e.alive)continue;animateEnemy(e.mesh,clock.elapsedTime,0);const to=player.position.clone().sub(e.mesh.position);to.y=0;const d=to.length();if(e.attack>0){e.attack-=dt;continue}if(d<19){to.normalize();const enemyMoving=d>2.3;if(enemyMoving)e.mesh.position.addScaledVector(to,e.speed*dt);e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,enemyMoving?1:0);if(d<2.6){e.attack=1.15;health=Math.max(0,health-Math.round(e.damage*MAP.power));hud();if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}}}}
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');assets.update(dt);player.position.y=Math.max(0,player.position.y);
+ if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}
+ coopUpdate(dt);
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
- updateEffects(dt);updateHold(dt);followCamera(dt);updateGuide(dt);
+ updateEffects(dt);updateHold(dt);updateBossBar();if(net.role!=='guest')for(const p of pickups)if(p.active&&p.loot&&Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)<1.6)collectLoot(p);followCamera(dt);updateGuide(dt);
  const near=nearestInteract();$('interactionHint').classList.toggle('hidden',!near||dialogueOpen);if(near&&near.pickup)$('interactionHint').innerHTML='PRESS <b>E</b> TO COLLECT';else $('interactionHint').innerHTML='PRESS <b>E</b> TO INTERACT';
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
-hud();updateQuest();drawMap();
+function saveRun(checkpoint=true){
+ progress.run={level,xp,scrap};
+ if(checkpoint&&!wasGuest&&quest.stage<quests.length)progress.checkpoints[MAP.theme]={stage:quest.stage,collected,kills};
+ saveProgress();
+}
+addEventListener('pagehide',()=>saveRun(quest.stage<quests.length));
+function renderUpgrades(){
+ const root=$('upgradeList');root.innerHTML='';
+ for(const [id,u] of Object.entries(UPGRADES)){
+  const rank=progress.upgrades[id],cost=8+rank*7,b=document.createElement('button');b.className='upgrade';b.disabled=rank>=MAX_UPGRADE||scrap<cost;
+  b.innerHTML=`<b>${u.name} ${rank}/${MAX_UPGRADE}</b><small>${u.info}</small><em>${rank>=MAX_UPGRADE?'MAX':cost+' SCRAP'}</em>`;
+  b.onclick=()=>{scrap-=cost;progress.upgrades[id]++;if(id==='armor')health+=20;if(id==='stamina')stamina=maxStamina();sfx('level',selectedSkin);hud();saveRun();renderUpgrades()};root.appendChild(b);
+ }
+ $('upgradeScrap').textContent=scrap;
+}
+let sprintHeld=false;const sprintBtn=$('sprintBtn');
+sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=true;sprintBtn.setPointerCapture(e.pointerId)});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])sprintBtn.addEventListener(ev,()=>sprintHeld=false);
+const QUALITY={low:{ratio:1,shadows:false,flakes:200},medium:{ratio:1.3,shadows:true,flakes:500},high:{ratio:1.7,shadows:true,flakes:900}};
+function applyQuality(){const q=QUALITY[settings.quality]||QUALITY.medium;renderer.setPixelRatio(Math.min(devicePixelRatio,q.ratio));sun.castShadow=q.shadows;snowGeo.setDrawRange(0,q.flakes)}
+$('qualitySelect').value=QUALITY[settings.quality]?settings.quality:'medium';$('qualitySelect').onchange=e=>{settings.quality=e.target.value;saveSettings();applyQuality()};
+addEventListener('resize',applyQuality);applyQuality();
+$('sfxRange').value=sfxVolume;$('sfxRange').oninput=e=>{sfxVolume=Number(e.target.value);try{localStorage.setItem('copper9-sfx',sfxVolume)}catch(err){}};
+$('difficultySelect').value=progress.difficulty;$('difficultySelect').onchange=e=>{progress.difficulty=e.target.value;saveRun(false);location.reload()};
+$('eraseBtn').onclick=()=>{if(!confirm('Erase ALL saved progress? This cannot be undone.'))return;try{localStorage.removeItem('copper9-progress')}catch(e){}progress.erased=true;location.reload()};
+hud();updateQuest();drawMap();renderUpgrades();
+if(assetProblems.length)toast(assetProblems[0]);
+
+// ---- Two-player co-op ----
+function coopStatus(text,code){$('coopStatus').textContent=text;$('coopLeave').classList.toggle('hidden',!net.role);if(code)$('coopCode').value=code}
+function nameTag(text){
+ const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='700 34px sans-serif';g.textAlign='center';g.lineWidth=6;g.strokeStyle='#000';g.fillStyle='#6effba';g.strokeText(text,128,44);g.fillText(text,128,44);
+ const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(2,.5,1);s.position.y=3;return s;
+}
+// Your friend is the plain built-in drone in their colour, or your custom model for their pick.
+function setFriend(skin){
+ if(friend&&friend.skin===skin)return;removeFriend();const s=SKINS[skin]||SKINS.worker;
+ const mesh=makeDrone('npc',s.body);assets.attach(mesh,skin);mesh.add(nameTag(s.name.toUpperCase()));scene.add(mesh);
+ friend={skin,mesh,target:new THREE.Vector3(0,0,7),yaw:0,moving:false,down:false};
+}
+function removeFriend(){if(!friend)return;assets.detach(friend.mesh);scene.remove(friend.mesh);friend=null}
+function targets(){
+ const list=[];
+ if(downed<=0&&health>0)list.push({pos:player.position,hit:damagePlayer});
+ if(net.role==='host'&&friend&&!friend.down)list.push({pos:friend.target,hit:base=>net.send({t:'dmg',n:Math.round(base*MAP.power*DIFF.damage)})});
+ return list;
+}
+const me=()=>({t:'me',skin:selectedSkin,x:player.position.x,y:player.position.y,z:player.position.z,yaw:player.rotation.y,moving:player.moving||false,down:downed>0||health<=0});
+function sendState(){
+ net.send({t:'world',stage:quest.stage,progress:quest.progress,collected,kills,bossDown,
+  enemies:enemies.map(e=>({x:e.mesh.position.x,z:e.mesh.position.z,ry:e.mesh.rotation.y,hp:e.hp,max:e.maxHp,alive:e.alive,rage:e.enraged,on:e.engaged,r:e.warning?e.warning.geometry.parameters.radius:0,wx:e.warning?.position.x,wz:e.warning?.position.z})),
+  pickups:pickups.filter(p=>p.active).map(p=>({id:p.id,type:p.type,loot:p.loot,x:p.mesh.position.x,z:p.mesh.position.z}))});
+}
+function syncPickups(list){
+ const wanted=new Map(list.map(p=>[p.id,p]));
+ for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];if(p.fromHost&&wanted.has(p.id)){wanted.delete(p.id);continue}scene.remove(p.mesh);pickups.splice(i,1)}
+ for(const d of wanted.values()){
+  if(d.loot){dropLoot(new THREE.Vector3(d.x,0,d.z),d.loot)}else addPickup(d.x,d.z,d.type);
+  const p=pickups[pickups.length-1];p.id=d.id;p.fromHost=true;if(d.type==='target')p.mesh.scale.setScalar(1.6);
+ }
+}
+function applyWorld(d){
+ d.enemies.forEach((s,i)=>{
+  const e=enemies[i];if(!e)return;
+  e.moving=Math.hypot(s.x-e.mesh.position.x,s.z-e.mesh.position.z)>.03;e.mesh.position.set(s.x,0,s.z);e.mesh.rotation.y=s.ry;
+  e.hp=s.hp;e.maxHp=s.max;e.alive=s.alive;e.mesh.visible=s.alive;e.enraged=s.rage;e.engaged=s.on;
+  if(s.r&&!e.warning){showWarning(e,s.r);e.warning.position.set(s.wx,.12,s.wz)}else if(!s.r&&e.warning)clearWarning(e);
+ });
+ syncPickups(d.pickups);
+ collected=d.collected;kills=d.kills;bossDown=d.bossDown;hud();
+ if(d.stage>=quests.length){if(quest.stage<quests.length){quest.stage=d.stage;winMap()}}
+ else{quest.stage=d.stage;quest.progress=d.progress;updateQuest()}
+}
+function coopData(d){
+ if(d.t==='me'){
+  if(![d.x,d.y,d.z,d.yaw].every(Number.isFinite))return;
+  setFriend(SKINS[d.skin]?d.skin:'worker');friend.target.set(d.x,d.y,d.z);friend.yaw=d.yaw;friend.moving=!!d.moving;friend.down=!!d.down;return;
+ }
+ if(net.role==='host'){
+  if(d.t==='hit'){
+   const e=enemies[d.i];if(!e||!e.alive||!(d.amount>=0))return;
+   e.hp-=d.amount;e.engaged=true;e.attack=Math.max(e.attack,d.stun||0);if(!e.boss&&Number.isFinite(d.x)&&Number.isFinite(d.z))e.mesh.position.set(d.x,0,d.z);flash(e);finishHit(e);
+  }else if(d.t==='emp'){for(const e of enemies)if(e.alive&&friend&&e.mesh.position.distanceTo(friend.target)<12)e.attack=2.8}
+  else if(d.t==='take')giveFriend(pickups.find(p=>p.id===d.id&&p.active));
+  return;
+ }
+ if(d.t==='hello'){
+  // Load the host's map first if this is a different one.
+  if(d.map!==mapIndex){const u=new URL(location.href);u.searchParams.set('join',$('coopCode').value.trim().toUpperCase());u.searchParams.set('map',d.map);location.replace(u);return}
+  wasGuest=true;for(const e of enemies)clearWarning(e);downed=0;health=maxHp();if(!gameStarted)startGame();toast('CONNECTED TO HOST');
+ }else if(!wasGuest)return;
+ else if(d.t==='world')applyWorld(d);
+ else if(d.t==='dmg')takeDamage(d.n);
+ else if(d.t==='xp')gainXP(d.n);
+ else if(d.t==='got'){
+  sfx('pickup',selectedSkin);
+  if(d.loot==='health'){health=Math.min(maxHp(),health+25);toast('REPAIR CELL +25 HP')}
+  else if(d.loot){scrap+=2;toast('+2 SCRAP')}
+  else if(d.type==='scrap'){scrap++;gainXP(8);toast('+1 SCRAP')}
+  else gainXP(d.type==='beacon'?40:25);
+  hud();saveRun();
+ }
+}
+// The host hands a pickup to the guest and counts it toward the shared objective.
+function giveFriend(p){
+ if(!p||!friend||Math.hypot(p.mesh.position.x-friend.target.x,p.mesh.position.z-friend.target.z)>4)return;
+ p.active=false;p.mesh.visible=false;net.send({t:'got',type:p.type,loot:p.loot});
+ if(p.loot){if(p.loot==='scrap'){collected+=2;updateQuest()}}
+ else if(p.type==='target'){quest.progress++;updateQuest()}
+ else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest()}}
+ else{collected++;updateQuest()}
+}
+let sendTimer=0;
+function coopUpdate(dt){
+ if(!friend)return;
+ friend.mesh.position.lerp(friend.target,1-Math.exp(-12*dt));
+ const turn=Math.atan2(Math.sin(friend.yaw-friend.mesh.rotation.y),Math.cos(friend.yaw-friend.mesh.rotation.y));friend.mesh.rotation.y+=turn*(1-Math.exp(-12*dt));
+ friend.mesh.rotation.z=friend.down?Math.PI/2:0;animateDrone(friend.mesh,clock.elapsedTime,friend.moving?1:0,dt);assets.setState(friend.mesh,friend.moving?'walk':'idle');
+ if(net.role==='host')for(const p of pickups)if(p.active&&p.loot&&!friend.down&&Math.hypot(p.mesh.position.x-friend.target.x,p.mesh.position.z-friend.target.z)<1.6)giveFriend(p);
+}
+// A timer (not the draw loop) sends updates, so messages keep flowing on a slow phone.
+setInterval(()=>{if(!net.connected)return;net.send(me());if(net.role==='host')sendState()},90);
+function coopOpen(){
+ if(net.role==='host'){net.send({t:'hello',map:mapIndex});coopStatus('Friend connected.');toast('FRIEND CONNECTED');if(!gameStarted)coopStatus('Friend connected. Start the game.')}
+ else coopStatus('Connected.');
+}
+function coopClose(role){
+ removeFriend();
+ if(role==='host'){coopStatus('Your friend left. The room is still open.');toast('FRIEND DISCONNECTED');if(health<=0||downed>0){downed=0;health=maxHp();hud()}}
+ else if(wasGuest){gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();$('coopLost').classList.remove('hidden')}
+}
+net=createCoop({onStatus:coopStatus,onOpen:coopOpen,onData:coopData,onClose:coopClose});
+$('coopHost').onclick=()=>net.host();
+$('coopJoin').onclick=()=>net.join($('coopCode').value);
+$('coopLeave').onclick=()=>{net.leave();removeFriend()};
+$('coopLostBtn').onclick=()=>location.replace(location.pathname);
+if(joinCode){history.replaceState(null,'',location.pathname);$('coopCode').value=joinCode;$('coopPanel').open=true;net.join(joinCode)}
+$('loading').classList.add('hidden');
 
 // ---- Music: original tracks generated in the browser, so there are no audio files to upload ----
 const TRACKS={
@@ -689,7 +919,7 @@ function musicTick(){
  master.gain.setTargetAtTime(musicLevel(),audio.currentTime,.1);
  const name=currentTrack();if(playSong()&&name==='menu'){trackName=name;return}if(name!==trackName){trackName=name;beatStep=0;nextBeat=audio.currentTime+.05}
  if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.05;
- while(nextBeat<audio.currentTime+.2){if(!musicSettings.muted)band(name,beatStep,nextBeat);nextBeat+=60/TRACKS[name].bpm/4;beatStep++}
+ while(nextBeat<audio.currentTime+.2){if(!musicSettings.muted)band(name,beatStep,nextBeat);nextBeat+=60/TRACKS[name].bpm/4/(name==='boss'&&enemies.some(e=>e.boss&&e.enraged)?1.15:1);beatStep++}
 }
 // Browsers only allow sound after a click, tap or key press.
 function wakeMusic(){

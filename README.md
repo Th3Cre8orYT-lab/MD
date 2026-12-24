@@ -1,28 +1,29 @@
-# Copper-9 Survival — Character Combat Skills
+# Adding your own models and sounds
 
-Four files for the GitHub Pages project.
+Only add files you made or have permission to use. Keep the creator's name and license
+next to each file (a CREDITS.md in this folder works well).
 
-## Character-specific combat
-- Worker Drone: Overcharge Shot (stuns nearby targets)
-- Uzi: Railgun Burst (high-damage long-range shot)
-- N: Guardian Dash (forward dash and close-range strike)
-- V: Frenzy Lunge (fast forward lunge and strike)
-- J: Precision Volley (long-range burst)
-- Doll: Solver Snare (area damage and brief stun)
-- Cyn: Absolute Solver Pulse (wide-area damage and stun)
+1. Put `.glb` files in `assets/models/` and audio in `assets/sounds/`.
+2. List them in `assets/manifest.json`, for example:
 
-Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTACK button/click.
+```json
+{
+  "models": {
+    "uzi":   { "file": "models/uzi.glb", "scale": 1, "turn": 0, "lift": 0,
+               "animations": { "idle": "Idle", "walk": "Run", "attack": "Shoot" } },
+    "boss":  { "file": "models/boss.glb", "scale": 1.5 }
+  },
+  "sounds": {
+    "uzi": { "shot": "sounds/uzi-shot.mp3", "hurt": "sounds/uzi-hurt.mp3" }
+  }
+}
+```
 
-## Camera and menus
-- Third-person follow camera: swings in behind the drone as you move, and pulls in so buildings don't block the view.
-- Mouse or finger drag to look, scroll wheel to zoom.
-- Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
+Model ids: `worker uzi n v j doll cyn thad lizzy crawler sentry brute boss`
 
-## Maps
-Fallen City, Assembly Works and Server Citadel. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`.
+Sound names (listed under a character id): `claw shot ability special hurt pickup level step`
 
-## Music
-Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.
-
-## Menu song
-Add `knife-dance.mp3` next to `index.html` (used with permission from Glitch, per the project owner). Without the file, the built-in menu music plays.
+- `turn` is in degrees. Use 180 if the model walks backwards.
+- `scale`: the built-in drones are about 2.4 units tall.
+- `animations` gives the clip names inside your file. Without it, clips called idle, walk and attack are used.
+- `.glb` only, with textures embedded. For phones aim for under 15k triangles and 1024px textures.

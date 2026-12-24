@@ -117,3 +117,45 @@ body.no-map .minimap-wrap{display:none}
 @media(orientation:landscape) and (max-height:500px){.quest-panel.brief p{display:none}}
 
 .slot[data-slot="1"] .slot-icon{color:var(--weapon,var(--cyan))}
+
+/* Loading, boss bar, damage feedback, upgrades */
+#loading{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#090d18;font:12px Orbitron,sans-serif;letter-spacing:2px;color:var(--cyan);padding:24px;text-align:center}
+#loading .primary-btn{max-width:220px}
+#bossBar{position:fixed;z-index:8;top:104px;left:50%;transform:translateX(-50%);width:min(420px,44vw);text-align:center;font:700 10px Orbitron,sans-serif;letter-spacing:2px;pointer-events:none;text-shadow:0 1px 4px #000}
+#bossBar div{height:12px;margin-top:5px;background:#2a1020cc;border:1px solid var(--red)}
+#bossBar i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#c1123a,#ff637d);transition:width .2s}
+#hurtFlash{position:fixed;inset:0;z-index:3;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 30px #ff1038}
+#hurtFlash.on{animation:hurt .4s ease-out}@keyframes hurt{from{opacity:.85}to{opacity:0}}
+.float{position:fixed;z-index:8;pointer-events:none;transform:translate(-50%,-50%);font:800 15px Orbitron,sans-serif;text-shadow:0 1px 4px #000;animation:rise .8s ease-out forwards;white-space:nowrap}
+.float.weak{color:#ffd34f;font-size:17px}.float.resist{color:#8ca5ba;font-size:12px}.float.mine{color:#ff637d}
+@keyframes rise{to{margin-top:-46px;opacity:0}}
+.hud-left .bar.stamina{height:4px;margin:0 0 4px}.bar.stamina i{background:#ffc75d;box-shadow:none}
+.pause-card{max-height:100%;overflow-y:auto;touch-action:pan-y}
+.upgrades{margin-top:16px;text-align:left}#upgradeList{display:grid;gap:5px}
+.upgrade{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;padding:7px 10px;background:#101d2b;border:1px solid #75e8f255;color:#cfe2ed;font-family:inherit;cursor:pointer}
+.upgrade small{grid-column:1;color:#8fa9bb}.upgrade em{grid-column:2;grid-row:1/3;align-self:center;font:700 9px Orbitron,sans-serif;color:var(--cyan)}.upgrade:disabled{opacity:.5;cursor:default}
+.menu-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font:9px Orbitron,sans-serif;letter-spacing:1.5px;color:var(--cyan)}
+select{background:#101d2b;color:var(--text);border:1px solid var(--line);padding:6px 10px;font:14px Rajdhani,sans-serif}
+.action-btn.sprint{width:43px;height:43px;font-size:17px}
+@media(max-width:700px){#bossBar{top:234px;width:56vw}.action-btn.sprint{width:36px;height:36px}.action-buttons{gap:4px}}
+@media(orientation:landscape) and (max-height:500px){#bossBar{top:58px;width:34vw}}
+
+/* Touch screens get touch controls at any width (landscape phones and tablets). */
+@media (pointer:coarse){.mobile-controls{display:flex}}
+@media (pointer:coarse) and (min-width:701px) and (min-height:501px){.hud-left{bottom:150px}.interaction-hint{bottom:170px}.dialogue{bottom:175px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px){
+  .hud-left{top:50px;bottom:auto;left:10px;width:200px;padding:7px 10px}
+  .hud-left .player-name{margin-bottom:5px}.vital .bar.health{height:18px}.vital span,.vital b{top:2px}
+  .quest-panel{top:160px;left:10px;width:170px}
+}
+/* Landscape phones: hotbar sits on the bottom row, between the joystick and buttons. */
+@media (pointer:coarse) and (orientation:landscape) and (max-height:500px) and (min-width:600px){
+  .hotbar{left:108px;transform:none;bottom:8px !important;gap:4px}
+  .slot{width:46px;height:48px}
+  .interaction-hint{bottom:78px}.dialogue{bottom:70px}
+}
+
+/* Co-op panel */
+.coop{margin-bottom:12px;text-align:left}.coop summary{font:9px Orbitron,sans-serif;letter-spacing:1.5px;color:var(--cyan);cursor:pointer;padding:8px 0}
+.coop-join{display:flex;gap:8px;margin-top:8px}.coop-join input{flex:1;min-width:0;background:#101d2b;border:1px solid var(--line);color:var(--text);font:700 18px Orbitron,sans-serif;letter-spacing:4px;text-transform:uppercase;text-align:center;touch-action:manipulation}
+.coop-join .secondary-btn{width:110px;margin:0}.coop p{margin:8px 0 0;font-size:14px;color:#c4d6e2;user-select:text}
