@@ -159,3 +159,6 @@ select{background:#101d2b;color:var(--text);border:1px solid var(--line);padding
 .coop{margin-bottom:12px;text-align:left}.coop summary{font:9px Orbitron,sans-serif;letter-spacing:1.5px;color:var(--cyan);cursor:pointer;padding:8px 0}
 .coop-join{display:flex;gap:8px;margin-top:8px}.coop-join input{flex:1;min-width:0;background:#101d2b;border:1px solid var(--line);color:var(--text);font:700 18px Orbitron,sans-serif;letter-spacing:4px;text-transform:uppercase;text-align:center;touch-action:manipulation}
 .coop-join .secondary-btn{width:110px;margin:0}.coop p{margin:8px 0 0;font-size:14px;color:#c4d6e2;user-select:text}
+
+/* Keep locked characters out of the menu until their unlock condition is met. */
+.skin-choice[hidden]{display:none!important}

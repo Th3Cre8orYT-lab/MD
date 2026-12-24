@@ -1,29 +1,43 @@
-# Adding your own models and sounds
+# Copper-9 Survival — Character Combat Skills
 
-Only add files you made or have permission to use. Keep the creator's name and license
-next to each file (a CREDITS.md in this folder works well).
+Seven project files for the GitHub Pages project.
 
-1. Put `.glb` files in `assets/models/` and audio in `assets/sounds/`.
-2. List them in `assets/manifest.json`, for example:
+## Character-specific combat
+- Worker Drone: Overcharge Shot (stuns nearby targets)
+- Uzi: Railgun Burst (high-damage long-range shot)
+- N: Guardian Dash (forward dash and close-range strike)
+- V: Frenzy Lunge (fast forward lunge and strike)
+- J: Precision Volley (long-range burst)
+- Doll: Solver Snare (area damage and brief stun)
+- Cyn: Absolute Solver Pulse (wide-area damage and stun)
 
-```json
-{
-  "models": {
-    "uzi":   { "file": "models/uzi.glb", "scale": 1, "turn": 0, "lift": 0,
-               "animations": { "idle": "Idle", "walk": "Run", "attack": "Shoot" } },
-    "boss":  { "file": "models/boss.glb", "scale": 1.5 }
-  },
-  "sounds": {
-    "uzi": { "shot": "sounds/uzi-shot.mp3", "hurt": "sounds/uzi-hurt.mp3" }
-  }
-}
-```
+Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTACK button/click.
 
-Model ids: `worker uzi n v j doll cyn thad lizzy crawler sentry brute boss`
+## Co-op (2 players)
+Both open the same game link. One picks PLAY CO-OP → HOST A ROOM, the other types the code and taps JOIN.
+The host's device runs the enemies and objectives, so the host should keep the game on screen.
+Uses PeerJS's free public server to connect. Some mobile or school networks block this kind of connection.
 
-Sound names (listed under a character id): `claw shot ability special hurt pickup level step`
+## Survival systems
+- Red circles warn before enemy attacks. Bosses slam (jump or run) and enrage at half health.
+- Crawlers are weak to melee, sentries to ranged, brutes to skills.
+- Scrap buys armor, damage and sprint upgrades in the pause menu.
+- Level, scrap, upgrades and the current objective save automatically in the browser.
+- Easy / Normal / Hard, graphics Low / Medium / High, separate effects volume.
 
-- `turn` is in degrees. Use 180 if the model walks backwards.
-- `scale`: the built-in drones are about 2.4 units tall.
-- `animations` gives the clip names inside your file. Without it, clips called idle, walk and attack are used.
-- `.glb` only, with textures embedded. For phones aim for under 15k triangles and 1024px textures.
+## Your own models and sounds
+See `assets/README.md`. Upload the `assets` folder to GitHub along with the other files.
+
+## Camera and menus
+- Third-person follow camera: swings in behind the drone as you move, and pulls in so buildings don't block the view.
+- Mouse or finger drag to look, scroll wheel to zoom.
+- Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
+
+## Maps
+Fallen City, Assembly Works, Server Citadel, Frostbite Outpost, Disassembly Plant, Null Research Lab and Absolute Facility. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`. Cyn stays hidden in character selection until the boss in Absolute Facility is defeated; that unlock is saved in the browser. Map checkpoints are saved separately for each map.
+
+## Music
+Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.
+
+## Menu song
+Add `knife-dance.mp3` next to `index.html` (used with permission from Glitch, per the project owner). Without the file, the built-in menu music plays.

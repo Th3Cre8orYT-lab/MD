@@ -26,10 +26,28 @@ const MAPS=[
  {name:'SERVER CITADEL',info:'The machine mind lives here',sky:0x0c0a1e,fog:.016,ground:0x1f2036,patch:0x4fd8d0,peak:0x17142e,building:0x2a2b48,flake:0xff5a6e,drift:.6,theme:'citadel',bossHp:300,power:1.6,
   find:'Find the glowing cyan beacon at the uplink pylon, then tap USE.',
   buildings:[[-18,-17,7,14,11],[18,-17,7,14,11],[-36,-22,7,16,14],[36,-22,7,16,14],[-18,22,7,16,9],[18,22,7,16,9],[-36,22,7,16,12],[36,22,7,16,12]],
-  enemies:[[9,-6],[-9,16],[27,0],[-27,0],[8,-36],[-8,34],[-48,-40],[48,38]],boss:[0,-52]}
+  enemies:[[9,-6],[-9,16],[27,0],[-27,0],[8,-36],[-8,34],[-48,-40],[48,38]],boss:[0,-52]},
+ {name:'FROSTBITE OUTPOST',info:'A buried colony on the frozen ridge',sky:0x9cb7c8,fog:.013,ground:0x8198a5,patch:0x4b7588,peak:0x405a6c,building:0x607887,flake:0xe7f7ff,drift:1.2,theme:'city',bossHp:190,power:1.15,
+  find:'Find the beacon beside the collapsed relay station, then tap USE.',
+  buildings:[[-30,-20,14,18,12],[28,-22,12,20,17],[-32,24,18,14,10],[30,28,16,18,14],[-4,-48,18,12,16],[48,-2,12,18,9]],
+  enemies:[[12,-5],[-14,18],[36,5],[-38,-25],[8,-35],[-28,42],[48,32]],boss:[0,-68]},
+ {name:'DISASSEMBLY PLANT',info:'A derelict factory still running',sky:0x563b36,fog:.016,ground:0x48403d,patch:0xd65b25,peak:0x332523,building:0x69483c,flake:0xffb27b,drift:1.8,theme:'factory',bossHp:260,power:1.35,
+  find:'Locate the cyan control beacon at the central conveyor, then tap USE.',
+  buildings:[[-42,-22,18,30,13],[42,-22,18,30,13],[-42,30,18,22,10],[42,30,18,22,11],[-12,-52,20,12,18],[16,-52,20,12,18],[0,20,12,18,12]],
+  enemies:[[15,-5],[-15,15],[30,34],[-30,-32],[12,-35],[-22,42],[50,5],[-52,8]],boss:[0,-72]},
+ {name:'NULL RESEARCH LAB',info:'A sealed Solver research complex',sky:0x101b2b,fog:.019,ground:0x273443,patch:0x8b3e70,peak:0x1b2639,building:0x35475b,flake:0xc8d9ef,drift:.35,theme:'citadel',bossHp:340,power:1.55,
+  find:'Find the research beacon in the center of the containment ring, then tap USE.',
+  buildings:[[-28,-26,12,20,15],[28,-26,12,20,15],[-42,12,14,18,12],[42,12,14,18,12],[-18,42,18,12,10],[18,42,18,12,10],[-48,-48,12,12,18],[48,-48,12,12,18]],
+  enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30]],boss:[0,-64]},
+ {name:'ABSOLUTE FACILITY',info:'The last door leads to Cyn',sky:0x170d20,fog:.022,ground:0x21172b,patch:0x8e244f,peak:0x100b19,building:0x35233f,flake:0xff748f,drift:.15,theme:'citadel',bossHp:520,power:1.85,cynBoss:true,
+  find:'Reach the sealed Solver chamber and activate the central beacon.',
+  buildings:[[-24,-28,14,22,18],[24,-28,14,22,18],[-42,8,12,20,15],[42,8,12,20,15],[-22,42,18,14,13],[22,42,18,14,13],[-52,-48,14,14,20],[52,-48,14,14,20]],
+  enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30],[0,48]],boss:[0,-72]}
 ];
-const progress={unlocked:1,map:0,skin:'worker'};
+const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
+progress.cynUnlocked=progress.cynUnlocked===true;
+if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
 const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
@@ -444,7 +462,7 @@ const DIFF=DIFFICULTY[progress.difficulty];
 progress.run=Object.assign({level:1,xp:0,scrap:0},progress.run);
 progress.upgrades=Object.assign({armor:0,power:0,stamina:0},progress.upgrades);
 progress.checkpoints=progress.checkpoints||{};
-const saved=progress.checkpoints[MAP.theme]||{stage:0,collected:0,kills:0};
+const saved=progress.checkpoints[MAP.name]||progress.checkpoints[MAP.theme]||{stage:0,collected:0,kills:0};
 const UPGRADES={armor:{name:'Armor plating',info:'+20 max HP'},power:{name:'Weapon tuning',info:'+10% damage'},stamina:{name:'Coolant cell',info:'+25 sprint energy'}};
 const MAX_UPGRADE=5;
 const maxHp=()=>100+progress.upgrades.armor*20,maxStamina=()=>100+progress.upgrades.stamina*25,powerBonus=()=>1+progress.upgrades.power*.1;
@@ -463,15 +481,67 @@ function roundedBox(w,h,d){
  for(let i=0;i<pos.count;i++){v.fromBufferAttribute(pos,i);c.copy(v).clamp(low,half);v.sub(c).normalize();normal.setXYZ(i,v.x,v.y,v.z);v.multiplyScalar(r).add(c);pos.setXYZ(i,v.x,v.y,v.z)}
  return geo;
 }
-function makeEnemy(type){
+function makeEnemy(type,variant='standard'){
  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
- const hull=new THREE.MeshStandardMaterial({color:{crawler:0x3f4a2e,sentry:0x6d7280,brute:0x7a4a22,boss:0x2a1020}[type],metalness:.7,roughness:.35,emissive:0x000000});
+ const colors={crawler:0x3f4a2e,sentry:0x6d7280,brute:0x7a4a22,boss:0x2a1020};
+ const hull=new THREE.MeshStandardMaterial({color:colors[type]||0x53606d,metalness:.7,roughness:.35,emissive:0x000000});
  const eye=new THREE.MeshStandardMaterial({color:0xff3b4e,emissive:0xff1030,emissiveIntensity:1.5});
- const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;parent.add(m);return m};
+ const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  const B=roundedBox,S=r=>new THREE.SphereGeometry(r,24,18),C=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,20),K=(r,h)=>new THREE.ConeGeometry(r,h,16);
- const legs=[],spinners=[];
+ const legs=[],spinners=[],tendrils=[];
  const spiderLegs=(count,height,reach)=>{for(let i=0;i<count;i++){const side=i%2?1:-1,z=(Math.floor(i/2)/(count/2-1)-.5)*1.1;const leg=new THREE.Group();leg.position.set(side*.35,height,z);g.add(leg);legs.push(leg);add(leg,B(reach,.11,.11),mats.dark,side*reach*.45,.15,0,0,0,side*.45);add(leg,K(.09,height+.35),hull,side*reach*.9,-(height-.3)/2,0,Math.PI)}};
- if(type==='crawler'){
+ const makeCynBoss=()=>{
+  const pale=new THREE.MeshStandardMaterial({color:0xd8d2bd,metalness:.48,roughness:.42});
+  const porcelain=new THREE.MeshStandardMaterial({color:0xf0e9d5,metalness:.22,roughness:.52});
+  const black=new THREE.MeshStandardMaterial({color:0x090811,metalness:.48,roughness:.28});
+  const cloth=new THREE.MeshStandardMaterial({color:0x211522,metalness:.12,roughness:.85});
+  const orange=new THREE.MeshStandardMaterial({color:0xff8a24,emissive:0xff3c08,emissiveIntensity:2.4});
+  const red=new THREE.MeshStandardMaterial({color:0x9d153e,emissive:0x500018,emissiveIntensity:1.2});
+  // A tall, unsettling drone silhouette with a porcelain mask and torn maid-like shell.
+  const torso=add(body,B(.72,.95,.43),cloth,0,1.45,0);torso.rotation.z=-.05;
+  add(body,B(.82,.16,.5),pale,0,1.91,0);
+  add(body,B(.95,.42,.64),cloth,0,.88,-.02,0,0,-.06);
+  add(body,B(.72,.12,.54),red,0,.64,.02);
+  const neck=add(body,C(.13,.17,.24),black,0,2.04,0);
+  const head=new THREE.Group();head.position.set(0,2.42,.04);body.add(head);
+  add(head,S(.39),porcelain,0,0,0).scale.set(.88,1.08,.78);
+  add(head,S(.30),black,0,.015,.235).scale.set(1,.74,.42);
+  // Two blazing orange eyes and a narrow, expressionless mouth slit.
+  for(const x of [-.145,.145]){add(head,S(.075),orange,x,.035,.365).scale.set(1,.68,.45);add(head,S(.022),black,x,.035,.397)}
+  add(head,B(.19,.025,.025),red,0,-.19,.39);
+  // Heavy black hair cap and long side locks frame the face.
+  add(head,S(.40),black,0,.27,-.04).scale.set(1.02,.62,.92);
+  for(const side of [-1,1]){
+   const lock=add(head,B(.16,.68,.2),black,side*.32,-.28,.12,0,0,side*.13);lock.position.y=-.24;
+   add(head,K(.12,.48),black,side*.32,-.72,.13,Math.PI,0,side*.12);
+  }
+  for(let i=-2;i<=2;i++)add(head,K(.095,.38),black,i*.13,.45,.02,0,0,-i*.14);
+  // Long, thin arms with oversized claw hands.
+  for(const side of [-1,1]){
+   const arm=new THREE.Group();arm.position.set(side*.47,1.78,0);body.add(arm);legs.push(arm);
+   add(arm,C(.105,.075,.72),pale,side*.04,-.34,0,0,0,side*.12);
+   add(arm,S(.13),black,side*.08,-.76,.05);
+   for(let k=-1;k<=1;k++)add(arm,K(.035,.27),black,side*.08+k*.07,-.94,.13,Math.PI,0,k*.16);
+   const leg=new THREE.Group();leg.position.set(side*.22,.57,0);body.add(leg);legs.push(leg);
+   add(leg,C(.13,.10,.72),pale,0,-.34,0);
+   add(leg,B(.27,.15,.42),black,0,-.73,.1);
+  }
+  // Six articulated Solver tendrils: curved segmented silhouettes with glowing tips.
+  const tendrilMat=new THREE.MeshStandardMaterial({color:0x090711,metalness:.58,roughness:.25});
+  for(let i=0;i<6;i++){
+   const side=i%2?1:-1,row=Math.floor(i/2),root=new THREE.Group();root.position.set(side*.2,1.62-row*.16,-.22);root.rotation.z=side*(.45+row*.25);g.add(root);tendrils.push(root);
+   const pts=[new THREE.Vector3(0,0,0),new THREE.Vector3(side*.55,.22,-.18),new THREE.Vector3(side*(.95+row*.12),-.18,-.34),new THREE.Vector3(side*(1.12+row*.15),-.72+row*.14,-.18)];
+   const curve=new THREE.CatmullRomCurve3(pts);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,18,.075-row*.006,7,false),tendrilMat);tube.castShadow=true;root.add(tube);
+   const tip=add(root,S(.105),orange,pts[3].x,pts[3].y,pts[3].z);tip.scale.set(.7,.7,.7);
+   add(root,K(.07,.3),red,pts[3].x,pts[3].y-.16,pts[3].z,Math.PI);
+  }
+  // Floating Solver halo and a pulsing core behind her shoulders.
+  const halo=add(g,new THREE.TorusGeometry(.72,.055,10,48),red,0,3.45,-.2,Math.PI/2);
+  const core=add(g,new THREE.IcosahedronGeometry(.24,1),orange,0,2.15,-.72);core.userData.solverCore=true;
+  g.userData.cynBoss=true;g.userData.solverHalo=halo;g.userData.solverCore=core;
+ };
+ if(type==='boss'&&MAP.cynBoss){makeCynBoss();}
+ else if(type==='crawler'){
   spiderLegs(6,.6,.8);add(body,S(.45),hull,0,.7,-.1).scale.set(1,.65,1.35);add(body,S(.26),mats.dark,0,.72,.55);
   for(const x of [-.14,0,.14])add(body,S(.055),eye,x,.8,.76);for(const x of [-.15,.15])add(body,K(.05,.35),mats.metal,x,.6,.82,Math.PI/2);
  }else if(type==='sentry'){
@@ -489,18 +559,49 @@ function makeEnemy(type){
   for(let i=-2;i<=2;i++)add(body,K(.09,.7-Math.abs(i)*.1),mats.red,i*.22,3.15-Math.abs(i)*.08,.45,0,0,-i*.35);
   for(const x of [-1,1]){add(body,B(.16,.16,1.1),mats.metal,x*.75,2,.75,0,-x*.2);add(body,K(.14,.9),mats.red,x*.66,2,1.6,Math.PI/2)}
  }
- g.userData={enemy:true,type,body,hull,legs,spinners,animPhase:Math.random()*6,attackTimer:0};
+ // Add a different silhouette kit to each map's ordinary hostiles.
+ if(!(type==='boss'&&MAP.cynBoss)){
+  const accent={city:0x75d8e8,factory:0xff8a32,citadel:0xc45bff}[MAP.theme]||0x75d8e8;
+  const trim=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.35,metalness:.55,roughness:.3});
+  const dark=new THREE.MeshStandardMaterial({color:0x101722,metalness:.72,roughness:.28});
+  const variantIndex=(mapIndex*3+Math.max(0,Math.floor(Math.random()*4)))%9;
+  const v=variant==='standard'?variantIndex:variant;
+  if(v===0||v==='spiker'){
+   for(let i=-2;i<=2;i++)add(body,K(.13,.55-Math.abs(i)*.06),trim,i*.2,type==='crawler'?.95:1.95,-.28,0,0,-i*.18);
+   add(body,B(.56,.12,.18),dark,0,type==='crawler'?.48:1.05,.45);
+  }else if(v===1||v==='horned'){
+   for(const side of [-1,1]){add(body,K(.16,.75),trim,side*.34,type==='crawler'?.92:2.15,-.1,0,0,side*.3);add(body,S(.12),eye,side*.28,type==='crawler'?.82:1.55,.42)}
+  }else if(v===2||v==='blade'){
+   for(const side of [-1,1]){const blade=add(body,B(.12,.95,.18),trim,side*.82,1.25,.12,0,0,side*.55);add(body,K(.11,.35),trim,side*.82,1.8,.12,Math.PI)}
+  }else if(v===3||v==='spore'){
+   for(let i=0;i<5;i++){const a=i*Math.PI*2/5;add(body,S(.16),trim,Math.cos(a)*.68,1.5+Math.sin(i*2)*.28,Math.sin(a)*.68)}
+  }else if(v===4||v==='crystal'){
+   for(let i=-1;i<=1;i++)add(body,K(.18,.8+Math.abs(i)*.18),trim,i*.35,type==='crawler'?.98:2.1,-.25,0,0,-i*.22);
+  }else if(v===5||v==='cannon'){
+   for(const side of [-1,1]){add(body,C(.13,.2,.72),dark,side*.78,1.35,.12,Math.PI/2,0,side*.18);add(body,S(.16),trim,side*.78,1.35,.52)}
+  }else if(v===6||v==='plated'){
+   for(let y=.75;y<2.1;y+=.42)add(body,B(1.15,.13,.78),trim,0,y,-.05,0,0,(Math.random()-.5)*.12);
+  }else if(v===7||v==='stilt'){
+   for(const side of [-1,1]){const strut=add(body,C(.055,.09,1.35),trim,side*.48,.5,0,0,0,side*.12);strut.scale.z=1.2;add(body,K(.12,.32),dark,side*.48,.0,.08,Math.PI)}
+  }else{
+   const fins=add(body,new THREE.TorusGeometry(.7,.08,7,18),trim,0,1.55,-.42,Math.PI/2);spinners.push(fins);
+   for(let i=0;i<4;i++)add(body,K(.12,.55),dark,(i-1.5)*.28,2.15,-.22,0,0,(i-1.5)*.16);
+  }
+  g.userData.visualVariant=v;
+ }
+ g.userData={...g.userData,enemy:true,type,body,hull,legs,spinners,tendrils,animPhase:Math.random()*6,attackTimer:0,cynBoss:!!g.userData.cynBoss};
  return g;
 }
 function animateEnemy(mesh,time,move){
  const u=mesh.userData,t=time*(u.type==='crawler'?16:9)+u.animPhase;
  u.legs.forEach((leg,i)=>{const beat=Math.sin(t+(i%4===0||i%4===3?0:Math.PI))*move;if(u.type==='brute')leg.rotation.x=beat*.5;else{leg.rotation.y=beat*.35;leg.rotation.z=Math.abs(beat)*.12*(i%2?1:-1)}});
  u.body.position.y=u.type==='sentry'?Math.sin(time*2.5+u.animPhase)*.18:Math.abs(Math.sin(t))*.05*move;
- u.spinners.forEach(r=>{r.rotation.z=time*3;r.position.y=1.5+u.body.position.y});
+ u.spinners.forEach(r=>{r.rotation.z=time*3;r.position.y=(r.userData.solverHalo?3.45:1.5)+u.body.position.y});
+ if(u.cynBoss){u.tendrils.forEach((v,i)=>{v.rotation.z=Math.sin(time*1.8+i*.9)*.18+(i%2?-.18:.18);v.rotation.x=Math.cos(time*1.4+i)*.12});if(u.solverCore){u.solverCore.rotation.y=time*1.4;u.solverCore.scale.setScalar(1+Math.sin(time*5)*.12)}}
 }
 function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
 
-const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*1.6:kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(1.35);scene.add(g);assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed,damage:kind.damage,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*1.6:kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed,damage:kind.damage,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
@@ -568,7 +669,7 @@ function renderSteps(){
 function winMap(){
  renderSteps();
  $('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='All objectives complete.';$('questFill').style.width='100%';
- const next=wasGuest?null:MAPS[mapIndex+1];if(!wasGuest){progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));delete progress.checkpoints[MAP.theme]}saveRun(false);if(net.role==='host')sendState();
+ const next=wasGuest?null:MAPS[mapIndex+1];if(!wasGuest){progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));delete progress.checkpoints[MAP.name];delete progress.checkpoints[MAP.theme];if(MAP.cynBoss){progress.cynUnlocked=true;toast('CYN UNLOCKED — CHARACTER AVAILABLE');}}saveRun(false);if(net.role==='host')sendState();
  gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();
  $('winText').textContent=wasGuest?'Co-op sector cleared.':next?`${next.name} is now unlocked.`:'You cleared every map.';
  $('nextBtn').classList.toggle('hidden',!next);$('winScreen').classList.remove('hidden');
@@ -639,9 +740,10 @@ function startGame(){
   $('pauseScreen').classList.add('hidden');
   toast('SURVIVAL PROTOCOL ONLINE');
 }
-document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;}));
+const cynChoice=document.querySelector('[data-skin=\"cyn\"]');if(cynChoice)cynChoice.hidden=!progress.cynUnlocked;
+document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;}));
 $('startBtn').addEventListener('click', startGame);
-if(SKINS[progress.skin]){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
+if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
 MAPS.forEach((m,i)=>{const b=document.createElement('button'),locked=i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
  b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
  b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
@@ -677,7 +779,7 @@ function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDel
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 function saveRun(checkpoint=true){
  progress.run={level,xp,scrap};
- if(checkpoint&&!wasGuest&&quest.stage<quests.length)progress.checkpoints[MAP.theme]={stage:quest.stage,collected,kills};
+ if(checkpoint&&!wasGuest&&quest.stage<quests.length)progress.checkpoints[MAP.name]={stage:quest.stage,collected,kills};
  saveProgress();
 }
 addEventListener('pagehide',()=>saveRun(quest.stage<quests.length));
@@ -936,79 +1038,3 @@ volumeRange.oninput=()=>{musicSettings.volume=Number(volumeRange.value);saveMusi
 muteCheck.onchange=()=>{musicSettings.muted=muteCheck.checked;saveMusic()};
 $('muteBtn').onclick=()=>{musicSettings.muted=!musicSettings.muted;muteCheck.checked=musicSettings.muted;saveMusic()};
 saveMusic();
-// Map data
-const maps = [
-  { id: 1, name: "Map 1" },
-  { id: 2, name: "Map 2" },
-  { id: 3, name: "Map 3" },
-  { id: 4, name: "Map 4" },
-  { id: 5, name: "Abandoned Factory" },
-  { id: 6, name: "Cyberpunk City" },
-  { id: 7, name: "Underground Bunker" },
-  { id: 8, name: "Final Showdown" }
-];
-/ Character data
-const characters = [
-  { id: 1, name: "Character 1" },
-  { id: 2, name: "Character 2" },
-  { id: 3, name: "Cyn", unlocked: false }
-];
-
-// Enemy data
-const enemies = [
-  { id: 1, name: "Basic Enemy", mapId: 1 },
-  { id: 2, name: "Fast Enemy", mapId: 2 },
-  { id: 3, name: "Shielded Enemy", mapId: 3 },
-  { id: 4, name: "Flying Enemy", mapId: 4 },
-  { id: 5, name: "Heavy Enemy", mapId: 5 },
-  { id: 6, name: "Agile Enemy", mapId: 6 },
-  { id: 7, name: "Camouflaged Enemy", mapId: 7 },
-  { id: 8, name: "Boss Enemy", mapId: 8 }
-];
-
-// Dev Code feature
-let devMode = false;
-
-function toggleDevMode() {
-  devMode = !devMode;
-  if (devMode) {
-    // Unlock all maps and Cyn
-    maps.forEach((map) => (map.unlocked = true));
-    characters.forEach((character) => {
-      if (character.name === "Cyn") {
-        character.unlocked = true;
-      }
-    });
-    // Add pause menu buttons
-    const pauseMenu = {
-      buttons: [
-        { id: 1, name: "Unlimited Health" },
-        { id: 2, name: "+100 Scrap" },
-        { id: 3, name: "Skip Objective" }
-      ]
-    };
-  } else {
-    // Revert to previous state
-    maps.forEach((map) => (map.unlocked = false));
-    characters.forEach((character) => {
-      if (character.name === "Cyn") {
-        character.unlocked = false;
-      }
-    });
-    const pauseMenu = {
-      buttons: []
-    };
-  }
-}
-
-// Check for Dev Code input
-function checkDevCode(input) {
-  if (input === "COPPERDEV") {
-    toggleDevMode();
-  }
-}
-
-// Unlock Cyn when the final map is completed
-function unlockCyn() {
-  if (maps.find((map) => map.id === 8).unlocked) {
-    characters.find((character) => 
