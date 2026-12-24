@@ -241,6 +241,56 @@ function buildHeldWeapon(parent,id){
 const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
 const COMBAT_KITS={worker:{name:'Overcharge Shot',cooldown:9,range:19,damage:48,color:0x75e8f2},uzi:{name:'Railgun Burst',cooldown:8,range:25,damage:72,color:0xa56cff},n:{name:'Guardian Dash',cooldown:7,range:5,damage:52,color:0xffd34f},v:{name:'Frenzy Lunge',cooldown:6,range:6,damage:62,color:0xff5d9a},j:{name:'Precision Volley',cooldown:8,range:23,damage:58,color:0xff526d},doll:{name:'Solver Snare',cooldown:10,range:13,damage:42,color:0xff343f},cyn:{name:'Absolute Solver Pulse',cooldown:12,range:14,damage:66,color:0xff8a36}};
 let abilityCooldown=0;
+// Each character's second hotbar weapon. Slot 1 stays their everyday weapon.
+const SPECIALS={
+ worker:{slot:'BATON',name:'Shock Baton',icon:'ϟ',cooldown:5,color:0x75e8f2,info:'Stuns everything close in front'},
+ uzi:{slot:'GRENADE',name:'Plasma Grenade',icon:'✸',cooldown:7,color:0xa56cff,info:'Explodes on a group of enemies'},
+ n:{slot:'HARPOON',name:'Harpoon',icon:'⚓',cooldown:5,color:0xffd34f,info:'Drags one enemy to you'},
+ v:{slot:'SPIN',name:'Blade Spin',icon:'✺',cooldown:5,color:0xff5d9a,info:'Slashes all around you'},
+ j:{slot:'PIERCE',name:'Piercing Shot',icon:'➹',cooldown:6,color:0xff526d,info:'Goes through every enemy in a line'},
+ doll:{slot:'HEX',name:'Crimson Hex',icon:'⬢',cooldown:9,color:0xff1f35,info:'Traps the 3 closest enemies in red crystal'},
+ cyn:{slot:'NULL',name:'Null',icon:'∅',cooldown:12,color:0xd9c8ff,info:'Halves the HP of every nearby enemy'}
+};
+const BASIC_LABELS={worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
+let specialCooldown=0;const effects=[];
+function updateSlots(){
+ const k=SPECIALS[selectedSkin],slots=document.querySelectorAll('.slot');
+ slots[0].querySelector('small').textContent=BASIC_LABELS[selectedSkin];
+ slots[1].querySelector('.slot-icon').textContent=k.icon;slots[1].querySelector('small').textContent=specialCooldown>0?Math.ceil(specialCooldown)+'s':k.slot;
+ slots[1].style.setProperty('--weapon','#'+k.color.toString(16).padStart(6,'0'));slots[1].title=k.name+': '+k.info;
+}
+function effect(geo,color,pos,{life=.45,grow=0,spin=0}={}){
+ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,depthWrite:false}));m.position.copy(pos);scene.add(m);effects.push({m,life,max:life,grow,spin});return m;
+}
+const ringEffect=(pos,radius,color)=>{const m=effect(new THREE.TorusGeometry(1,.06,8,40),color,pos,{grow:radius});m.rotation.x=Math.PI/2};
+function beamEffect(from,to,color){const dir=to.clone().sub(from),m=effect(new THREE.CylinderGeometry(.08,.08,dir.length(),8),color,from.clone().addScaledVector(dir,.5),{life:.25});m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize())}
+function updateEffects(dt){
+ for(let i=effects.length-1;i>=0;i--){const f=effects[i];f.life-=dt;const t=1-f.life/f.max;if(f.grow)f.m.scale.setScalar(Math.max(.01,f.grow*t));f.m.rotation.y+=f.spin*dt;f.m.material.opacity=.9*Math.max(0,Math.min(1,f.life/f.max*2));
+  if(f.life<=0){scene.remove(f.m);f.m.geometry.dispose();f.m.material.dispose();effects.splice(i,1)}}
+ if(specialCooldown>0){specialCooldown=Math.max(0,specialCooldown-dt);updateSlots()}
+}
+function hurt(e,damage){
+ if(!e.alive)return;e.hp-=damage;flash(e);
+ if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;if(e.boss)bossDown=true;gainXP(e.boss?180:45);updateQuest();hud()}
+}
+function useSpecial(){
+ if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;
+ const k=SPECIALS[selectedSkin];if(specialCooldown>0){toast(k.name.toUpperCase()+' RECHARGING');return}
+ faceCamera();
+ const here=player.position,fwd=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)),chest=here.clone().add(new THREE.Vector3(0,1.3,0));
+ const dist=e=>Math.hypot(e.mesh.position.x-here.x,e.mesh.position.z-here.z),facing=e=>e.mesh.position.clone().sub(here).setY(0).normalize().dot(fwd);
+ const alive=enemies.filter(e=>e.alive).sort((a,b)=>dist(a)-dist(b)),mid=e=>e.mesh.position.clone().add(new THREE.Vector3(0,1,0));
+ let hits=[];
+ if(selectedSkin==='worker'){hits=alive.filter(e=>dist(e)<5&&facing(e)>.3);hits.forEach(e=>{e.attack=2.2;beamEffect(chest,mid(e),k.color);hurt(e,30)});ringEffect(here.clone().addScaledVector(fwd,2).setY(.8),2.5,k.color)}
+ else if(selectedSkin==='uzi'){const aim=alive.find(e=>dist(e)<20&&facing(e)>.8),spot=aim?aim.mesh.position.clone():here.clone().addScaledVector(fwd,9);hits=alive.filter(e=>Math.hypot(e.mesh.position.x-spot.x,e.mesh.position.z-spot.z)<6);beamEffect(chest,spot.clone().setY(.8),k.color);effect(new THREE.SphereGeometry(1,20,14),k.color,spot.clone().setY(1),{grow:5});hits.forEach(e=>hurt(e,45))}
+ else if(selectedSkin==='n'){const e=alive.find(e=>dist(e)<16&&facing(e)>.8);if(e){hits=[e];beamEffect(chest,mid(e),k.color);if(!e.boss)e.mesh.position.copy(here).addScaledVector(fwd,2.2).setY(0);e.attack=1;hurt(e,30)}else beamEffect(chest,chest.clone().addScaledVector(fwd,12),k.color)}
+ else if(selectedSkin==='v'){hits=alive.filter(e=>dist(e)<4.5);ringEffect(here.clone().setY(1),4.5,k.color);ringEffect(here.clone().setY(1.6),3.5,k.color);player.userData.attackTimer=.34;hits.forEach(e=>hurt(e,42))}
+ else if(selectedSkin==='j'){hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here).setY(0),along=to.dot(fwd);return along>0&&along<30&&to.addScaledVector(fwd,-along).length()<1.6});beamEffect(chest,chest.clone().addScaledVector(fwd,30),k.color);hits.forEach(e=>hurt(e,48))}
+ else if(selectedSkin==='doll'){hits=alive.filter(e=>dist(e)<15).slice(0,3);hits.forEach(e=>{e.attack=3;beamEffect(chest,mid(e),k.color);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=effect(new THREE.OctahedronGeometry(.3),k.color,e.mesh.position.clone().add(new THREE.Vector3(Math.cos(a)*1.3,.9,Math.sin(a)*1.3)),{life:3});c.scale.y=2.6}hurt(e,30)})}
+ else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1))})}
+ specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();
+ toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
+}
 function applySkin(id,showToast=false){
  const skin=SKINS[id]||SKINS.worker;selectedSkin=id;const u=player.userData;
  u.bodyShell.material=new THREE.MeshStandardMaterial({color:skin.body,metalness:.62,roughness:.34});
@@ -305,7 +355,7 @@ function applySkin(id,showToast=false){
   for(const x of [-.34,.34]){add(new THREE.CylinderGeometry(.045,.07,.62,6),0x292a30,x,1.91,-.36,0,0,x<0?-.18:.18);spike(0xff8a36,x,1.56,-.36,.09,.22,.09,0,x<0?-.2:.2)}
   add(new THREE.SphereGeometry(.12,8,8),0xff8a36,0,1.1,.3);
  }
- $('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
+ specialCooldown=0;updateSlots();$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const player=makeDrone('worker',0xe3e9ed);player.position.set(0,0,7);scene.add(player);applySkin('worker');let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=100,xp=0,level=1,scrap=0,kills=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
@@ -443,7 +493,7 @@ function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
 function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;e.hp-=damage;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));flash(e);if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');hud()}if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
 function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}if(attackCooldown>0)return;abilityCooldown=kit.cooldown;attackCooldown=.7;faceCamera();player.userData.attackTimer=.62;let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){e.hp-=kit.damage;count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));if(e.hp<=0){e.alive=false;e.mesh.visible=false;kills++;gainXP(e.boss?180:45);if(e.boss)bossDown=true;updateQuest();}}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
 
-function useSlot(){if(selectedSlot===2){if(repairCooldown>0)return;if(health>=100){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(100,health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
+function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=100){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(100,health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
 let joy={x:0,y:0,active:false,pointerId:null};const joystick=$('joystick'),stick=$('stick');function joyMove(e){const r=joystick.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=Math.min(34,r.width*.34);if(len>max&&len>0){x=x/len*max;y=y/len*max}joy.x=x/max;joy.y=y/max;stick.style.transform=`translate(${x}px,${y}px)`}joystick.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.pointerId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});joystick.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointerId)joyMove(e)});function joyEnd(e){if(e&&joy.pointerId!==null&&e.pointerId!==joy.pointerId)return;joy.active=false;joy.pointerId=null;joy.x=joy.y=0;stick.style.transform=''}joystick.addEventListener('pointerup',joyEnd);joystick.addEventListener('pointercancel',joyEnd);joystick.addEventListener('lostpointercapture',joyEnd);
@@ -526,7 +576,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted|
  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;animateDrone(player,clock.elapsedTime,moveAmount,dt);player.position.y=Math.max(0,player.position.y);
  for(const e of enemies){if(!e.alive)continue;animateEnemy(e.mesh,clock.elapsedTime,0);const to=player.position.clone().sub(e.mesh.position);to.y=0;const d=to.length();if(e.attack>0){e.attack-=dt;continue}if(d<19){to.normalize();const enemyMoving=d>2.3;if(enemyMoving)e.mesh.position.addScaledVector(to,e.speed*dt);e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,enemyMoving?1:0);if(d<2.6){e.attack=1.15;health=Math.max(0,health-Math.round(e.damage*MAP.power));hud();if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}}}}
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
- updateHold(dt);followCamera(dt);updateGuide(dt);
+ updateEffects(dt);updateHold(dt);followCamera(dt);updateGuide(dt);
  const near=nearestInteract();$('interactionHint').classList.toggle('hidden',!near||dialogueOpen);if(near&&near.pickup)$('interactionHint').innerHTML='PRESS <b>E</b> TO COLLECT';else $('interactionHint').innerHTML='PRESS <b>E</b> TO INTERACT';
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }

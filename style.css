@@ -115,3 +115,5 @@ body.no-map .minimap-wrap{display:none}
 .quest-panel small{min-height:11px}
 @media(max-width:700px){.quest-panel{top:150px;width:168px;padding:6px 9px}.quest-panel p{font-size:10px}.quest-panel>b{font-size:8px}}
 @media(orientation:landscape) and (max-height:500px){.quest-panel.brief p{display:none}}
+
+.slot[data-slot="1"] .slot-icon{color:var(--weapon,var(--cyan))}
