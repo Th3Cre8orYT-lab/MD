@@ -10,6 +10,7 @@ try {
 import { createAssets } from './assets.js';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
+import { ESTATE_MAP, ESTATE_QUESTS, MESSAGES, SECRET_CODE, buildEstate, buildGuardian } from './estate.js';
 
 const $ = id => document.getElementById(id);
 
@@ -44,15 +45,20 @@ const MAPS=[
   buildings:[[-24,-28,14,22,18],[24,-28,14,22,18],[-42,8,12,20,15],[42,8,12,20,15],[-22,42,18,14,13],[22,42,18,14,13],[-52,-48,14,14,20],[52,-48,14,14,20]],
   enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30],[0,48]],boss:[0,-72]}
 ];
+// The secret sector sits after the normal ones and never counts toward normal unlocking.
+const NORMAL_MAPS=MAPS.length;MAPS.push(ESTATE_MAP);
+const DEV_CODE='COPPERDEV';let godMode=false;
 const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
 progress.cynUnlocked=progress.cynUnlocked===true;
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
 if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
-if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';
+if(!progress.cynUnlocked&&!progress.dev&&progress.skin==='cyn')progress.skin='worker';
+if(!progress.tessaUnlocked&&!progress.dev&&progress.skin==='tessa')progress.skin='worker';
+const mapLimit=()=>progress.dev?NORMAL_MAPS:Math.min(progress.unlocked,NORMAL_MAPS);
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
-const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
+const mapIndex=joinCode&&MAPS[joinMap]?joinMap:progress.map===NORMAL_MAPS&&progress.estateFound?NORMAL_MAPS:Math.max(0,Math.min(progress.map,mapLimit()-1));
 const MAP=MAPS[mapIndex];
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(MAP.sky);
@@ -77,7 +83,8 @@ for(const [x,z,w,d,h] of MAP.buildings){
  for(let k=0;k<4;k++)box(x-w/2+.5+k*(w-1)/3,1.6,z-d/2-.08,.35,2,.2,mats.yellow);
 }
 // crashed transport / beacon landmark
-if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);}
+if(MAP.theme==='estate'){}
+else if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);}
 else if(MAP.theme==='factory'){box(0,.6,-12,6,1.2,3,mats.metal);box(0,1.8,-12.8,5,1.4,.4,mats.dark);for(let k=-2;k<=2;k++)box(k*.9,2,-12.55,.6,.5,.12,k%2?mats.red:mats.yellow);}
 else if(MAP.theme==='frost'){box(0,.7,-12,8,1.4,5,mats.ice);for(let x=-2;x<=2;x+=2)cylinder(x,2.4,-12,.12,.3,3,mats.metal);}
 else if(MAP.theme==='plant'){box(0,.6,-12,10,1.2,4,mats.dark);for(let x=-3;x<=3;x+=2)cylinder(x,2.4,-12,.35,.35,2.4,mats.red);}
@@ -145,6 +152,7 @@ if(MAP.theme==='city'){
  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*48,z=Math.sin(a)*48,h=10+Math.random()*13;const spire=box(x,h/2,z,3,h,3,mats.dark,a);box(x,h+.2,z,3.5,.3,3.5,mats.red,a);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,14,6),mats.red);beam.position.set(x/2,h/2,z/2);beam.rotation.z=Math.atan2(x,z);scene.add(beam)}
  for(let i=0;i<7;i++){const r=7+i*3;const arc=new THREE.Mesh(new THREE.TorusGeometry(r,.16,6,48,Math.PI*.72),i%2?mats.red:mats.cyan);arc.rotation.x=Math.PI/2;arc.rotation.z=i*.73;arc.position.set(0,.35+i*.08,-38);scene.add(arc)}
  cylinder(0,8,-78,2,7,16,mats.black);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(4,1),mats.red);core.position.set(0,18,-78);scene.add(core);
+}else if(MAP.theme==='estate'){
 }else{
  // Glowing circuit floor, cables, sentry pylons and the central mind tower
  for(let k=-72;k<=72;k+=12){box(k,.03,0,.12,.02,150,mats.cyan);box(0,.035,k,150,.02,.12,mats.cyan)}
@@ -243,7 +251,9 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
  u.wings.forEach((wing,i)=>{const side=i===0?-1:1;wing.rotation.z=side*(.25+Math.sin(time*7+u.animPhase)*(.035+stride*.16));wing.rotation.x=Math.sin(time*7+u.animPhase)*(.025+stride*.08)});
  if(u.attackTimer>0){u.attackTimer=Math.max(0,u.attackTimer-dt);const pulse=u.attackTimer/.34;u.limbs[3].rotation.x=-1.45*pulse;u.limbs[3].rotation.z=-.22*pulse;u.body.rotation.x=-.12*pulse;}else{u.body.rotation.x=0;u.limbs[3].rotation.z=0}
  }
+if(MAP.theme==='estate')buildEstate({THREE,scene,mats,box,cylinder,scatter});
 const SKINS={
+ tessa:{name:'Tessa Elliott',body:0x8a93a6,head:0x2a2f3d,eye:0x8dffc4,trim:0x5d6678,accent:0x8dffc4,detail:'Built-in placeholder body. Add assets/models/tessa.glb for your own model.'},
  worker:{name:'Worker Drone',body:0xe3e9ed,head:0x182534,eye:0xffc75d,trim:0x788c9a,accent:0x75e8f2,detail:'Standard colony worker'},
  uzi:{name:'Uzi Doorman',body:0x594b78,head:0x211a32,eye:0xc77aff,trim:0x8c75b5,accent:0x9c70df,detail:'Purple hoodie colors + visor glow'},
  n:{name:'Serial Designation N',body:0xe8e6d8,head:0x30333a,eye:0xffd34f,trim:0xd8d3c2,accent:0xffd34f,detail:'Warm yellow eyes + pilot cap'},
@@ -323,9 +333,10 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  group.scale.setScalar(id==='uzi'?1.08:1);
  return group;
 }
-const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
+const WEAPON_NAMES={tessa:'Estate Sidearm',worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
 // Starting-weapon locker. Each drone has its own color-coded unlock tree.
 const WEAPON_SHOP={
+ tessa:[{id:'tessa-sidearm',name:'Estate Sidearm',cost:0,type:'ranged',range:18,damage:32,visual:'default'},{id:'tessa-blade',name:'Heirloom Blade',cost:50,type:'melee',range:4.4,damage:50,visual:'greatblade'}],
  worker:[{id:'worker-blaster',name:'Colony Blaster',cost:0,type:'ranged',range:14,damage:25,visual:'default'},{id:'worker-arc',name:'Arc Carbine',cost:30,type:'ranged',range:19,damage:34,visual:'rifle'},{id:'worker-cryo',name:'Cryo Cannon',cost:55,type:'ranged',range:12,damage:43,visual:'cannon'}],
  uzi:[{id:'uzi-railgun',name:'Railgun',cost:0,type:'ranged',range:22,damage:31,visual:'default'},{id:'uzi-scatter',name:'Pulse Scattergun',cost:40,type:'ranged',range:10,damage:42,visual:'shotgun'},{id:'uzi-void',name:'Void Lance',cost:75,type:'ranged',range:28,damage:49,visual:'lance'}],
  n:[{id:'n-sword',name:'Solver Sword',cost:0,type:'melee',range:3.8,damage:36,visual:'default'},{id:'n-spear',name:'Sentinel Spear',cost:35,type:'melee',range:5.5,damage:44,visual:'spear'},{id:'n-greatblade',name:'Guardian Greatblade',cost:70,type:'melee',range:4.5,damage:54,visual:'greatblade'}],
@@ -334,7 +345,7 @@ const WEAPON_SHOP={
  doll:[{id:'doll-dagger',name:'Crimson Dagger',cost:0,type:'melee',range:3.2,damage:33,visual:'default'},{id:'doll-scythe',name:'Crimson Scythe',cost:45,type:'melee',range:5.2,damage:45,visual:'scythe'},{id:'doll-orb',name:'Solver Orb',cost:80,type:'ranged',range:17,damage:48,visual:'orb'}],
  cyn:[{id:'cyn-blade',name:'Solver Blade',cost:0,type:'melee',range:3.4,damage:40,visual:'default'},{id:'cyn-null',name:'Null Scythe',cost:65,type:'melee',range:5.6,damage:55,visual:'scythe'},{id:'cyn-core',name:'Absolute Core',cost:110,type:'ranged',range:20,damage:62,visual:'orb'}]
 };
-const WEAPON_TINT={worker:'#75e8f2',uzi:'#a56cff',n:'#ffd34f',v:'#ff5d9a',j:'#ff526d',doll:'#ff343f',cyn:'#ff8a36'};
+const WEAPON_TINT={tessa:'#8dffc4',worker:'#75e8f2',uzi:'#a56cff',n:'#ffd34f',v:'#ff5d9a',j:'#ff526d',doll:'#ff343f',cyn:'#ff8a36'};
 progress.weaponUnlocks=Array.isArray(progress.weaponUnlocks)?progress.weaponUnlocks:[];
 progress.weaponLoadout=progress.weaponLoadout&&typeof progress.weaponLoadout==='object'?progress.weaponLoadout:{};
 for(const [skin,list] of Object.entries(WEAPON_SHOP)){
@@ -344,10 +355,11 @@ for(const [skin,list] of Object.entries(WEAPON_SHOP)){
 function equippedWeaponId(skin=selectedSkin){return progress.weaponLoadout?.[skin]||WEAPON_SHOP[skin]?.[0]?.id;}
 function equippedWeapon(skin=selectedSkin){const list=WEAPON_SHOP[skin]||WEAPON_SHOP.worker;return list.find(w=>w.id===equippedWeaponId(skin))||list[0];}
 
-const COMBAT_KITS={worker:{name:'Overcharge Shot',cooldown:9,range:19,damage:48,color:0x75e8f2},uzi:{name:'Railgun Burst',cooldown:8,range:25,damage:72,color:0xa56cff},n:{name:'Guardian Dash',cooldown:7,range:5,damage:52,color:0xffd34f},v:{name:'Frenzy Lunge',cooldown:6,range:6,damage:62,color:0xff5d9a},j:{name:'Precision Volley',cooldown:8,range:23,damage:58,color:0xff526d},doll:{name:'Solver Snare',cooldown:10,range:13,damage:42,color:0xff343f},cyn:{name:'Absolute Solver Pulse',cooldown:12,range:14,damage:66,color:0xff8a36}};
+const COMBAT_KITS={tessa:{name:'Override Command',cooldown:10,range:13,damage:55,color:0x8dffc4},worker:{name:'Overcharge Shot',cooldown:9,range:19,damage:48,color:0x75e8f2},uzi:{name:'Railgun Burst',cooldown:8,range:25,damage:72,color:0xa56cff},n:{name:'Guardian Dash',cooldown:7,range:5,damage:52,color:0xffd34f},v:{name:'Frenzy Lunge',cooldown:6,range:6,damage:62,color:0xff5d9a},j:{name:'Precision Volley',cooldown:8,range:23,damage:58,color:0xff526d},doll:{name:'Solver Snare',cooldown:10,range:13,damage:42,color:0xff343f},cyn:{name:'Absolute Solver Pulse',cooldown:12,range:14,damage:66,color:0xff8a36}};
 let abilityCooldown=0;
 // Each character's second hotbar weapon. Slot 1 stays their everyday weapon.
 const SPECIALS={
+ tessa:{slot:'FLARE',name:'Signal Flare',icon:'✴',cooldown:8,color:0x8dffc4,info:'Burns and stuns everything around you'},
  worker:{slot:'BATON',name:'Shock Baton',icon:'ϟ',cooldown:5,color:0x75e8f2,info:'Stuns everything close in front'},
  uzi:{slot:'GRENADE',name:'Plasma Grenade',icon:'✸',cooldown:7,color:0xa56cff,info:'Explodes on a group of enemies'},
  n:{slot:'HARPOON',name:'Harpoon',icon:'⚓',cooldown:5,color:0xffd34f,info:'Drags one enemy to you'},
@@ -356,7 +368,7 @@ const SPECIALS={
  doll:{slot:'HEX',name:'Crimson Hex',icon:'⬢',cooldown:9,color:0xff1f35,info:'Traps the 3 closest enemies in red crystal'},
  cyn:{slot:'NULL',name:'Null',icon:'∅',cooldown:12,color:0xd9c8ff,info:'Halves the HP of every nearby enemy'}
 };
-const BASIC_LABELS={worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
+const BASIC_LABELS={tessa:'SIDEARM',worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE'};
 let specialCooldown=0;const effects=[];
 function updateSlots(){
  const k=SPECIALS[selectedSkin],slots=document.querySelectorAll('.slot');
@@ -414,7 +426,7 @@ function damagePlayer(base){
  takeDamage(Math.round(base*MAP.power*DIFF.damage));
 }
 function takeDamage(amount){
- if(downed>0||health<=0)return;health=Math.max(0,health-amount);hud();sfx('hurt',selectedSkin);floatText(player.position,'-'+amount,'mine');
+ if(godMode||downed>0||health<=0)return;health=Math.max(0,health-amount);hud();sfx('hurt',selectedSkin);floatText(player.position,'-'+amount,'mine');
  const f=$('hurtFlash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on');navigator.vibrate?.(40);
  if(health<=0&&net.connected){downed=5;downUntil=performance.now()+5000;toast('DRONE DOWN — REBOOTING IN 5 SECONDS');return}
  if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}
@@ -465,6 +477,7 @@ function useSpecial(){
  else if(selectedSkin==='v'){hits=alive.filter(e=>dist(e)<4.5);ringEffect(here.clone().setY(1),4.5,k.color);ringEffect(here.clone().setY(1.6),3.5,k.color);player.userData.attackTimer=.34;hits.forEach(e=>hurt(e,42))}
  else if(selectedSkin==='j'){hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here).setY(0),along=to.dot(fwd);return along>0&&along<30&&to.addScaledVector(fwd,-along).length()<1.6});beamEffect(chest,chest.clone().addScaledVector(fwd,30),k.color);hits.forEach(e=>hurt(e,48))}
  else if(selectedSkin==='doll'){hits=alive.filter(e=>dist(e)<15).slice(0,3);hits.forEach(e=>{e.attack=3;beamEffect(chest,mid(e),k.color);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=effect(new THREE.OctahedronGeometry(.3),k.color,e.mesh.position.clone().add(new THREE.Vector3(Math.cos(a)*1.3,.9,Math.sin(a)*1.3)),{life:3});c.scale.y=2.6}hurt(e,30)})}
+ else if(selectedSkin==='tessa'){hits=alive.filter(e=>dist(e)<8);ringEffect(here.clone().setY(1),8,k.color);hits.forEach(e=>{e.attack=2.5;hurt(e,40)})}
  else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
  specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();sfx('special',selectedSkin);assets.setState(player,'attack');
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
@@ -713,7 +726,8 @@ function makeEnemy(type,variant='standard'){
   const core=add(g,new THREE.IcosahedronGeometry(.24,1),orange,0,2.15,-.72);core.userData.solverCore=true;
   g.userData.cynBoss=true;g.userData.solverHalo=halo;g.userData.solverCore=core;
  };
- if(type==='boss'&&MAP.cynBoss){makeCynBoss();}
+ if(type==='boss'&&MAP.theme==='estate'){buildGuardian({THREE,g,body,hull,eye,mats,add,B,C,K,S,spiderLegs,spinners});}
+ else if(type==='boss'&&MAP.cynBoss){makeCynBoss();}
  else if(type==='crawler'){
   spiderLegs(6,.6,.8);add(body,S(.45),hull,0,.7,-.1).scale.set(1,.65,1.35);add(body,S(.26),mats.dark,0,.72,.55);
   for(const x of [-.14,0,.14])add(body,S(.055),eye,x,.8,.76);for(const x of [-.15,.15])add(body,K(.05,.35),mats.metal,x,.6,.82,Math.PI/2);
@@ -733,7 +747,7 @@ function makeEnemy(type,variant='standard'){
   for(const x of [-1,1]){add(body,B(.16,.16,1.1),mats.metal,x*.75,2,.75,0,-x*.2);add(body,K(.14,.9),mats.red,x*.66,2,1.6,Math.PI/2)}
  }
  // Add a different silhouette kit to each map's ordinary hostiles.
- if(!(type==='boss'&&MAP.cynBoss)){
+ if(!(type==='boss'&&(MAP.cynBoss||MAP.theme==='estate'))){
   const accent={city:0x75d8e8,factory:0xff8a32,citadel:0xc45bff}[MAP.theme]||0x75d8e8;
   const trim=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.35,metalness:.55,roughness:.3});
   const dark=new THREE.MeshStandardMaterial({color:0x101722,metalness:.72,roughness:.28});
@@ -777,7 +791,7 @@ function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);se
 const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
-const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
+const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}addPickup(...(MAP.entrance||[2,-13]),'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
 const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
 const BEACON={type:'beacon',title:'RECOVER THE DISTRESS SIGNAL',desc:'Locate the crashed convoy beacon and recover its final transmission.',goal:1,label:'SIGNAL RECOVERED'};
@@ -819,7 +833,8 @@ const QUESTS={
   {type:'kill',title:'SURVIVE CYN’S LAST DEFENSE',desc:'Eliminate 9 elite drones before Cyn fully manifests.',goal:9,label:'ELITES ELIMINATED'},
   BOSS('CYN — ABSOLUTE SOLVER','Survive Cyn’s three escalating phases and destroy the Absolute Solver manifestation.')]
 };
-const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
+QUESTS.estate=ESTATE_QUESTS.map(q=>({...q}));
+const quests=QUESTS[MAP.theme];quests[0]=MAP.theme==='estate'?{...quests[0],desc:MAP.find}:{...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.
 function enterStage(q){
  if(holdZone){scene.remove(holdZone);holdZone=null}
@@ -836,6 +851,7 @@ function updateQuest(){
  const q=quests[quest.stage];if(!q)return;
  if(quest.stage>0)for(const p of pickups)if(p.type==='beacon'){p.active=false;p.mesh.visible=false}
  if(staged!==quest.stage){staged=quest.stage;enterStage(q)}
+ if(MAP.theme==='estate'&&quest.stage===2)playMessage(quest.progress);
  // Scrap and kills from before an objective started still count, so a map can't get stuck.
  if(q.type==='scrap')quest.progress=collected;else if(q.type==='kill')quest.progress=kills;else if(q.type==='boss')quest.progress=bossDown?1:0;
  $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;renderSteps();
@@ -844,6 +860,7 @@ let briefUntil=0,briefStage=-1,briefLeft=8;
 // Points at whatever the current objective needs next.
 function objectiveTarget(){
  const q=quests[quest.stage];if(!q)return null;
+ if(MAP.theme==='estate'&&quest.stage===0)return null;
  const nearest=list=>list.sort((a,b)=>a.distanceTo(player.position)-b.distanceTo(player.position))[0];
  if(q.type==='hold')return holdZone&&holdZone.position;
  if(q.type==='kill')return nearest(enemies.filter(e=>e.alive&&!e.boss).map(e=>e.mesh.position));
@@ -862,12 +879,19 @@ function renderSteps(){
  $('questStep').textContent=quest.stage<quests.length?`STEP ${quest.stage+1} OF ${quests.length}`:'COMPLETE';
  
 }
+let heard=0;
+function playMessage(count){
+ if(count<=heard||count>MESSAGES.length)return;heard=count;
+ const el=$('logMessage');el.textContent=MESSAGES[count-1];el.classList.remove('hidden');clearTimeout(playMessage.timer);playMessage.timer=setTimeout(()=>el.classList.add('hidden'),7000);
+}
 function winMap(){
+ if(MAP.secret){playMessage(0);$('logMessage').classList.add('hidden')}
  renderSteps();
  $('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='All objectives complete.';$('questFill').style.width='100%';
- const next=wasGuest?null:MAPS[mapIndex+1];if(!wasGuest){progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));delete progress.checkpoints[MAP.name];delete progress.checkpoints[MAP.theme];if(MAP.cynBoss){progress.cynUnlocked=true;toast('CYN UNLOCKED — CHARACTER AVAILABLE');}}saveRun(false);if(net.role==='host')sendState();
+ const next=wasGuest||mapIndex+1>=NORMAL_MAPS?null:MAPS[mapIndex+1];if(!wasGuest){if(!MAP.secret)progress.unlocked=Math.max(progress.unlocked,Math.min(NORMAL_MAPS,mapIndex+2));delete progress.checkpoints[MAP.name];delete progress.checkpoints[MAP.theme];if(MAP.cynBoss){progress.cynUnlocked=true;toast('CYN UNLOCKED — CHARACTER AVAILABLE');}}saveRun(false);if(net.role==='host')sendState();
  gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();
  $('winText').textContent=wasGuest?'Co-op sector cleared.':next?`${next.name} is now unlocked.`:'You cleared every map.';
+ if(!wasGuest&&MAP.secret){progress.tessaUnlocked=true;saveProgress();showUnlocks();$('winText').textContent='TESSA ELLIOTT UNLOCKED. Choose her from the main menu.'}
  $('nextBtn').classList.toggle('hidden',!next);$('winScreen').classList.remove('hidden');
 }
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2300)}
@@ -882,6 +906,22 @@ function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
 function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
 function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=maxHp()){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(maxHp(),health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}if(net.role==='guest')net.send({t:'emp'});toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
+function useAbility(){
+ if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;
+ if(abilityCooldown>0){toast('ABILITY RECHARGING');return}if(attackCooldown>0)return;
+ abilityCooldown=kit.cooldown;attackCooldown=.7;faceCamera();player.userData.attackTimer=.62;sfx('ability',selectedSkin);assets.setState(player,'attack');
+ const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)),around=['cyn','doll','tessa'].includes(selectedSkin);let count=0;
+ for(const e of enemies){
+  if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position),d=to.length();to.y=0;
+  if(d>=kit.range||(!around&&forward.dot(to.normalize())<=(selectedSkin==='v'?.1:.45)))continue;
+  count++;if(['doll','cyn','worker','tessa'].includes(selectedSkin))e.attack=1.5;
+  if(['n','v'].includes(selectedSkin))e.mesh.position.add(e.mesh.position.clone().sub(player.position).normalize().multiplyScalar(2.1));
+  hurt(e,kit.damage,'skill');
+ }
+ if(selectedSkin==='n'||selectedSkin==='v')player.position.addScaledVector(forward,1.5);
+ ringEffect(player.position.clone().setY(1),around?kit.range:3,kit.color);
+ toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();
+}
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
 let joy={x:0,y:0,active:false,pointerId:null};const joystick=$('joystick'),stick=$('stick');function joyMove(e){const r=joystick.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=Math.min(34,r.width*.34);if(len>max&&len>0){x=x/len*max;y=y/len*max}joy.x=x/max;joy.y=y/max;stick.style.transform=`translate(${x}px,${y}px)`}joystick.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.pointerId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});joystick.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointerId)joyMove(e)});function joyEnd(e){if(e&&joy.pointerId!==null&&e.pointerId!==joy.pointerId)return;joy.active=false;joy.pointerId=null;joy.x=joy.y=0;stick.style.transform=''}joystick.addEventListener('pointerup',joyEnd);joystick.addEventListener('pointercancel',joyEnd);joystick.addEventListener('lostpointercapture',joyEnd);
 $('abilityBtn').addEventListener('pointerdown',e=>{e.preventDefault();useAbility()});$('attackBtn').addEventListener('pointerdown',e=>{e.preventDefault();useSlot()});$('interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact()});$('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(player.position.y<.1)player.userData.vy=6.5});
@@ -934,7 +974,11 @@ function startGame(){
   $('pauseScreen').classList.add('hidden');
   toast('SURVIVAL PROTOCOL ONLINE');
 }
-const cynChoice=document.querySelector('[data-skin=\"cyn\"]');if(cynChoice)cynChoice.hidden=!progress.cynUnlocked;
+function showUnlocks(){
+ document.querySelector('[data-skin="cyn"]').hidden=!(progress.cynUnlocked||progress.dev);
+ document.querySelector('[data-skin="tessa"]').hidden=!(progress.tessaUnlocked||progress.dev);
+}
+showUnlocks();
 function renderWeaponShop(){
  const root=$('weaponShopList');if(!root)return;root.innerHTML='';
  const color=WEAPON_TINT[selectedSkin]||WEAPON_TINT.worker;root.style.setProperty('--weapon-tint',color);
@@ -960,13 +1004,13 @@ function renderWeaponShop(){
   info.append(title,meta);card.append(info,button);root.appendChild(card);
  }
 }
-document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;renderWeaponShop();}));
+document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked&&!progress.dev){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;renderWeaponShop();}));
 $('startBtn').addEventListener('click', startGame);
-if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
+if(SKINS[progress.skin]){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
 renderWeaponShop();
-MAPS.forEach((m,i)=>{const b=document.createElement('button'),locked=i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
+MAPS.forEach((m,i)=>{if(m.secret&&!(progress.estateFound||progress.dev))return;const b=document.createElement('button'),locked=!m.secret&&i>=mapLimit();b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
  b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
- b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
+ b.onclick=()=>{if(i===mapIndex)return;if(m.secret)progress.estateFound=true;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
 $('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};$('menuBtn').onclick=()=>location.reload();
 function togglePause(){if(!gameStarted)return;paused=!paused;if(paused){renderUpgrades();saveRun()}$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>{if(confirm('Quit to menu? Your level, scrap, upgrades and current objective are saved.')){saveRun();location.reload()}};
 // Esc releases the mouse without sending a key press, so pause when the lock is lost.
@@ -1134,6 +1178,32 @@ $('coopJoin').onclick=()=>net.join($('coopCode').value);
 $('coopLeave').onclick=()=>{net.leave();removeFriend()};
 $('coopLostBtn').onclick=()=>location.replace(location.pathname);
 if(joinCode){history.replaceState(null,'',location.pathname);$('coopCode').value=joinCode;$('coopPanel').open=true;net.join(joinCode)}
+// ---- Code box: the secret sector code and the testing code ----
+function setDev(on){
+ try{
+  if(on){localStorage.setItem('copper9-before-dev',JSON.stringify(progress));progress.dev=true;saveProgress()}
+  else{const before=localStorage.getItem('copper9-before-dev');if(before)localStorage.setItem('copper9-progress',before);else{delete progress.dev;saveProgress()}localStorage.removeItem('copper9-before-dev');progress.erased=true}
+ }catch(e){toast('THIS BROWSER IS BLOCKING SAVES');return}
+ location.reload();
+}
+$('codeForm').onsubmit=e=>{
+ e.preventDefault();const code=$('codeInput').value.trim().toUpperCase();
+ if(code===SECRET_CODE){progress.estateFound=true;progress.map=NORMAL_MAPS;saveProgress();location.reload()}
+ else if(code===DEV_CODE){if(!progress.dev)setDev(true)}
+ else $('codeStatus').textContent='Unknown code.';
+};
+$('devOff').onclick=()=>setDev(false);
+if(progress.dev){$('devOff').classList.remove('hidden');$('devTools').classList.remove('hidden');$('codeStatus').textContent='Dev mode is ON.'}
+if(MAP.secret)$('codeStatus').textContent='Elliott Estate selected.';
+$('devGod').onclick=()=>{godMode=!godMode;$('devGod').textContent='UNLIMITED HEALTH: '+(godMode?'ON':'OFF');if(godMode){health=maxHp();hud()}};
+$('devScrap').onclick=()=>{scrap+=100;hud();saveRun();renderUpgrades();renderWeaponShop()};
+$('devSkip').onclick=()=>{
+ if(net.role==='guest'){toast('ONLY THE HOST CAN SKIP');return}
+ if(quest.stage>=quests.length)return;
+ for(const p of pickups)if(p.type==='target'){p.active=false;p.mesh.visible=false}
+ togglePause();quest.stage++;quest.progress=0;
+ if(quest.stage>=quests.length)winMap();else{updateQuest();saveRun();toast('OBJECTIVE SKIPPED')}
+};
 $('loading').classList.add('hidden');
 
 // ---- Music: original tracks generated in the browser, so there are no audio files to upload ----

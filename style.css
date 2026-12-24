@@ -177,3 +177,6 @@ select{background:#101d2b;color:var(--text);border:1px solid var(--line);padding
 .weapon-action{flex:0 0 auto;min-width:92px;padding:7px 8px;background:#14283a;border:1px solid var(--weapon-tint,#75e8f2);color:var(--weapon-tint,#75e8f2);font:8px Orbitron,sans-serif;letter-spacing:.4px;cursor:pointer;touch-action:manipulation}
 .weapon-action:disabled{opacity:.58;cursor:default}
 @media(max-width:700px){.weapon-shop{margin:10px 0;padding:9px}.weapon-card{padding:7px}.weapon-action{min-width:88px;font-size:7px}.weapon-info b{font-size:8px}}
+
+/* Recorded messages in the secret sector */
+#logMessage{position:fixed;z-index:8;left:50%;top:30%;transform:translateX(-50%);width:min(460px,88vw);padding:12px 16px;background:#071421ee;border:1px solid #8dffc4;color:#dfffee;font:600 16px Rajdhani,sans-serif;text-align:center;pointer-events:none}
