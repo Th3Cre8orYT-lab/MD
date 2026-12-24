@@ -20,3 +20,6 @@ Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTA
 
 ## Maps
 Fallen City, Assembly Works and Server Citadel. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`.
+
+## Music
+Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.

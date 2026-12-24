@@ -62,7 +62,7 @@
 
   <div id="startScreen" class="overlay menu">
     <div class="menu-panel">
-      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.5</div>
+      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.6</div>
       <h1>MURDER DRONES<br><em>COPPER-9</em></h1>
       <p class="subtitle">The machines took the planet. Your signal remains.</p>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
@@ -76,6 +76,7 @@
       </div><small id="skinDescription">Standard colony worker</small></div>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR MAP</div><div id="mapGrid" class="map-grid"></div></div>
       <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
+      <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
       <details class="how-to"><summary>HOW TO PLAY</summary>
         <dl>
           <dt>Move</dt><dd>WASD / arrows · joystick</dd>
@@ -94,6 +95,8 @@
   <div id="pauseScreen" class="overlay hidden">
     <div class="start-card pause-card"><div class="eyebrow">SYSTEM SUSPENDED</div><h2>PAUSED</h2>
       <div class="settings">
+        <label>Music volume <input id="volumeRange" type="range" min="0" max="1" step="0.05"></label>
+        <label>Mute music <input id="muteCheck" type="checkbox"></label>
         <label>Look sensitivity <input id="sensRange" type="range" min="0.3" max="2.5" step="0.1"></label>
         <label>Camera distance <input id="distanceRange" type="range" min="3.5" max="11" step="0.1"></label>
         <label>Camera follows movement <input id="followCheck" type="checkbox"></label>

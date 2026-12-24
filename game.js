@@ -462,3 +462,63 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted|
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 hud();updateQuest();drawMap();
+
+// ---- Music: original tracks generated in the browser, so there are no audio files to upload ----
+const TRACKS={
+ // chords are root notes (MIDI numbers); lead is one note per half beat, as steps above the root
+ menu:{bpm:96,chords:[40,40,36,38],lead:[12,null,19,null,15,null,null,22,null,19,null,null,15,null,14,null]},
+ game:{bpm:132,chords:[38,34,41,36],lead:[24,null,24,27,null,31,null,29,27,null,24,null,22,24,null,null]},
+ boss:{bpm:156,chords:[37,37,38,35],lead:[24,25,24,null,31,null,30,24,25,null,24,32,31,null,25,null]}
+};
+function makeBand(ctx,out){
+ const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
+ const env=(t,peak,len)=>{const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(out);return g};
+ const tone=(t,midi,len,type,vol,cutoff)=>{const o=ctx.createOscillator(),f=ctx.createBiquadFilter();o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);f.type='lowpass';f.frequency.value=cutoff;o.connect(f);f.connect(env(t,vol,len));o.start(t);o.stop(t+len+.05)};
+ const kick=t=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);o.connect(env(t,.8,.2));o.start(t);o.stop(t+.25)};
+ const hiss=(t,len,vol,freq)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=freq;s.connect(f);f.connect(env(t,vol,len));s.start(t,Math.random()*.5);s.stop(t+len+.05)};
+ // plays one sixteenth note of a track
+ return (name,step,t)=>{
+  const tr=TRACKS[name],sixteenth=60/tr.bpm/4,bar=Math.floor(step/16),root=tr.chords[bar%4],s=step%16,lead=step%2?null:tr.lead[(step/2+(bar%8>3?8:0))%16];
+  if(name==='menu'){
+   if(s%4===0)hiss(t,.03,s%8?.08:.14,6000);
+   if(s===0||s===10)kick(t);
+   if(s%4===0)tone(t,root,sixteenth*3,'triangle',.3,900);
+   if(s===0)for(const k of [12,15,19])tone(t,root+k,sixteenth*15,'sawtooth',.035,700);
+   if(lead!==null&&bar%2)tone(t,root+lead+12,sixteenth*3,'square',.06,2200);
+   return;
+  }
+  const boss=name==='boss';
+  if(s%4===0||(boss&&(s===7||s===14)))kick(t);
+  if(s===4||s===12){hiss(t,.16,.32,1500);tone(t,52,.08,'triangle',.2,1200)}
+  if(s%2===0||boss)hiss(t,.035,s%4===2?.14:.07,7000);
+  if(s%2===0)tone(t,root+(s%4===2?12:0),sixteenth*1.7,'sawtooth',.22,boss?1400:900);
+  if(s===2||s===6||s===11)for(const k of [12,19,boss?25:24])tone(t,root+k,sixteenth*1.5,'sawtooth',.045,2600);
+  if(lead!==null&&(boss||bar%8>1)){tone(t,root+lead,sixteenth*1.8,'square',.09,3200);tone(t,root+lead+.12,sixteenth*1.8,'sawtooth',.045,3200)}
+ };
+}
+const musicSettings={volume:.6,muted:false};
+try{Object.assign(musicSettings,JSON.parse(localStorage.getItem('copper9-music')||'{}'))}catch(e){}
+let audio=null,master=null,band=null,trackName='',beatStep=0,nextBeat=0;
+const musicLevel=()=>musicSettings.muted?0:musicSettings.volume*(paused?.25:.6);
+function currentTrack(){if(inMenu||!gameStarted)return 'menu';return enemies.some(e=>e.boss&&e.alive&&e.mesh.position.distanceTo(player.position)<26)?'boss':'game'}
+function musicTick(){
+ if(!audio||audio.state!=='running')return;
+ master.gain.setTargetAtTime(musicLevel(),audio.currentTime,.1);
+ const name=currentTrack();if(name!==trackName){trackName=name;beatStep=0;nextBeat=audio.currentTime+.05}
+ if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.05;
+ while(nextBeat<audio.currentTime+.2){if(!musicSettings.muted)band(name,beatStep,nextBeat);nextBeat+=60/TRACKS[name].bpm/4;beatStep++}
+}
+// Browsers only allow sound after a click, tap or key press.
+function wakeMusic(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audio){audio=new AC();const limit=audio.createDynamicsCompressor();limit.connect(audio.destination);master=audio.createGain();master.gain.value=musicLevel();master.connect(limit);band=makeBand(audio,master);setInterval(musicTick,50)}
+ if(audio.state!=='running'&&!document.hidden)audio.resume();
+}
+for(const ev of ['pointerdown','pointerup','touchend','keydown'])addEventListener(ev,wakeMusic,true);
+document.addEventListener('visibilitychange',()=>{if(audio)document.hidden?audio.suspend():audio.resume()});
+const volumeRange=$('volumeRange'),muteCheck=$('muteCheck');volumeRange.value=musicSettings.volume;muteCheck.checked=musicSettings.muted;
+function saveMusic(){try{localStorage.setItem('copper9-music',JSON.stringify(musicSettings))}catch(e){}$('muteBtn').textContent=musicSettings.muted?'MUSIC: OFF':'MUSIC: ON'}
+volumeRange.oninput=()=>{musicSettings.volume=Number(volumeRange.value);saveMusic()};
+muteCheck.onchange=()=>{musicSettings.muted=muteCheck.checked;saveMusic()};
+$('muteBtn').onclick=()=>{musicSettings.muted=!musicSettings.muted;muteCheck.checked=musicSettings.muted;saveMusic()};
+saveMusic();
