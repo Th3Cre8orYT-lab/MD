@@ -162,3 +162,18 @@ select{background:#101d2b;color:var(--text);border:1px solid var(--line);padding
 
 /* Keep locked characters out of the menu until their unlock condition is met. */
 .skin-choice[hidden]{display:none!important}
+
+/* Character-specific starting weapon locker */
+.weapon-shop{margin:14px 0 16px;padding:12px;background:linear-gradient(145deg,#0b1724eF,#101c2beF);border:1px solid color-mix(in srgb,var(--weapon-tint,#75e8f2) 58%,transparent);border-left:3px solid var(--weapon-tint,#75e8f2);text-align:left;box-shadow:0 8px 24px #0005}
+.shop-heading{display:flex;justify-content:space-between;gap:8px;align-items:center;color:var(--weapon-tint,#75e8f2);font:9px Orbitron,sans-serif;letter-spacing:1px}
+.shop-heading b{white-space:nowrap;font-size:8px}
+.shop-subtitle{display:block;margin:6px 0 9px;color:#a8bdcd;font-size:11px}
+.weapon-shop-list{display:grid;gap:6px}
+.weapon-card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px;background:#07111dcc;border:1px solid #7896ad35;border-radius:3px}
+.weapon-card.equipped{border-color:var(--weapon-tint,#75e8f2);background:color-mix(in srgb,var(--weapon-tint,#75e8f2) 12%,#07111d)}
+.weapon-info{display:grid;gap:3px;min-width:0}
+.weapon-info b{font:9px Orbitron,sans-serif;color:#e2edf5;letter-spacing:.4px}
+.weapon-info small{font-size:10px;color:#8fa9bb}
+.weapon-action{flex:0 0 auto;min-width:92px;padding:7px 8px;background:#14283a;border:1px solid var(--weapon-tint,#75e8f2);color:var(--weapon-tint,#75e8f2);font:8px Orbitron,sans-serif;letter-spacing:.4px;cursor:pointer;touch-action:manipulation}
+.weapon-action:disabled{opacity:.58;cursor:default}
+@media(max-width:700px){.weapon-shop{margin:10px 0;padding:9px}.weapon-card{padding:7px}.weapon-action{min-width:88px;font-size:7px}.weapon-info b{font-size:8px}}

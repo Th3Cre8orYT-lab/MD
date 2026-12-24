@@ -22,11 +22,12 @@ Uses PeerJS's free public server to connect. Some mobile or school networks bloc
 - Red circles warn before enemy attacks. Bosses slam (jump or run) and enrage at half health.
 - Crawlers are weak to melee, sentries to ranged, brutes to skills.
 - Scrap buys armor, damage and sprint upgrades in the pause menu.
+- The main-menu Starting Weapon Locker has character-specific weapons in each drone’s signature color. Earn scrap in missions to unlock alternate weapons, then equip one as that character’s starting weapon. Unlocks and loadouts save in the browser.
 - Level, scrap, upgrades and the current objective save automatically in the browser.
 - Easy / Normal / Hard, graphics Low / Medium / High, separate effects volume.
 
 ## Character appearance
-The built-in procedural models have more character-specific silhouettes and outfit details: Uzi’s hood and purple hair, N’s pilot cap and pale hair, V’s long blonde hair, J’s corporate uniform, Doll’s red outfit and hair, and Cyn’s pale hair, bow and dark dress. These are original procedural approximations; optional custom GLB models can provide closer show-accurate detail.
+The built-in procedural models have more character-specific silhouettes and outfit details: Uzi’s hood and purple hair, N’s pilot cap and pale hair, V’s long blonde hair, J’s corporate uniform, Doll’s red outfit and hair, and Cyn’s pale hair, bow and dark dress. The body now has reverse-bent, digitigrade-style legs with articulated knees, angled shin pistons, ankle hinges and pointed split-toe feet. Character-specific hair, wings, eyes and outfit details are layered on top. These are procedural game models rather than exact studio assets; custom GLB models can provide still closer show accuracy.
 
 ## Your own models and sounds
 See `assets/README.md`. Upload the `assets` folder to GitHub along with the other files.

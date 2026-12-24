@@ -191,9 +191,18 @@ function makeDrone(kind='worker',color=0xe7edf1){
  const limbs=[];
  for(const side of [-1,1]){
   const leg=new THREE.Group();leg.position.set(side*.17,.92,0);g.add(leg);limbs.push(leg);
-  capsule(leg,jointMat,[0,-.22,0],.105,.27);
-  sphere(leg,shell,[0,-.39,.015],[.13,.12,.17]);
-  add(leg,new THREE.BoxGeometry(.24,.12,.38),darkShell,[0,-.48,.1]);
+  // Reverse-bent, digitigrade drone legs: compact thigh, exposed rear knee,
+  // long angled shin piston, ankle hinge and a narrow forward-pointing foot.
+  capsule(leg,shell,[0,-.18,0],.105,.22);
+  sphere(leg,jointMat,[0,-.34,-.025],[.105,.105,.11]);
+  const shin=new THREE.Group();shin.position.set(0,-.34,-.025);leg.add(shin);leg.userData.shin=shin;
+  capsule(shin,jointMat,[0,-.2,-.075],.065,.29).rotation.x=-.28;
+  add(shin,new THREE.CylinderGeometry(.025,.04,.24,7),darkShell,[0,-.22,-.085],null).rotation.x=-.28;
+  sphere(shin,shell,[0,-.37,.015],[.085,.075,.09]);
+  // Split toe plates and a heel spur give the characteristic angular foot silhouette.
+  add(shin,new THREE.BoxGeometry(.13,.075,.28),darkShell,[0,-.42,.13],null).rotation.x=-.08;
+  add(shin,new THREE.ConeGeometry(.055,.2,5),shell,[0,-.43,.34],null).rotation.x=Math.PI/2;
+  add(shin,new THREE.ConeGeometry(.035,.13,5),jointMat,[0,-.42,-.11],null).rotation.x=-Math.PI/2;
   const arm=new THREE.Group();arm.position.set(side*.39,1.42,0);g.add(arm);limbs.push(arm);
   sphere(arm,shell,[0,-.08,0],[.14,.16,.14]);
   capsule(arm,jointMat,[0,-.34,0],.09,.28);
@@ -223,6 +232,8 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
  const swing=Math.sin(phase)*stride;
  // limbs are ordered left leg, left arm, right leg, right arm
  u.limbs[0].rotation.x=swing*.72;u.limbs[2].rotation.x=-swing*.72;
+ if(u.limbs[0].userData.shin)u.limbs[0].userData.shin.rotation.x=.12+Math.max(0,swing)*.42;
+ if(u.limbs[2].userData.shin)u.limbs[2].userData.shin.rotation.x=.12+Math.max(0,-swing)*.42;
  u.limbs[1].rotation.x=-swing*.48;u.limbs[3].rotation.x=-.16+swing*.48;
  if(u.heldWeapon)u.heldWeapon.rotation.z=Math.sin(time*1.7+u.animPhase)*.025;
  const idle=Math.sin(time*2.1+u.animPhase);
@@ -242,11 +253,12 @@ const SKINS={
  cyn:{name:'Cyn',body:0xb9b6a8,head:0x17191f,eye:0xff8a36,trim:0x6e6a62,accent:0xff8a36,detail:'Pale shell + orange solver glow'}
 };
 let selectedSkin='worker';
-function buildHeldWeapon(parent,id){
+function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  const group=new THREE.Group();group.name='character-held-weapon';parent.add(group);
  const metal=new THREE.MeshStandardMaterial({color:0x596b7a,metalness:.82,roughness:.24});
  const dark=new THREE.MeshStandardMaterial({color:0x111925,metalness:.72,roughness:.3});
  const glowColor=({worker:0x75e8f2,uzi:0xa56cff,n:0xffd34f,v:0xff5d9a,j:0xff526d,doll:0xff343f,cyn:0xff8a36})[id]||0x75e8f2;
+ const visual=(WEAPON_SHOP[id]||[]).find(w=>w.id===weaponId)?.visual||'default';
  const glow=new THREE.MeshStandardMaterial({color:glowColor,emissive:glowColor,emissiveIntensity:1.15,metalness:.35,roughness:.2});
  const part=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
  // The grip sits in the drone's palm; the business end points forward (+Z).
@@ -285,12 +297,53 @@ function buildHeldWeapon(parent,id){
   if(isUzi){part(new THREE.BoxGeometry(.28,.08,.2),glow,[0,.34,.13]);part(new THREE.BoxGeometry(.08,.22,.12),metal,[0,-.12,.28]);}
   if(isJ){part(new THREE.BoxGeometry(.2,.07,.12),glow,[0,.27,.08]);}
  }
+ // Unlocked variants get their own unmistakable silhouette while retaining
+ // the character's signature glow color.
+ if(visual!=='default'){
+  if(['spear','lance','greatblade','scythe'].includes(visual)){
+   const long=visual==='spear'||visual==='lance';
+   part(new THREE.CylinderGeometry(.025,.04,long?.95:.62,7),metal,[0,.12,long?.38:.3],[Math.PI/2,0,0]);
+   if(visual==='scythe')part(new THREE.TorusGeometry(.32,.055,6,12,Math.PI*1.12),glow,[.2,.2,.58],[Math.PI/2,0,Math.PI/2]);
+   else part(new THREE.ConeGeometry(long?.1:.16,long?.42:.48,5),glow,[0,.17,long?.95:.72],[Math.PI/2,0,0]);
+  }else if(visual==='twins'||visual==='claws'){
+   for(const side of [-1,1])part(new THREE.ConeGeometry(.075,.48,5),glow,[side*.14,.12,.38],[Math.PI/2,0,side*.18]);
+  }else if(visual==='orb'){
+   part(new THREE.SphereGeometry(.2,12,10),glow,[0,.2,.43]);
+   part(new THREE.TorusGeometry(.28,.035,6,16),glow,[0,.2,.43],[0,0,0]);
+  }else{
+   const wide=visual==='shotgun'||visual==='cannon';
+   part(new THREE.BoxGeometry(wide?.27:.18,.18,visual==='sniper'?.95:wide?.7:.82),dark,[0,.16,.42]);
+   part(new THREE.BoxGeometry(wide?.2:.09,.07,.78),glow,[0,.28,.46]);
+   if(visual==='sniper')part(new THREE.CylinderGeometry(.045,.045,.28,8),glow,[0,.34,.18],[Math.PI/2,0,0]);
+   if(visual==='cannon')part(new THREE.CylinderGeometry(.12,.16,.38,10),metal,[0,.16,.88],[Math.PI/2,0,0]);
+  }
+ }
  group.position.set(0,-.62,.16);
  group.rotation.x=-.18;
  group.scale.setScalar(id==='uzi'?1.08:1);
  return group;
 }
 const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade'};
+// Starting-weapon locker. Each drone has its own color-coded unlock tree.
+const WEAPON_SHOP={
+ worker:[{id:'worker-blaster',name:'Colony Blaster',cost:0,type:'ranged',range:14,damage:25,visual:'default'},{id:'worker-arc',name:'Arc Carbine',cost:30,type:'ranged',range:19,damage:34,visual:'rifle'},{id:'worker-cryo',name:'Cryo Cannon',cost:55,type:'ranged',range:12,damage:43,visual:'cannon'}],
+ uzi:[{id:'uzi-railgun',name:'Railgun',cost:0,type:'ranged',range:22,damage:31,visual:'default'},{id:'uzi-scatter',name:'Pulse Scattergun',cost:40,type:'ranged',range:10,damage:42,visual:'shotgun'},{id:'uzi-void',name:'Void Lance',cost:75,type:'ranged',range:28,damage:49,visual:'lance'}],
+ n:[{id:'n-sword',name:'Solver Sword',cost:0,type:'melee',range:3.8,damage:36,visual:'default'},{id:'n-spear',name:'Sentinel Spear',cost:35,type:'melee',range:5.5,damage:44,visual:'spear'},{id:'n-greatblade',name:'Guardian Greatblade',cost:70,type:'melee',range:4.5,damage:54,visual:'greatblade'}],
+ v:[{id:'v-knife',name:'Combat Knife',cost:0,type:'melee',range:3.2,damage:38,visual:'default'},{id:'v-twins',name:'Twin Daggers',cost:35,type:'melee',range:3.9,damage:46,visual:'twins'},{id:'v-claws',name:'Executioner Claws',cost:70,type:'melee',range:3.5,damage:55,visual:'claws'}],
+ j:[{id:'j-sidearm',name:'Precision Sidearm',cost:0,type:'ranged',range:17,damage:27,visual:'default'},{id:'j-burst',name:'Corporate Burst Rifle',cost:40,type:'ranged',range:21,damage:35,visual:'rifle'},{id:'j-sniper',name:'Longshot Rifle',cost:75,type:'ranged',range:29,damage:48,visual:'sniper'}],
+ doll:[{id:'doll-dagger',name:'Crimson Dagger',cost:0,type:'melee',range:3.2,damage:33,visual:'default'},{id:'doll-scythe',name:'Crimson Scythe',cost:45,type:'melee',range:5.2,damage:45,visual:'scythe'},{id:'doll-orb',name:'Solver Orb',cost:80,type:'ranged',range:17,damage:48,visual:'orb'}],
+ cyn:[{id:'cyn-blade',name:'Solver Blade',cost:0,type:'melee',range:3.4,damage:40,visual:'default'},{id:'cyn-null',name:'Null Scythe',cost:65,type:'melee',range:5.6,damage:55,visual:'scythe'},{id:'cyn-core',name:'Absolute Core',cost:110,type:'ranged',range:20,damage:62,visual:'orb'}]
+};
+const WEAPON_TINT={worker:'#75e8f2',uzi:'#a56cff',n:'#ffd34f',v:'#ff5d9a',j:'#ff526d',doll:'#ff343f',cyn:'#ff8a36'};
+progress.weaponUnlocks=Array.isArray(progress.weaponUnlocks)?progress.weaponUnlocks:[];
+progress.weaponLoadout=progress.weaponLoadout&&typeof progress.weaponLoadout==='object'?progress.weaponLoadout:{};
+for(const [skin,list] of Object.entries(WEAPON_SHOP)){
+ const starter=list[0].id;if(!progress.weaponUnlocks.includes(starter))progress.weaponUnlocks.push(starter);
+ if(!list.some(w=>w.id===progress.weaponLoadout[skin])||!progress.weaponUnlocks.includes(progress.weaponLoadout[skin]))progress.weaponLoadout[skin]=starter;
+}
+function equippedWeaponId(skin=selectedSkin){return progress.weaponLoadout?.[skin]||WEAPON_SHOP[skin]?.[0]?.id;}
+function equippedWeapon(skin=selectedSkin){const list=WEAPON_SHOP[skin]||WEAPON_SHOP.worker;return list.find(w=>w.id===equippedWeaponId(skin))||list[0];}
+
 const COMBAT_KITS={worker:{name:'Overcharge Shot',cooldown:9,range:19,damage:48,color:0x75e8f2},uzi:{name:'Railgun Burst',cooldown:8,range:25,damage:72,color:0xa56cff},n:{name:'Guardian Dash',cooldown:7,range:5,damage:52,color:0xffd34f},v:{name:'Frenzy Lunge',cooldown:6,range:6,damage:62,color:0xff5d9a},j:{name:'Precision Volley',cooldown:8,range:23,damage:58,color:0xff526d},doll:{name:'Solver Snare',cooldown:10,range:13,damage:42,color:0xff343f},cyn:{name:'Absolute Solver Pulse',cooldown:12,range:14,damage:66,color:0xff8a36}};
 let abilityCooldown=0;
 // Each character's second hotbar weapon. Slot 1 stays their everyday weapon.
@@ -307,7 +360,8 @@ const BASIC_LABELS={worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEAR
 let specialCooldown=0;const effects=[];
 function updateSlots(){
  const k=SPECIALS[selectedSkin],slots=document.querySelectorAll('.slot');
- slots[0].querySelector('small').textContent=BASIC_LABELS[selectedSkin];
+ slots[0].querySelector('small').textContent=equippedWeapon().name.toUpperCase().slice(0,11);
+ slots[0].style.setProperty('--weapon',WEAPON_TINT[selectedSkin]||'#75e8f2');
  slots[1].querySelector('.slot-icon').textContent=k.icon;slots[1].querySelector('small').textContent=specialCooldown>0?Math.ceil(specialCooldown)+'s':k.slot;
  slots[1].style.setProperty('--weapon','#'+k.color.toString(16).padStart(6,'0'));slots[1].title=k.name+': '+k.info;
 }
@@ -425,7 +479,7 @@ function applySkin(id,showToast=false){
  u.wings.forEach(w=>w.traverse(child=>{if(child.isMesh)child.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.68,roughness:.3})}));
  u.accessory.clear();
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
- u.heldWeapon=buildHeldWeapon(u.limbs[3],id);
+ u.heldWeapon=buildHeldWeapon(u.limbs[3],id,equippedWeaponId(id));
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
  const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.ConeGeometry(1,1,5),color,x,y,z,rx,0,rz).scale.set(sx,sy,sz);
  const hair=skin.accent, dark=skin.head, silver=0xdce3e8;
@@ -784,9 +838,7 @@ function talk(npc){if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s
 function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
 function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;if(net.role!=='guest'){p.active=false;p.mesh.visible=false}if(net.role==='guest'){net.send({t:'take',id:p.id});return}if(p.loot){collectLoot(p);return}sfx('pickup',selectedSkin);if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(['worker','uzi','j'].includes(selectedSkin)?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());const ranged=['worker','uzi','j'].includes(selectedSkin);const range=ranged?(selectedSkin==='uzi'?22:selectedSkin==='j'?17:14):selectedSkin==='n'?3.8:3.2;if(d<=range&&dot>(ranged?.72:.35)){let damage=selectedSkin==='uzi'?31:selectedSkin==='j'?27:selectedSkin==='worker'?25:selectedSkin==='v'?38:selectedSkin==='n'?36:selectedSkin==='doll'?33:40;hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(['worker','uzi','j'].includes(selectedSkin)?WEAPON_NAMES[selectedSkin]+': NO TARGET':'MELEE SWING MISSED');}
-function useAbility(){if(!gameStarted||paused||dialogueOpen)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;if(abilityCooldown>0){toast('ABILITY RECHARGING');return}if(attackCooldown>0)return;abilityCooldown=kit.cooldown;attackCooldown=.7;faceCamera();player.userData.attackTimer=.62;sfx('ability',selectedSkin);assets.setState(player,'attack');let count=0;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).dot(to.clone().normalize());const inRange=selectedSkin==='cyn'||selectedSkin==='doll'?d<kit.range:d<kit.range&&dot>(selectedSkin==='v'?.1:.45);if(inRange){count++;if(selectedSkin==='doll'||selectedSkin==='cyn'||selectedSkin==='worker')e.attack=1.5;const push=e.mesh.position.clone().sub(player.position).normalize();if(['n','v'].includes(selectedSkin))e.mesh.position.add(push.multiplyScalar(2.1));hurt(e,kit.damage,'skill')}}if(selectedSkin==='n'||selectedSkin==='v')player.position.add(new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw)).multiplyScalar(1.5));toast(kit.name.toUpperCase()+' — '+(count?count+' HIT(S)':'NO TARGET'));hud();}
-
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
 function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=maxHp()){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(maxHp(),health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}if(net.role==='guest')net.send({t:'emp'});toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
@@ -842,9 +894,35 @@ function startGame(){
   toast('SURVIVAL PROTOCOL ONLINE');
 }
 const cynChoice=document.querySelector('[data-skin=\"cyn\"]');if(cynChoice)cynChoice.hidden=!progress.cynUnlocked;
-document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;}));
+function renderWeaponShop(){
+ const root=$('weaponShopList');if(!root)return;root.innerHTML='';
+ const color=WEAPON_TINT[selectedSkin]||WEAPON_TINT.worker;root.style.setProperty('--weapon-tint',color);
+ $('weaponShopCharacter').textContent=SKINS[selectedSkin].name.toUpperCase();
+ $('weaponShopScrap').textContent=String(scrap);
+ for(const w of WEAPON_SHOP[selectedSkin]||WEAPON_SHOP.worker){
+  const unlocked=progress.weaponUnlocks.includes(w.id),equipped=equippedWeaponId()===w.id;
+  const card=document.createElement('div');card.className='weapon-card'+(equipped?' equipped':'');
+  const button=document.createElement('button');button.className='weapon-action';button.disabled=equipped||(!unlocked&&scrap<w.cost);
+  button.textContent=equipped?'EQUIPPED':unlocked?'EQUIP':`UNLOCK · ${w.cost} SCRAP`;
+  button.addEventListener('click',()=>{
+   if(!progress.weaponUnlocks.includes(w.id)){
+    if(scrap<w.cost){toast('NOT ENOUGH SCRAP');return}
+    scrap-=w.cost;progress.weaponUnlocks.push(w.id);
+   }
+   progress.weaponLoadout[selectedSkin]=w.id;progress.run.scrap=scrap;saveProgress();
+   if(typeof hud==='function')hud();
+   applySkin(selectedSkin);renderWeaponShop();toast(w.name.toUpperCase()+' READY');
+  });
+  const info=document.createElement('div');info.className='weapon-info';
+  const title=document.createElement('b');title.textContent=w.name;
+  const meta=document.createElement('small');meta.textContent=`${w.type==='ranged'?'RANGED':'MELEE'} · ${w.damage} DMG · ${w.range} RANGE`;
+  info.append(title,meta);card.append(info,button);root.appendChild(card);
+ }
+}
+document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;renderWeaponShop();}));
 $('startBtn').addEventListener('click', startGame);
 if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
+renderWeaponShop();
 MAPS.forEach((m,i)=>{const b=document.createElement('button'),locked=i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
  b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
  b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
