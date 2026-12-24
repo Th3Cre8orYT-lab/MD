@@ -1,14 +1,14 @@
-# Murder Drones: Copper-9 Survival
+# Copper-9 Survival — Character Combat Skills
 
-Mobile-friendly 3D browser survival game.
+Four files for the GitHub Pages project.
 
-## Character-specific held weapons
-- Worker Drone: Colony Blaster
-- Uzi: Purple Railgun
-- N: Solver Sword
-- V: Combat Knife
-- J: Precision Sidearm
-- Doll: Crimson Dagger
-- Cyn: Solver Blade
+## Character-specific combat
+- Worker Drone: Overcharge Shot (stuns nearby targets)
+- Uzi: Railgun Burst (high-damage long-range shot)
+- N: Guardian Dash (forward dash and close-range strike)
+- V: Frenzy Lunge (fast forward lunge and strike)
+- J: Precision Volley (long-range burst)
+- Doll: Solver Snare (area damage and brief stun)
+- Cyn: Absolute Solver Pulse (wide-area damage and stun)
 
-Weapons are attached to the selected character's right hand and follow the arm during idle, walking, and attack animations. Select a character on the title screen to equip that character's weapon.
+Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTACK button/click.
