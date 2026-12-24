@@ -14,12 +14,28 @@
 
 .action-btn.ability{background:#18213dcc;border-color:#b18cff;color:#d7bdff;width:49px;height:49px;font-size:16px}.action-btn.ability small{color:#cbb4ff}
 
-/* Mobile layout: keep the hotbar above the joystick/action row. */
-@media(max-width:700px){
-  .hotbar{bottom:122px;z-index:7}
-  .mobile-controls{bottom:12px;z-index:6}
+/* Revised phone HUD: place the hotbar in its own row above touch controls. */
+@media (max-width: 700px) {
+  .hotbar {
+    left: 50%;
+    bottom: 158px !important;
+    transform: translateX(-50%);
+    z-index: 8;
+    gap: 5px;
+  }
+  .slot { width: 48px; height: 50px; }
+  .mobile-controls {
+    left: 12px;
+    right: 12px;
+    bottom: 12px !important;
+    z-index: 7;
+  }
+  .interaction-hint { bottom: 220px; }
+  .dialogue { bottom: 215px; }
 }
-@media(orientation:landscape) and (max-height:500px){
-  .hotbar{bottom:88px}
-  .mobile-controls{bottom:7px}
+@media (orientation: landscape) and (max-height: 500px) {
+  .hotbar { bottom: 102px !important; }
+  .mobile-controls { bottom: 7px !important; }
+  .interaction-hint { bottom: 155px; }
+  .dialogue { bottom: 150px; }
 }
