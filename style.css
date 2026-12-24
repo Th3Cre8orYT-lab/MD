@@ -39,3 +39,27 @@
   .interaction-hint { bottom: 155px; }
   .dialogue { bottom: 150px; }
 }
+
+/* Main menu: side panel with the live 3D drone beside it */
+body.in-menu :is(.topbar,.hud-left,.quest-panel,.minimap-wrap,.hotbar,.mobile-controls,.interaction-hint){display:none!important}
+.overlay{overflow:auto;touch-action:pan-y}
+.overlay.menu{display:flex;align-items:stretch;justify-content:flex-start;padding:0;overflow:hidden;background:linear-gradient(90deg,#030711f0 0,#030711b0 36%,transparent 62%)}
+.menu-panel{width:min(430px,100%);overflow-y:auto;touch-action:pan-y;padding:34px 30px;display:flex;flex-direction:column}
+.menu-panel>*{flex-shrink:0}
+.menu-panel>:first-child{margin-top:auto}.menu-panel>:last-child{margin-bottom:auto}
+.menu-panel h1{font-size:40px;margin:14px 0 4px}
+.menu-panel .subtitle{margin:6px 0 18px}
+.how-to{margin-top:14px;font-size:13px;color:#a8bdcd}
+.how-to summary{font:9px Orbitron,sans-serif;letter-spacing:1.5px;color:var(--cyan);cursor:pointer;padding:6px 0}
+.how-to dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:6px 0 0}
+.how-to dt{color:var(--text);font-weight:700}.how-to dd{margin:0}
+.settings{display:grid;gap:12px;margin:20px 0;text-align:left;font-size:14px;color:#c4d6e2}
+.settings label{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:24px}
+.settings input{accent-color:var(--cyan)}.settings input[type=range]{width:140px}.settings input[type=checkbox]{width:18px;height:18px}
+.secondary-btn{width:100%;margin-top:10px;padding:11px;background:none;border:1px solid var(--line);color:#a8bdcd;font:9px Orbitron,sans-serif;letter-spacing:1px;cursor:pointer}
+@media(max-width:800px){
+  .overlay.menu{align-items:flex-end;background:linear-gradient(0deg,#030711f5 0,#030711d0 52%,transparent 68%)}
+  .menu-panel{width:100%;max-height:62%;padding:10px 18px 18px;text-align:center}
+  .menu-panel h1{font-size:26px;margin:8px 0 2px}.menu-panel .subtitle{font-size:14px;margin:4px 0 10px}
+}
+@media(max-width:700px) and (orientation:portrait){.minimap-wrap{bottom:216px;width:112px}}

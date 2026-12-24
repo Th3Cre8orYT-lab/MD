@@ -8,7 +8,7 @@
   <title>Murder Drones: Copper-9 Survival</title>
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
+<body class="in-menu">
   <div id="game"></div>
   <div id="vignette"></div>
   <header class="topbar">
@@ -60,12 +60,11 @@
     <div class="action-buttons"><button id="interactBtn" class="action-btn interact">E<small>USE</small></button><button id="jumpBtn" class="action-btn">↑<small>JUMP</small></button><button id="abilityBtn" class="action-btn ability">Q<small>SKILL</small></button><button id="attackBtn" class="action-btn attack">✦<small>ATTACK</small></button></div>
   </div>
 
-  <div id="startScreen" class="overlay">
-    <div class="start-card">
-      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.1</div>
+  <div id="startScreen" class="overlay menu">
+    <div class="menu-panel">
+      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.2</div>
       <h1>MURDER DRONES<br><em>COPPER-9</em></h1>
       <p class="subtitle">The colony went quiet. Your signal didn't.</p>
-      <div class="start-features"><span>✦ 3D EXPLORATION</span><span>✦ QUESTS & NPCs</span><span>✦ COMBAT & LOOT</span></div>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
         <button class="skin-choice chosen" data-skin="worker"><i style="--swatch:#e3e9ed"></i><b>WORKER</b></button>
         <button class="skin-choice" data-skin="uzi"><i style="--swatch:#9c70df"></i><b>UZI</b></button>
@@ -76,12 +75,32 @@
         <button class="skin-choice" data-skin="cyn"><i style="--swatch:#ff8a36"></i><b>CYN</b></button>
       </div><small id="skinDescription">Standard colony worker</small></div>
       <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
-      <p class="controls-note">WASD / ARROWS TO MOVE · MOUSE TO LOOK · SPACE TO JUMP · E TO INTERACT · CLICK TO ATTACK · Q / SKILL FOR CHARACTER ABILITY</p>
+      <details class="how-to"><summary>HOW TO PLAY</summary>
+        <dl>
+          <dt>Move</dt><dd>WASD / arrows · joystick</dd>
+          <dt>Camera</dt><dd>Mouse or drag · scroll to zoom</dd>
+          <dt>Attack / use item</dt><dd>Left click · ATTACK</dd>
+          <dt>Skill</dt><dd>Q · SKILL</dd>
+          <dt>Interact</dt><dd>E · USE</dd>
+          <dt>Jump</dt><dd>Space · JUMP</dd>
+          <dt>Pick item</dt><dd>1–4 · tap the hotbar</dd>
+          <dt>Pause</dt><dd>Esc · Ⅱ</dd>
+        </dl>
+      </details>
     </div>
   </div>
 
   <div id="pauseScreen" class="overlay hidden">
-    <div class="start-card pause-card"><div class="eyebrow">SYSTEM SUSPENDED</div><h2>PAUSED</h2><p>Your drone is safe for now.</p><button id="resumeBtn" class="primary-btn">RESUME <span>→</span></button></div>
+    <div class="start-card pause-card"><div class="eyebrow">SYSTEM SUSPENDED</div><h2>PAUSED</h2>
+      <div class="settings">
+        <label>Look sensitivity <input id="sensRange" type="range" min="0.3" max="2.5" step="0.1"></label>
+        <label>Camera distance <input id="distanceRange" type="range" min="3.5" max="11" step="0.1"></label>
+        <label>Camera follows movement <input id="followCheck" type="checkbox"></label>
+        <label>Invert up / down <input id="invertCheck" type="checkbox"></label>
+      </div>
+      <button id="resumeBtn" class="primary-btn">RESUME <span>→</span></button>
+      <button id="quitBtn" class="secondary-btn">QUIT TO MENU (PROGRESS RESETS)</button>
+    </div>
   </div>
 
   <div id="gameOver" class="overlay hidden">
