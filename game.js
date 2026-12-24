@@ -947,3 +947,68 @@ const maps = [
   { id: 7, name: "Underground Bunker" },
   { id: 8, name: "Final Showdown" }
 ];
+/ Character data
+const characters = [
+  { id: 1, name: "Character 1" },
+  { id: 2, name: "Character 2" },
+  { id: 3, name: "Cyn", unlocked: false }
+];
+
+// Enemy data
+const enemies = [
+  { id: 1, name: "Basic Enemy", mapId: 1 },
+  { id: 2, name: "Fast Enemy", mapId: 2 },
+  { id: 3, name: "Shielded Enemy", mapId: 3 },
+  { id: 4, name: "Flying Enemy", mapId: 4 },
+  { id: 5, name: "Heavy Enemy", mapId: 5 },
+  { id: 6, name: "Agile Enemy", mapId: 6 },
+  { id: 7, name: "Camouflaged Enemy", mapId: 7 },
+  { id: 8, name: "Boss Enemy", mapId: 8 }
+];
+
+// Dev Code feature
+let devMode = false;
+
+function toggleDevMode() {
+  devMode = !devMode;
+  if (devMode) {
+    // Unlock all maps and Cyn
+    maps.forEach((map) => (map.unlocked = true));
+    characters.forEach((character) => {
+      if (character.name === "Cyn") {
+        character.unlocked = true;
+      }
+    });
+    // Add pause menu buttons
+    const pauseMenu = {
+      buttons: [
+        { id: 1, name: "Unlimited Health" },
+        { id: 2, name: "+100 Scrap" },
+        { id: 3, name: "Skip Objective" }
+      ]
+    };
+  } else {
+    // Revert to previous state
+    maps.forEach((map) => (map.unlocked = false));
+    characters.forEach((character) => {
+      if (character.name === "Cyn") {
+        character.unlocked = false;
+      }
+    });
+    const pauseMenu = {
+      buttons: []
+    };
+  }
+}
+
+// Check for Dev Code input
+function checkDevCode(input) {
+  if (input === "COPPERDEV") {
+    toggleDevMode();
+  }
+}
+
+// Unlock Cyn when the final map is completed
+function unlockCyn() {
+  if (maps.find((map) => map.id === 8).unlocked) {
+    characters.find((character) => 
