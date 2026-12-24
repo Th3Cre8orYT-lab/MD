@@ -149,6 +149,10 @@
     <div class="start-card pause-card"><div class="eyebrow">CRITICAL FAILURE</div><h2>DRONE OFFLINE</h2><p>Your signal has been lost in the snow. You restart at your current objective.</p><button id="restartBtn" class="primary-btn">REBOOT DRONE <span>↻</span></button></div>
   </div>
 
+  <!-- Optional online relay setup. Set COPPER9_TURN_URL to a credential-scoped
+       TURN ICE-server endpoint (for example, Metered's Get TURN Credential URL).
+       Leave blank to try direct WebRTC only. Never publish an account secret key. -->
+  <script>window.COPPER9_TURN_URL = window.COPPER9_TURN_URL || ''; window.COPPER9_ICE_SERVERS = window.COPPER9_ICE_SERVERS || null;</script>
   <script type="module" src="game.js"></script>
 </body>
 </html>

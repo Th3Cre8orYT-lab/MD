@@ -16,7 +16,14 @@ Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTA
 ## Co-op (2 players)
 Both open the same game link. One picks PLAY CO-OP → HOST A ROOM, the other types the code and taps JOIN.
 The host's device runs the enemies and objectives, so the host should keep the game on screen.
-Uses PeerJS's free public server to connect. Some mobile or school networks block this kind of connection.
+Uses PeerJS for room discovery and WebRTC for gameplay. Direct connections work on many home networks, but some routers and mobile carriers use restrictive/symmetric NAT. For reliable play between different houses, configure a TURN relay:
+
+1. Create a TURN credential with a provider such as [Metered TURN](https://www.metered.ca/).
+2. In its dashboard, open the credential and copy the **credential-scoped Get TURN Credential URL / API key URL** (not your account secret key). Metered's URL format is `https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=YOUR_CREDENTIAL_SCOPED_KEY`.
+3. In `index.html`, find `window.COPPER9_TURN_URL` near the bottom and set it to that URL, keeping the quotes. Example: `window.COPPER9_TURN_URL = 'https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY';`
+4. Upload the updated project to GitHub Pages. Both players open the same updated link; one hosts and sends the five-character room code to the other.
+
+The browser fetches the ICE/TURN server list when hosting or joining. TURN relays traffic when a direct connection cannot be made. Metered's credential-scoped key is intended for client-side use; never put an account-wide secret key in the game. A TURN provider may have usage limits or charges. Without a TURN URL, the game falls back to STUN/direct connection, which may still fail across some home networks.
 
 ## Survival systems
 - Red circles warn before enemy attacks. Bosses slam (jump or run) and enrage at half health.
