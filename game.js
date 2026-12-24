@@ -47,6 +47,8 @@ const MAPS=[
 const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
 progress.cynUnlocked=progress.cynUnlocked===true;
+// Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
+if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
@@ -234,8 +236,8 @@ const SKINS={
  worker:{name:'Worker Drone',body:0xe3e9ed,head:0x182534,eye:0xffc75d,trim:0x788c9a,accent:0x75e8f2,detail:'Standard colony worker'},
  uzi:{name:'Uzi Doorman',body:0x594b78,head:0x211a32,eye:0xc77aff,trim:0x8c75b5,accent:0x9c70df,detail:'Purple hoodie colors + visor glow'},
  n:{name:'Serial Designation N',body:0xe8e6d8,head:0x30333a,eye:0xffd34f,trim:0xd8d3c2,accent:0xffd34f,detail:'Warm yellow eyes + pilot cap'},
- v:{name:'Serial Designation V',body:0xd9d5d0,head:0x28242a,eye:0xff5d9a,trim:0xb7aeb0,accent:0xff5d9a,detail:'Pink eyes + sleek dark wings'},
- j:{name:'Serial Designation J',body:0xd8dce3,head:0x202a39,eye:0xff526d,trim:0x9aa8b8,accent:0xff526d,detail:'Corporate silver + red accents'},
+ v:{name:'Serial Designation V',body:0xd9d5d0,head:0x28242a,eye:0xffd34f,trim:0xb7aeb0,accent:0xff5d9a,detail:'Pink eyes + sleek dark wings'},
+ j:{name:'Serial Designation J',body:0xd8dce3,head:0x202a39,eye:0xffd34f,trim:0x9aa8b8,accent:0xff526d,detail:'Corporate silver + red accents'},
  doll:{name:'Doll',body:0xb94b55,head:0x2a1820,eye:0xff343f,trim:0x73323d,accent:0xff6b75,detail:'Crimson-and-black palette'},
  cyn:{name:'Cyn',body:0xb9b6a8,head:0x17191f,eye:0xff8a36,trim:0x6e6a62,accent:0xff8a36,detail:'Pale shell + orange solver glow'}
 };
@@ -477,6 +479,53 @@ function applySkin(id,showToast=false){
   for(const x of [-.34,.34]){add(new THREE.CylinderGeometry(.045,.07,.62,6),0x292a30,x,1.91,-.36,0,0,x<0?-.18:.18);spike(0xff8a36,x,1.56,-.36,.09,.22,.09,0,x<0?-.2:.2)}
   add(new THREE.SphereGeometry(.12,8,8),0xff8a36,0,1.1,.3);
  }
+ // Extra silhouette and outfit layers make each drone read more like its show design.
+ if(id==='uzi'){
+  // Long, uneven purple fringe and a small hoodie collar.
+  for(const [x,y,z,rz] of [[-.28,2.12,.29,-.22],[-.12,2.08,.32,-.08],[.08,2.1,.32,.08],[.27,2.14,.28,.2]])spike(0x6f4a9f,x,y,z,.105,.42,.11,0,rz);
+  add(new THREE.TorusGeometry(.34,.09,8,18),0x34294d,0,1.54,-.02,Math.PI/2,0,0);
+  add(new THREE.BoxGeometry(.5,.32,.12),0x34294d,0,1.08,.27);
+ }
+ if(id==='n'){
+  // N's fluffy white side hair and aviator ear pads.
+  for(const side of [-1,1]){
+   add(new THREE.SphereGeometry(.18,10,8),0xe8e3d3,side*.39,2.08,-.02);
+   add(new THREE.BoxGeometry(.13,.22,.14),0x30333a,side*.43,2.0,0);
+  }
+  add(new THREE.BoxGeometry(.52,.07,.09),0xffd34f,0,1.83,.31);
+ }
+ if(id==='v'){
+  // Longer blonde side locks and a fitted black collar.
+  for(const side of [-1,1]){
+   const lock=add(new THREE.ConeGeometry(.14,.78,7),0xf0dfb5,side*.43,1.91,-.02,0,0,side*.12);lock.scale.z=1.35;
+  }
+  add(new THREE.TorusGeometry(.3,.075,8,18),0x25232a,0,1.55,-.02,Math.PI/2);
+  add(new THREE.BoxGeometry(.24,.16,.1),0xff5d9a,0,1.12,.3);
+ }
+ if(id==='j'){
+  // Corporate collar, tie and shoulder epaulettes.
+  add(new THREE.BoxGeometry(.46,.16,.16),0xe8edf2,0,1.55,.18);
+  add(new THREE.ConeGeometry(.09,.34,4),0xff526d,0,1.31,.31,Math.PI,0,0);
+  for(const side of [-1,1])add(new THREE.BoxGeometry(.3,.12,.25),0x9aa8b8,side*.34,1.43,0,0,0,side*.08);
+ }
+ if(id==='doll'){
+  // Doll's dark red uniform, high collar and layered hair panels.
+  add(new THREE.BoxGeometry(.62,.5,.16),0x742b36,0,1.17,.25);
+  add(new THREE.BoxGeometry(.5,.12,.18),0x20151d,0,1.48,.18);
+  for(const side of [-1,1]){
+   add(new THREE.ConeGeometry(.12,.62,6),0x8f303d,side*.42,1.91,-.08,0,0,side*.1);
+   add(new THREE.BoxGeometry(.12,.32,.08),0xc34c58,side*.22,1.13,.34,0,0,side*.15);
+  }
+ }
+ if(id==='cyn'){
+  // White hair falls over the shoulders; a dark dress panel and bow finish the silhouette.
+  for(const side of [-1,1]){
+   const lock=add(new THREE.ConeGeometry(.16,.94,7),0xd8d6ce,side*.4,1.88,-.22,0,0,side*.12);lock.scale.z=1.25;
+  }
+  add(new THREE.BoxGeometry(.7,.58,.14),0x24232b,0,1.13,.22);
+  add(new THREE.BoxGeometry(.34,.16,.12),0x17191f,0,1.52,.27);
+  add(new THREE.SphereGeometry(.09,8,8),0xff8a36,0,1.55,.35);
+ }
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
@@ -636,25 +685,44 @@ MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(.42),type==='beacon'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
 const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
-const BEACON={type:'beacon',title:'A COLD START',goal:1,label:'BEACON FOUND'};
+const BEACON={type:'beacon',title:'RECOVER THE DISTRESS SIGNAL',desc:'Locate the crashed convoy beacon and recover its final transmission.',goal:1,label:'SIGNAL RECOVERED'};
 const BOSS=(title,desc)=>({type:'boss',title,desc,goal:1,label:'BOSS DEFEATED'});
+// Every sector has its own mission sequence, not just a renamed version of the same hunt.
 const QUESTS={
  city:[BEACON,
-  {type:'scrap',title:'SCRAP RUN',desc:'Collect 5 pieces of scrap to repair the comms.',goal:5,label:'SCRAP COLLECTED'},
-  {type:'kill',title:'CLEAR THE STREETS',desc:'Destroy 3 hostile drones before they swarm you.',goal:3,label:'HOSTILES ELIMINATED'},
-  BOSS('THE STREET HUNTER','Defeat the large hostile signature to the north.')],
- factory:[BEACON,
-  {type:'use',title:'CUT THE POWER',desc:'Pull all 3 breakers to stop the assembly lines. Follow the arrow.',goal:3,label:'BREAKERS PULLED',points:[[-24,4],[32,-4],[2,34]]},
-  {type:'hold',title:'OVERRIDE',desc:'Stay inside the yellow ring while the override runs. Reinforcements are coming.',goal:30,label:'SECONDS HELD',points:[[0,-26]]},
-  BOSS('THE FOREMAN','Destroy the giant machine guarding the far end of the works.')],
- citadel:[BEACON,
-  {type:'use',title:'MEMORY HEIST',desc:'Steal 4 data cores from the corners of the citadel. Follow the arrow.',goal:4,label:'CORES STOLEN',points:[[-27,-38],[27,-38],[-27,38],[27,38]]},
-  {type:'hold',title:'UPLOAD THE VIRUS',desc:'Defend the yellow ring until the upload finishes.',goal:45,label:'SECONDS UPLOADED',points:[[0,14]]},
-  BOSS('PULL THE PLUG','Destroy the citadel guardian beneath the tower.')],
- frost:[BEACON,{type:'scrap',title:'SALVAGE THE RELAY',desc:'Recover 7 frozen power cells from the snowdrifts.',goal:7,label:'POWER CELLS',points:[]},{type:'kill',title:'BREAK THE ICE PATROL',desc:'Destroy 5 patrol drones guarding the ridge.',goal:5,label:'PATROLS DESTROYED'},BOSS('THE GLACIER WARDEN','Defeat the armored sentinel at the ridge beacon.')],
- plant:[BEACON,{type:'use',title:'JAM THE CRUSHERS',desc:'Disable the three crusher control stations.',goal:3,label:'CRUSHERS DISABLED',points:[[-34,-38],[34,-38],[0,34]]},{type:'kill',title:'STOP THE DISASSEMBLY LINE',desc:'Destroy 6 active assembly drones.',goal:6,label:'MACHINES DESTROYED'},BOSS('THE SCRAP TITAN','Destroy the colossal machine at the end of the plant.')],
- lab:[BEACON,{type:'use',title:'SEAL THE SPECIMEN PODS',desc:'Close four unstable containment pods.',goal:4,label:'PODS SEALED',points:[[-34,-38],[34,-38],[-34,32],[34,32]]},{type:'hold',title:'CONTAINMENT BREACH',desc:'Hold the central containment ring for 55 seconds.',goal:55,label:'SECONDS STABLE',points:[[0,8]]},BOSS('THE NULL EXPERIMENT','Defeat the escaped Solver experiment.')],
- absolute:[BEACON,{type:'use',title:'BREAK THE SEALS',desc:'Destroy the four Solver seals around the ritual chamber.',goal:4,label:'SEALS BROKEN',points:[[-30,-42],[30,-42],[-30,30],[30,30]]},{type:'kill',title:'SURVIVE THE NULL WAVE',desc:'Eliminate 8 elite drones before Cyn awakens.',goal:8,label:'ELITES ELIMINATED'},BOSS('CYN — ABSOLUTE SOLVER','Survive all three phases and destroy Cyn.')]
+  {type:'scrap',title:'PATCH THE COMMS ARRAY',desc:'Scavenge 5 usable circuit bundles from the abandoned street wrecks.',goal:5,label:'CIRCUITS RECOVERED'},
+  {type:'kill',title:'STOP THE ROOFTOP AMBUSH',desc:'Hunt down the 3 hostiles stalking the convoy route.',goal:3,label:'AMBUSHERS ELIMINATED'},
+  BOSS('THE STREET HUNTER','Track the heavy signal to the northern avenue and destroy its guardian.')],
+ factory:[
+  {type:'use',title:'SHUT DOWN LINE A',desc:'Trip the three emergency cutoff switches before the assembly arms restart.',goal:3,label:'CUTOFFS ACTIVATED',points:[[-24,4],[32,-4],[2,34]]},
+  {type:'hold',title:'HOLD THE COOLANT VALVE',desc:'Stay in the marked valve zone for 28 seconds while the pressure drops. Reinforcements will attack.',goal:28,label:'SECONDS STABILIZED',points:[[0,-26]]},
+  {type:'kill',title:'SCRAP THE FOREMAN GUARD',desc:'Destroy 5 security drones protecting the central production core.',goal:5,label:'GUARDS DISMANTLED'},
+  BOSS('THE FOREMAN','Break the oversized assembly guardian before the factory powers back up.')],
+ citadel:[
+  {type:'use',title:'STEAL THE MEMORY SHARDS',desc:'Extract 4 encrypted memory shards from the citadel pylons.',goal:4,label:'SHARDS DOWNLOADED',points:[[-27,-38],[27,-38],[-27,38],[27,38]]},
+  {type:'kill',title:'SILENCE THE SENTINEL NET',desc:'Destroy 6 sentries before they finish tracing your signal.',goal:6,label:'SENTINELS SILENCED'},
+  {type:'hold',title:'UPLOAD THE FALSE MEMORY',desc:'Defend the uplink circle for 42 seconds while the virus overwrites the core.',goal:42,label:'UPLOAD SECONDS',points:[[0,14]]},
+  BOSS('THE CITADEL WARDEN','Defeat the guardian beneath the central machine-mind tower.')],
+ frost:[
+  {type:'scrap',title:'FIND THE LOST HEAT CELLS',desc:'Recover 8 power cells buried around the frozen relay buildings.',goal:8,label:'HEAT CELLS RECOVERED'},
+  {type:'use',title:'RESTART THE THREE RELAYS',desc:'Activate the ridge relays to bring the colony distress beacon back online.',goal:3,label:'RELAYS RESTARTED',points:[[-34,-38],[34,-38],[0,34]]},
+  {type:'kill',title:'BREAK THE WHITEOUT PATROL',desc:'Eliminate 5 patrol drones closing in through the blizzard.',goal:5,label:'PATROLS DESTROYED'},
+  BOSS('THE GLACIER WARDEN','Lure the armored sentinel away from the relay and destroy it.')],
+ plant:[
+  {type:'kill',title:'CLEAR THE DISMANTLING FLOOR',desc:'Destroy 4 worker drones trapped in the active dismantling lanes.',goal:4,label:'WORKERS DISABLED'},
+  {type:'use',title:'JAM THE CRUSHER SEQUENCE',desc:'Reach the three control stations and jam the crusher motors.',goal:3,label:'CRUSHERS JAMMED',points:[[-34,-38],[34,-38],[0,34]]},
+  {type:'hold',title:'SURVIVE THE SCRAP COMPACTOR',desc:'Hold the marked safe platform for 35 seconds while the compactor cycles.',goal:35,label:'SECONDS SURVIVED',points:[[0,20]]},
+  BOSS('THE SCRAP TITAN','Destroy the colossal machine assembled from the plant wreckage.')],
+ lab:[
+  {type:'use',title:'LOCK DOWN SPECIMEN WING',desc:'Seal all 4 unstable Solver containment pods before they rupture.',goal:4,label:'PODS SEALED',points:[[-34,-38],[34,-38],[-34,32],[34,32]]},
+  {type:'scrap',title:'RECOVER RESEARCH BLACK BOXES',desc:'Collect 6 data cores scattered through the abandoned laboratories.',goal:6,label:'DATA CORES RECOVERED'},
+  {type:'kill',title:'NEUTRALIZE THE ESCAPED TESTS',desc:'Destroy 7 experimental drones before they reach the outer doors.',goal:7,label:'EXPERIMENTS NEUTRALIZED'},
+  BOSS('THE NULL EXPERIMENT','Defeat the escaped Solver specimen at the center of the lab.')],
+ absolute:[
+  {type:'use',title:'DISABLE THE SOLVER SEALS',desc:'Break the four anchors holding the Absolute Solver chamber closed.',goal:4,label:'ANCHORS DISABLED',points:[[-30,-42],[30,-42],[-30,30],[30,30]]},
+  {type:'hold',title:'WITHSTAND THE NULL RITUAL',desc:'Stay inside the ritual circle for 48 seconds as the chamber destabilizes.',goal:48,label:'SECONDS WITHSTOOD',points:[[0,8]]},
+  {type:'kill',title:'SURVIVE CYN’S LAST DEFENSE',desc:'Eliminate 9 elite drones before Cyn fully manifests.',goal:9,label:'ELITES ELIMINATED'},
+  BOSS('CYN — ABSOLUTE SOLVER','Survive Cyn’s three escalating phases and destroy the Absolute Solver manifestation.')]
 };
 const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.

@@ -25,6 +25,9 @@ Uses PeerJS's free public server to connect. Some mobile or school networks bloc
 - Level, scrap, upgrades and the current objective save automatically in the browser.
 - Easy / Normal / Hard, graphics Low / Medium / High, separate effects volume.
 
+## Character appearance
+The built-in procedural models have more character-specific silhouettes and outfit details: Uzi’s hood and purple hair, N’s pilot cap and pale hair, V’s long blonde hair, J’s corporate uniform, Doll’s red outfit and hair, and Cyn’s pale hair, bow and dark dress. These are original procedural approximations; optional custom GLB models can provide closer show-accurate detail.
+
 ## Your own models and sounds
 See `assets/README.md`. Upload the `assets` folder to GitHub along with the other files.
 
@@ -33,8 +36,8 @@ See `assets/README.md`. Upload the `assets` folder to GitHub along with the othe
 - Mouse or finger drag to look, scroll wheel to zoom.
 - Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
 
-## Maps
-Fallen City, Assembly Works, Server Citadel, Frostbite Outpost, Disassembly Plant, Null Research Lab and Absolute Facility. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`. Cyn stays hidden in character selection until the boss in Absolute Facility is defeated; that unlock is saved in the browser. Map checkpoints are saved separately for each map.
+## Maps and missions
+Fallen City, Assembly Works, Server Citadel, Frostbite Outpost, Disassembly Plant, Null Research Lab and Absolute Facility. Each sector now has its own mission chain with different interactions, collection tasks, defense events, enemy hunts and boss objectives. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`. Cyn stays hidden in character selection until the boss in Absolute Facility is defeated; that unlock is saved in the browser. Map checkpoints are saved separately for each map.
 
 ## Music
 Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.
