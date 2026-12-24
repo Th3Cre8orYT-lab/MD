@@ -580,6 +580,47 @@ function applySkin(id,showToast=false){
   add(new THREE.BoxGeometry(.34,.16,.12),0x17191f,0,1.52,.27);
   add(new THREE.SphereGeometry(.09,8,8),0xff8a36,0,1.55,.35);
  }
+ // Cinematic silhouette pass: rounded layered hair, cloth-like caps and stronger show-inspired details.
+ const puff=(color,x,y,z,sx,sy,sz)=>{const m=add(new THREE.SphereGeometry(1,16,12),color,x,y,z);m.scale.set(sx,sy,sz);return m};
+ const lock=(color,x,y,z,sx,sy,sz,rz=0,rx=0)=>{const m=add(new THREE.ConeGeometry(1,1,8),color,x,y,z,rx,0,rz);m.scale.set(sx,sy,sz);return m};
+ const ribbon=(color,x,y,z,w,h,d,rz=0)=>add(new THREE.BoxGeometry(w,h,d),color,x,y,z,0,0,rz);
+ if(id==='uzi'){
+  // Dark knit beanie, layered violet bob and separated pointed fringe.
+  puff(0x171923,0,2.39,-.015,.48,.31,.43);add(new THREE.TorusGeometry(.43,.055,8,24),0x282936,0,2.25,.02,Math.PI/2);
+  for(const side of [-1,1]){puff(0x633b9c,side*.34,2.12,.015,.19,.34,.22);lock(0x8052bd,side*.38,1.98,.12,.16,.42,.14,side*.28);}
+  for(let i=0;i<5;i++){const x=(i-2)*.115;lock(i%2?0x8d60ca:0x7449aa,x,2.13,.28,.095,.34,.12,(i-2)*-.12);}
+  ribbon(0x34294d,0,1.56,.17,.72,.22,.3);
+ }
+ if(id==='n'){
+  puff(0xe8e3d3,0,2.27,-.08,.46,.22,.37);puff(0xc6cbd0,0,2.42,-.08,.49,.14,.39);
+  for(const side of [-1,1]){puff(0xe8e3d3,side*.37,2.1,-.01,.19,.23,.2);lock(0xf0ece2,side*.28,2.12,.18,.13,.31,.12,side*.25);}
+  ribbon(0xffd34f,0,2.39,.31,.18,.07,.035);
+ }
+ if(id==='v'){
+  puff(0xf0dfb5,0,2.34,-.08,.49,.25,.39);
+  for(const side of [-1,1]){puff(0xf0dfb5,side*.39,2.05,-.04,.17,.36,.2);lock(0xe7d19d,side*.43,1.83,.02,.14,.5,.13,side*.16);}
+  for(let i=0;i<5;i++)lock(0xf5e6bf,(i-2)*.14,2.43,-.12,.1,.26,.13,(i-2)*-.12);
+  ribbon(0xff5d9a,0,2.24,.31,.72,.055,.04);
+ }
+ if(id==='j'){
+  puff(0xdce1e6,0,2.31,-.08,.5,.28,.39);
+  for(const side of [-1,1]){puff(0xc9d0d8,side*.39,2.02,-.02,.16,.34,.19);lock(0xdfe3e8,side*.42,1.85,.02,.13,.32,.14,side*.12);}
+  ribbon(0x273449,0,2.52,-.08,.72,.055,.08);
+ }
+ if(id==='doll'){
+  puff(0x9e303e,0,2.32,-.06,.5,.29,.4);
+  for(let i=0;i<5;i++){const x=(i-2)*.16;lock(0xb94350,x,2.17,.27,.11,.34,.12,(i-2)*-.1);}
+  for(const side of [-1,1]){puff(0x9e303e,side*.4,2.03,-.03,.15,.34,.19);lock(0x8d2938,side*.43,1.87,.04,.12,.33,.13,side*.12);}
+ }
+ if(id==='cyn'){
+  puff(0xdedbd2,0,2.34,-.08,.49,.27,.4);
+  for(const side of [-1,1]){puff(0xdedbd2,side*.4,2.03,-.06,.17,.35,.2);lock(0xc9c7c1,side*.43,1.82,-.02,.14,.53,.14,side*.12);}
+  // Oversized black bow and stitched-looking dark dress trim.
+  ribbon(0x17191f,-.16,2.57,.03,.28,.18,.12,-.42);ribbon(0x17191f,.16,2.57,.03,.28,.18,.12,.42);puff(0x292a30,0,2.57,.11,.09,.09,.07);
+  // Distinct glowing Solver X eyes layered over the visor.
+  const xmat=new THREE.MeshStandardMaterial({color:0xffd34f,emissive:0xff8a36,emissiveIntensity:1.8,metalness:.15,roughness:.2});
+  for(const ex of [-.16,.16]){const a=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,.035),xmat);a.position.set(ex,2.035,.385);a.rotation.z=Math.PI/4;u.accessory.add(a);const b=a.clone();b.rotation.z=-Math.PI/4;u.accessory.add(b);}
+ }
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];

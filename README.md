@@ -34,7 +34,7 @@ The browser fetches the ICE/TURN server list when hosting or joining. TURN relay
 - Easy / Normal / Hard, graphics Low / Medium / High, separate effects volume.
 
 ## Character appearance
-The built-in procedural models have more character-specific silhouettes and outfit details: Uzi’s hood and purple hair, N’s pilot cap and pale hair, V’s long blonde hair, J’s corporate uniform, Doll’s red outfit and hair, and Cyn’s pale hair, bow and dark dress. The body now has reverse-bent, digitigrade-style legs with articulated knees, angled shin pistons, ankle hinges and pointed split-toe feet. Character-specific hair, wings, eyes and outfit details are layered on top. These are procedural game models rather than exact studio assets; custom GLB models can provide still closer show accuracy.
+The built-in procedural models now use a more cinematic, rounded 3D look inspired by the supplied character lineup: layered sculpted-looking hair locks, fuller silhouettes, glossy dark face visors, bright character-colored eyes, metallic shell details and more distinct outfits. Uzi has a dark beanie and layered violet hair; N has a pilot cap and fluffy pale hair; V has swept blonde locks and wings; J has a neat silver bob and corporate trim; Doll has layered crimson hair and a dark red outfit; Cyn has long pale hair, a large black bow, dark dress details and glowing X-shaped Solver eyes. Reverse-bent digitigrade legs, articulated knees, angled shin pistons and pointed split-toe feet are retained. These remain procedural models rather than exact studio assets; custom GLB models can provide still closer show accuracy.
 
 ## Your own models and sounds
 See `assets/README.md`. Upload the `assets` folder to GitHub along with the other files.
