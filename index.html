@@ -18,20 +18,19 @@
   </header>
 
   <section class="hud-left panel">
-    <div class="player-name"><span class="tiny-icon">◈</span> <span id="playerName">WORKER DRONE</span> <span class="level" id="levelText">LV 1</span></div>
-    <div class="bar-label"><span>INTEGRITY</span><b id="healthText">100 / 100</b></div>
-    <div class="bar"><i id="healthFill" class="health-fill"></i></div>
-    <div class="bar-label xp-label"><span>EXPERIENCE</span><b id="xpText">0 / 100</b></div>
+    <div class="player-name"><span class="level" id="levelText">LV 1</span> <span id="playerName">WORKER DRONE</span></div>
+    <div class="vital"><div class="bar health"><i id="healthFill" class="health-fill"></i></div><span>HP</span><b id="healthText">100 / 100</b></div>
     <div class="bar xp"><i id="xpFill"></i></div>
-    <div class="statline"><span>SCRAP <b id="scrapText">0</b></span><span>ELIMS <b id="killText">0</b></span></div>
+    <div class="statline"><span>XP <b id="xpText">0 / 100</b></span><span>SCRAP <b id="scrapText">0</b></span><span>ELIMS <b id="killText">0</b></span></div>
   </section>
 
   <section class="quest-panel panel">
-    <div class="panel-heading"><span>ACTIVE OBJECTIVE</span><span class="quest-pin">◆</span></div>
+    <div class="panel-heading"><span>OBJECTIVE</span><span id="questStep">STEP 1 OF 4</span></div>
     <b id="questTitle">A COLD START</b>
-    <p id="questDesc">Find the signal beacon near the crashed transport.</p>
+    <p id="questDesc">Find the signal beacon.</p>
     <div class="quest-progress"><i id="questFill"></i></div>
     <small id="questCount">0 / 1 COMPLETE</small>
+    <ol id="questSteps"></ol>
   </section>
 
   <section class="minimap-wrap panel">
@@ -62,7 +61,7 @@
 
   <div id="startScreen" class="overlay menu">
     <div class="menu-panel">
-      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.7</div>
+      <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.8</div>
       <h1>MURDER DRONES<br><em>COPPER-9</em></h1>
       <p class="subtitle">The machines took the planet. Your signal remains.</p>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">

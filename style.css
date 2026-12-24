@@ -68,3 +68,35 @@ body.in-menu :is(.topbar,.hud-left,.quest-panel,.minimap-wrap,.hotbar,.mobile-co
 .map-choice{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;background:#101d2b;border:1px solid #7896ad55;color:#cfe2ed;text-align:left;cursor:pointer;touch-action:manipulation}
 .map-choice b{font:9px Orbitron,sans-serif;letter-spacing:1px}.map-choice small{font-size:11px;color:#8fa9bb;text-align:right}
 .map-choice.chosen{border-color:var(--cyan);background:#123044}.map-choice:disabled{opacity:.5;cursor:default}
+
+/* HUD layout: objectives top-left, map top-right, vitals bottom-left */
+.quest-panel{top:66px;left:22px;right:auto;width:270px;border-left:3px solid var(--cyan)}
+.quest-panel>b{font-size:14px}
+#questSteps{list-style:none;margin:10px 0 0;padding:8px 0 0;border-top:1px solid #ffffff18;font-size:11px;letter-spacing:1px;color:#6f8598}
+#questSteps li{display:flex;gap:8px;padding:2px 0}#questSteps li::before{content:'○'}
+#questSteps li.now{color:var(--text)}#questSteps li.now::before{content:'▶';color:var(--cyan)}
+#questSteps li.done{color:#6effba;opacity:.7;text-decoration:line-through}#questSteps li.done::before{content:'✓'}
+.minimap-wrap{top:66px}
+.hud-left{top:auto;bottom:20px;left:22px;width:310px;padding:12px 15px}
+.hud-left .player-name{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+.hud-left .level{float:none;background:var(--cyan);color:#07131e;padding:3px 7px;font-weight:700}
+.vital{position:relative}
+.vital .bar.health{height:22px;margin:0 0 5px}
+.vital span,.vital b{position:absolute;top:3px;font:700 11px Orbitron,sans-serif;text-shadow:0 1px 3px #000}
+.vital span{left:9px}.vital b{right:9px}
+.hud-left .bar.xp{height:5px;margin:0 0 8px}
+.hud-left .statline{border:0;padding:0}
+.hud-left.low{border-color:var(--red);animation:lowhp 1s ease-in-out infinite alternate}
+@keyframes lowhp{to{box-shadow:0 0 24px #ff637d}}
+@media(min-width:701px) and (max-width:1040px){.hud-left{bottom:98px;width:250px}}
+@media(max-width:700px){
+  .hud-left{top:54px;bottom:auto;left:10px;width:calc(100% - 144px);max-width:250px;padding:8px 10px}
+  .hud-left .player-name{margin-bottom:6px;font-size:9px}
+  .vital .bar.health{height:18px}.vital span,.vital b{top:2px;font-size:9px}
+  .hud-left .statline{font-size:9px}
+  .minimap-wrap{top:54px;bottom:auto;right:10px;width:114px}
+  .quest-panel{top:164px;left:10px;right:auto;width:200px;padding:7px 10px}
+  .quest-panel>b{font-size:9px;margin-top:5px}.quest-panel p{font-size:11px;margin:3px 0 6px}
+  #questSteps{display:none}
+}
+@media(orientation:landscape) and (max-height:500px){.quest-panel{top:52px}#questSteps,.quest-panel p{display:none}.hud-left{bottom:8px;top:auto;width:220px}.minimap-wrap{top:52px;bottom:auto}}

@@ -353,9 +353,14 @@ function updateQuest(){
  if(staged!==quest.stage){staged=quest.stage;enterStage(q)}
  // Scrap and kills from before an objective started still count, so a map can't get stuck.
  if(q.type==='scrap')quest.progress=collected;else if(q.type==='kill')quest.progress=kills;else if(q.type==='boss')quest.progress=bossDown?1:0;
- $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;
+ $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;renderSteps();
  if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){winMap();return}toast('OBJECTIVE COMPLETE');updateQuest()}}
+function renderSteps(){
+ $('questStep').textContent=quest.stage<quests.length?`STEP ${quest.stage+1} OF ${quests.length}`:'COMPLETE';
+ $('questSteps').innerHTML=quests.map((q,i)=>`<li class="${i<quest.stage?'done':i===quest.stage?'now':''}">${q.title}</li>`).join('');
+}
 function winMap(){
+ renderSteps();
  $('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='All objectives complete.';$('questFill').style.width='100%';
  const next=MAPS[mapIndex+1];progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));saveProgress();
  gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();
@@ -363,7 +368,7 @@ function winMap(){
  $('nextBtn').classList.toggle('hidden',!next);$('winScreen').classList.remove('hidden');
 }
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2300)}
-function hud(){$('healthText').textContent=`${Math.ceil(health)} / 100`;$('healthFill').style.width=health+'%';$('xpText').textContent=`${xp} / ${level*100}`;$('xpFill').style.width=(xp/(level*100)*100)+'%';$('levelText').textContent='LV '+level;$('scrapText').textContent=scrap;$('killText').textContent=kills;}
+function hud(){$('healthText').textContent=`${Math.ceil(health)} / 100`;$('healthFill').style.width=health+'%';$('xpText').textContent=`${xp} / ${level*100}`;$('xpFill').style.width=(xp/(level*100)*100)+'%';$('levelText').textContent='LV '+level;document.querySelector('.hud-left').classList.toggle('low',health<=30);$('scrapText').textContent=scrap;$('killText').textContent=kills;}
 function gainXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;health=Math.min(100,health+25);toast('LEVEL UP — LV '+level)}hud()}
 function openDialogue(name,text,choices){dialogueOpen=true;if(document.pointerLockElement)document.exitPointerLock();$('dialogueName').textContent=name;$('dialogueText').textContent=text;const root=$('dialogueChoices');root.innerHTML='';choices.forEach(c=>{const b=document.createElement('button');b.className='choice-btn';b.textContent=c.label;b.onclick=()=>{c.action();closeDialogue()};root.appendChild(b)});$('dialogue').classList.remove('hidden')}
 function closeDialogue(){dialogueOpen=false;$('dialogue').classList.add('hidden')}$('dialogueClose').onclick=closeDialogue;
@@ -470,18 +475,73 @@ const TRACKS={
  game:{bpm:150,chords:[38,34,41,36],lead:[24,null,31,29,null,27,26,null,24,null,27,31,null,34,31,29]},
  boss:{bpm:172,chords:[38,39,34,37],lead:[36,35,31,null,36,35,30,null,34,31,null,27,30,31,34,36]}
 };
+function makeRock(ctx,out,noise){
+ const sr=ctx.sampleRate,hz=m=>440*Math.pow(2,(m-69)/12),strings=new Map();
+ const node=(make,props,to)=>{const n=make.call(ctx);for(const k in props){if(n[k]&&n[k].value!==undefined)n[k].value=props[k];else n[k]=props[k]}if(to)n.connect(to);return n};
+ const filter=(type,f,to,q=.7,gain=0)=>node(ctx.createBiquadFilter,{type,frequency:f,Q:q,gain},to);
+ const gainNode=(v,to)=>node(ctx.createGain,{gain:v},to);
+ // Room reverb from a decaying noise impulse
+ const room=ctx.createConvolver(),ir=ctx.createBuffer(2,sr*1.2,sr);for(let c=0;c<2;c++){const a=ir.getChannelData(c);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*Math.pow(1-i/a.length,3)}room.buffer=ir;room.connect(gainNode(.22,out));
+ // A plucked string: a burst of noise circulating and fading in a delay line
+ function pluck(midi){
+  if(strings.has(midi))return strings.get(midi);
+  const f=hz(midi),period=Math.round(sr/f),len=Math.floor(sr*1.6),buf=ctx.createBuffer(1,len,sr),a=buf.getChannelData(0);
+  let last=0;for(let i=0;i<=period;i++){last=(last+(Math.random()*2-1))/2;a[i]=last*1.6}
+  const decay=Math.pow(.001,period/(sr*3.5));for(let i=period+1;i<len;i++)a[i]=decay*.5*(a[i-period]+a[i-period-1]);
+  const s={buf,rate:f*(period+.5)/sr};strings.set(midi,s);return s;
+ }
+ // Amp and speaker cabinet. Two of them, panned apart, for a double-tracked sound.
+ const curve=new Float32Array(2048);for(let i=0;i<2048;i++){const x=i/1023.5-1;curve[i]=Math.tanh(x*9+.4)-Math.tanh(.4)}
+ const amps=[-.75,.75].map(side=>{
+  const pan=node(ctx.createStereoPanner,{pan:side},out);pan.connect(room);
+  const level=gainNode(.11,pan),cab2=filter('lowpass',4800,level),cab1=filter('lowpass',5200,cab2),bite=filter('peaking',2200,cab1,1,4),scoop=filter('peaking',550,bite,1,-4),tight=filter('highpass',95,scoop);
+  const shaper=node(ctx.createWaveShaper,{curve,oversample:'4x'},tight);
+  return gainNode(2.2,filter('highpass',140,shaper));
+ });
+ function string(midi,t,len,vol,to,mute,detune=0){
+  const s=pluck(midi),src=ctx.createBufferSource(),g=ctx.createGain(),f=filter('lowpass',mute?1100:9000,g);
+  src.buffer=s.buf;src.playbackRate.value=s.rate;src.detune.value=detune;src.connect(f);g.gain.setValueAtTime(vol,t);g.gain.setTargetAtTime(0,t+len,mute?.02:.05);g.connect(to);src.start(t);src.stop(t+len+.3);
+ }
+ const strum=(notes,t,len,vol,mute)=>amps.forEach((amp,side)=>notes.forEach((m,i)=>string(m,t+side*.009+i*.004,len,vol,amp,mute,side?6:-6)));
+ // Bass guitar through a little drive
+ const bassCurve=new Float32Array(512);for(let i=0;i<512;i++)bassCurve[i]=Math.tanh((i/255.5-1)*2.5);
+ const bass=node(ctx.createWaveShaper,{curve:bassCurve},filter('lowpass',1200,gainNode(.3,out)));
+ // Lead guitar gets its own echo
+ const echo=node(ctx.createDelay,{delayTime:.28}),feedback=gainNode(.3,echo);echo.connect(feedback);echo.connect(gainNode(.05,out));
+ const lead=gainNode(1,amps[0]);lead.connect(amps[1]);const leadSend=gainNode(.5,echo);
+ // Drums
+ const env=(t,peak,len,wet)=>{const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(out);if(wet)g.connect(room);return g};
+ const thump=(t,from,to,len,vol,wet)=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(from,t);o.frequency.exponentialRampToValueAtTime(to,t+len*.6);o.connect(env(t,vol,len,wet));o.start(t);o.stop(t+len+.05)};
+ const splash=(t,type,freq,q,len,vol,wet)=>{const s=ctx.createBufferSource();s.buffer=noise;s.connect(filter(type,freq,env(t,vol,len,wet),q));s.start(t,Math.random()*.1);s.stop(t+len+.05)};
+ const kick=t=>{thump(t,120,44,.22,.85);splash(t,'bandpass',3500,1,.018,.25)};
+ const snare=(t,vol)=>{thump(t,230,170,.12,vol*.7,true);splash(t,'bandpass',2200,.6,.2,vol,true);splash(t,'highpass',6000,.7,.13,vol*.5,true)};
+ return (name,step,t)=>{
+  const tr=TRACKS[name],six=60/tr.bpm/4,bar=Math.floor(step/16),root=tr.chords[bar%4],s=step%16,boss=name==='boss';
+  // Palm-muted verse for 4 bars, then an open chorus for 4
+  const chorus=boss||bar%8>=4,fill=bar%4===3&&s>=12,human=Math.random()*.004;
+  if(boss?s%4<2:[0,6,8,11].includes(s))kick(t);
+  if(s===4||s===12)snare(t,.45);else if(fill){snare(t,.2+(s-12)*.06);thump(t,200-(s-12)*30,80,.2,.3,true)}
+  if(s%2===0&&!fill){if(chorus)splash(t,'bandpass',5200,.8,.22,.09,true);else splash(t,'highpass',8500,.7,s%4?.03:.05,s%4?.06:.11)}
+  if(s===0&&bar%4===0){splash(t,'highpass',4000,.5,1.6,.2,true);splash(t,'bandpass',7500,2,1.2,.12,true)}
+  if(s%2===0)string(root-(root>39?12:0),t+human,six*1.7,.9,bass);
+  const chord=[root,root+7,root+12];
+  if(chorus){if([0,3,6,8,11,14].includes(s))strum(chord,t+human,six*(s===14?2:2.8),.45,false)}
+  else if([0,6,11].includes(s))strum(chord,t+human,six*2.5,.5,false);
+  else if(s%2===0||s===13||s===15)strum([root,root+7],t+human,six*.8,.6,true);
+  const note=step%2?null:tr.lead[(step/2+(bar%8>3?8:0))%16];
+  if(chorus&&note!==null){string(root+note,t,six*2.4,.3,lead,false);string(root+note,t,six*2.4,.3,leadSend,false)}
+ };
+}
 function makeBand(ctx,out){
  const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate),n=noise.getChannelData(0);for(let i=0;i<n.length;i++)n[i]=Math.random()*2-1;
  const env=(t,peak,len)=>{const g=ctx.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(out);return g};
  const tone=(t,midi,len,type,vol,cutoff)=>{const o=ctx.createOscillator(),f=ctx.createBiquadFilter();o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);f.type='lowpass';f.frequency.value=cutoff;o.connect(f);f.connect(env(t,vol,len));o.start(t);o.stop(t+len+.05)};
  const kick=t=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(150,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);o.connect(env(t,.8,.2));o.start(t);o.stop(t+.25)};
  const hiss=(t,len,vol,freq)=>{const s=ctx.createBufferSource(),f=ctx.createBiquadFilter();s.buffer=noise;f.type='highpass';f.frequency.value=freq;s.connect(f);f.connect(env(t,vol,len));s.start(t,Math.random()*.5);s.stop(t+len+.05)};
- const amp=ctx.createWaveShaper(),curve=new Float32Array(1024);for(let i=0;i<1024;i++)curve[i]=Math.tanh((i/511.5-1)*7);amp.curve=curve;amp.oversample='2x';
- const low=ctx.createBiquadFilter(),cab=ctx.createBiquadFilter(),level=ctx.createGain();low.type='highpass';low.frequency.value=90;cab.type='lowpass';cab.frequency.value=3800;level.gain.value=.17;amp.connect(low);low.connect(cab);cab.connect(level);level.connect(out);
- // Two slightly detuned strings per note; a short length with a low cutoff gives a palm mute.
- const guitar=(t,midi,len,vol,cutoff=5000)=>{const g=ctx.createGain(),f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=cutoff;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.006);g.gain.setTargetAtTime(vol*.6,t+.02,len*.4);g.gain.setTargetAtTime(.0001,t+len*.85,.02);f.connect(g);g.connect(amp);for(const cents of [-7,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=440*Math.pow(2,(midi-69)/12);o.detune.value=cents;o.connect(f);o.start(t);o.stop(t+len+.15)}};
+ const rock=makeRock(ctx,out,noise);
  // plays one sixteenth note of a track
  return (name,step,t)=>{
+  if(name!=='menu'){rock(name,step,t);return}
   const tr=TRACKS[name],sixteenth=60/tr.bpm/4,bar=Math.floor(step/16),root=tr.chords[bar%4],s=step%16,lead=step%2?null:tr.lead[(step/2+(bar%8>3?8:0))%16];
   if(name==='menu'){
    if(s%4===0)hiss(t,.03,s%8?.08:.14,6000);
@@ -491,18 +551,7 @@ function makeBand(ctx,out){
    if(lead!==null&&bar%2)tone(t,root+lead+12,sixteenth*3,'square',.06,2200);
    return;
   }
-  // Rock: palm-muted verse for 4 bars, then an open, soaring chorus for 4.
-  const boss=name==='boss',chorus=boss||bar%8>=4,fill=bar%4===3&&s>=12;
-  if(boss?(s%4<2):[0,6,8,11].includes(s))kick(t);
-  if(s===4||s===12||fill){hiss(t,.18,fill?.26:.38,1200);tone(t,55,.11,'triangle',.3,1500)}
-  if(s%2===0&&!fill)hiss(t,chorus?.14:.035,chorus?.09:.11,chorus?5000:8000);
-  if(s===0&&bar%4===0)hiss(t,.9,.16,3500);
-  if(s%2===0)tone(t,root-(root>39?12:0),sixteenth*1.8,'sawtooth',.2,500);
-  const chord=(len,vol,cut)=>{for(const k of [0,7,12])guitar(t,root+k,len,vol,cut)};
-  if(chorus){if([0,3,6,8,11,14].includes(s))chord(sixteenth*(s===14?1.8:2.8),.3,4500)}
-  else if([0,6,11].includes(s))chord(sixteenth*2.5,.34,3000);
-  else if(s%2===0||s===13||s===15)guitar(t,root,sixteenth*.7,.5,900);
-  if(lead!==null&&chorus)guitar(t,root+lead,sixteenth*2.2,.13,6000);
+
  };
 }
 const musicSettings={volume:.6,muted:false};
