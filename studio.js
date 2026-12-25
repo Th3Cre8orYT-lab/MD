@@ -22,16 +22,8 @@ function say(s){if(status)status.textContent=s}
 const appearanceIds=[];
 const appearance={};
 const defaults={};
-const presets={
- classic:{hairStyle:'signature',outfitStyle:'standard',headpieceStyle:'none',eyeStyle:'glow'},
- street:{body:'#8b849c',head:'#211c2c',eye:'#d98cff',trim:'#51445f',accent:'#bd83f2',hairStyle:'tufts',outfitStyle:'jacket',headpieceStyle:'headphones',eyeStyle:'wide'},
- tactical:{body:'#9da9b1',head:'#202b37',eye:'#72e9ff',trim:'#4b5c69',accent:'#72e9ff',hairStyle:'spikes',outfitStyle:'armor',headpieceStyle:'visor',eyeStyle:'narrow'},
- royal:{body:'#d8c6a1',head:'#292235',eye:'#ffe28a',trim:'#8e6c46',accent:'#e9c36d',hairStyle:'long',outfitStyle:'robe',headpieceStyle:'crown',eyeStyle:'glow'},
- stealth:{body:'#343943',head:'#10141d',eye:'#ff536d',trim:'#59616c',accent:'#ff536d',hairStyle:'none',outfitStyle:'armor',headpieceStyle:'none',eyeStyle:'narrow'}
-};
 function applyFields(design){hiddenWorkshopParts=new Set(Array.isArray(design?.hiddenWorkshopParts)?design.hiddenWorkshopParts:[]);selectedWorkshopPart=null;for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k];for(const k of Object.keys(partDefaults))partState[k]=design?.[k]||partDefaults[k];refreshPartButtons();renderWorkshop()}
 function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]])),...partState,hiddenWorkshopParts:[...hiddenWorkshopParts]}}
-$('studioPreset')?.addEventListener('change',()=>{const p=presets[$('studioPreset').value];if(!p)return;applyFields({...base[character.value],...p});say('Preset loaded. Adjust any part, then preview or save.');});
 async function loadPublished(){
  const {data,error}=await supabase.from('character_designs').select('character_id,design').eq('is_published',true);
  if(error){say('Could not load published designs: '+error.message);return}
@@ -81,12 +73,12 @@ for(const id of ['studioPreview','studioSave','studioPublish'])$(id).disabled=tr
 
 /* Real part-by-part workshop preview. This is a separate rotatable Three.js model,
    so editing a draft never changes the live game until it is published. */
-const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'none',facePart:'glow',earPart:'antenna',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
+const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'signature',facePart:'glow',earPart:'antenna',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
 // Put the requested external parts first so they are immediately visible in the mobile editor.
 const partChoices={
  bodyShape:[['slim','Slim'],['standard','Standard'],['heavy','Heavy']],
  headShape:[['round','Round'],['visor','Visor'],['helmet','Helmet']],
- hairPart:[['none','Keep original hair'],['fringe','Uzi-style fringe'],['bob','Short bob'],['sideLocks','Long side locks'],['tufts','Soft tufts'],['long','Long locks'],['spikes','Spikes']],
+ hairPart:[['signature','Character original'],['none','Remove hair'],['fringe','Layered fringe'],['bob','Short bob'],['sideLocks','Long side locks'],['tufts','Soft tufts'],['long','Long locks'],['spikes','Spikes']],
  facePart:[['glow','Glow eyes'],['wide','Wide eyes'],['mono','Mono visor']],
  earPart:[['none','No ears'],['antenna','Antenna'],['pointed','Pointed'],['round','Round']],
  tailPart:[['none','No tail'],['cable','Cable'],['spike','Spiked tail'],['fluffy','Fluffy'],['disassembly','Murder Drone stinger'],['zombie','Zombie Drone tendril']],
@@ -157,11 +149,12 @@ function renderWorkshop(){
  workshopMesh(model,headGeo,head,[0,2.05,0],d.headShape==='visor'?[1.12,.86,.92]:[1,1,1]);
  if(d.facePart==='mono'){workshopMesh(model,new THREE.BoxGeometry(.65,.19,.09),eye,[0,2.08,.43])}
  else {const eyeScale=d.facePart==='wide'?[.18,.15,.08]:[.14,.11,.08];for(const x of [-.19,.19])workshopMesh(model,new THREE.SphereGeometry(1,12,10),eye,[x,2.08,.42],eyeScale)}
- if(d.hairPart==='tufts'||d.hairPart==='spikes'){for(const x of [-.25,0,.25])workshopMesh(model,new THREE.ConeGeometry(.17,.42,5),accent,[x,2.52,-.02],[1,1,1])}
- if(d.hairPart==='long'||d.hairPart==='sideLocks'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
- if(d.hairPart==='tufts')workshopMesh(model,new THREE.SphereGeometry(.4,12,10),accent,[0,2.43,-.08],[1,.28,.9]);
- if(d.hairPart==='fringe'){for(let i=0;i<5;i++){const x=(i-2)*.13;const m=workshopMesh(model,new THREE.ConeGeometry(.105,.48,6),accent,[x,2.27,.3]);m.rotation.z=(i-2)*-.13}}
- if(d.hairPart==='bob'){workshopMesh(model,new THREE.SphereGeometry(.48,14,12),accent,[0,2.3,-.08],[1,.58,.9]);for(const x of [-.38,.38])workshopMesh(model,new THREE.BoxGeometry(.17,.48,.22),accent,[x,2.04,-.02])}
+ const previewHair=d.hairPart==='signature'?'tufts':d.hairPart;
+  if(previewHair==='tufts'||previewHair==='spikes'){for(const x of [-.25,0,.25])workshopMesh(model,new THREE.ConeGeometry(.17,.42,5),accent,[x,2.52,-.02],[1,1,1])}
+ if(previewHair==='long'||previewHair==='sideLocks'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
+ if(previewHair==='tufts')workshopMesh(model,new THREE.SphereGeometry(.4,12,10),accent,[0,2.43,-.08],[1,.28,.9]);
+ if(previewHair==='fringe'){for(let i=0;i<5;i++){const x=(i-2)*.13;const m=workshopMesh(model,new THREE.ConeGeometry(.105,.48,6),accent,[x,2.27,.3]);m.rotation.z=(i-2)*-.13}}
+ if(previewHair==='bob'){workshopMesh(model,new THREE.SphereGeometry(.48,14,12),accent,[0,2.3,-.08],[1,.58,.9]);for(const x of [-.38,.38])workshopMesh(model,new THREE.BoxGeometry(.17,.48,.22),accent,[x,2.04,-.02])}
 
  if(d.earPart==='antenna'){for(const x of [-.3,.3])workshopMesh(model,new THREE.ConeGeometry(.07,.48,8),accent,[x,2.62,-.02])}
  if(d.earPart==='pointed'){for(const x of [-.53,.53])workshopMesh(model,new THREE.ConeGeometry(.17,.55,8),head,[x,2.37,0],[1,1,1])}
