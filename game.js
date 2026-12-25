@@ -50,6 +50,8 @@ const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false,tessaUnlocked:f
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
 progress.cynUnlocked=progress.cynUnlocked===true;
 progress.tessaUnlocked=progress.tessaUnlocked===true;progress.secretUnlocked=progress.secretUnlocked===true;
+// The secret estate is an independently unlocked bonus map, not part of the normal campaign count.
+if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);progress.map=MAPS.length-1;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
 if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';if(!progress.tessaUnlocked&&progress.skin==='tessa')progress.skin='worker';
@@ -999,7 +1001,7 @@ document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener
 $('startBtn').addEventListener('click', startGame);
 if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progress.skin!=='tessa'||progress.tessaUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
 renderWeaponShop();
-MAPS.forEach((m,i)=>{if(m.theme==='elliott'&&!progress.secretUnlocked)return;const b=document.createElement('button'),locked=i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
+MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';if(isSecret&&!progress.secretUnlocked)return;const b=document.createElement('button'),locked=!isSecret&&i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
  b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
  b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
 $('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};$('menuBtn').onclick=()=>location.reload();
