@@ -502,7 +502,8 @@ function applySkin(id,showToast=false){
   // Oversized purple hood and jagged purple hair make Uzi's silhouette distinct.
   add(new THREE.BoxGeometry(1.02,.94,.72),0x34294d,0,2.02,-.29);
   add(new THREE.BoxGeometry(.9,.17,.62),0x4d3c70,0,2.37,-.08);
-  for(const [x,y,z,sx,sy,sz,rz] of [[-.3,2.48,.02,.17,.58,.16,-.32],[-.12,2.53,.02,.16,.62,.16,-.12],[.08,2.51,.02,.17,.58,.16,.12],[.28,2.46,.02,.18,.5,.16,.32],[-.4,2.27,.1,.16,.42,.15,-.5],[.4,2.27,.1,.16,.42,.15,.5]])spike(0x8e65c8,x,y,z,sx,sy,sz,0,rz);
+  for(const [x,y,z,sx,sy,sz,rz] of [[-.3,2.48,-.12,.17,.58,.16,-.32],[-.12,2.53,-.12,.16,.62,.16,-.12],[.08,2.51,-.12,.17,.58,.16,.12],[.28,2.46,-.12,.18,.5,.16,.32]])spike(0x8e65c8,x,y,z,sx,sy,sz,0,rz);
+  for(const side of [-1,1])add(new THREE.BoxGeometry(.16,.42,.18),0x8e65c8,side*.4,2.14,-.12,0,0,side*.12);
   add(new THREE.BoxGeometry(.62,.1,.06),0xc58aff,0,1.88,.31);
   add(new THREE.BoxGeometry(.28,.12,.12),0x9c70df,0,1.04,.28);
  }
@@ -599,8 +600,8 @@ function applySkin(id,showToast=false){
  const lock=(color,x,y,z,sx,sy,sz,rz=0,rx=0)=>{const m=add(new THREE.ConeGeometry(1,1,8),color,x,y,z,rx,0,rz);m.scale.set(sx,sy,sz);return m};
  const ribbon=(color,x,y,z,w,h,d,rz=0)=>add(new THREE.BoxGeometry(w,h,d),color,x,y,z,0,0,rz);
  if(id==='uzi'){
-  // Dark knit beanie, layered violet bob and separated pointed fringe.
-  for(let i=0;i<5;i++){const x=(i-2)*.115;lock(i%2?0x8d60ca:0x7449aa,x,2.13,.28,.095,.34,.12,(i-2)*-.12);}
+  // Smooth violet crown; keep pointed strands away from Uzi's forehead and visor.
+  puff(0x7449aa,0,2.43,-.13,.34,.16,.22);
   ribbon(0x34294d,0,1.56,.17,.72,.22,.3);
  }
  if(id==='n'){
