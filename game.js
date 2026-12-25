@@ -679,6 +679,25 @@ function applySkin(id,showToast=false){
   add(new THREE.TorusGeometry(.34,.045,8,20),skin.accent,0,2.31,0,0,0,Math.PI/2);
   for(let n=0;n<5;n++)spike(skin.accent,(n-2)*.14,2.48,.01,.07,.2,.07);
  }
+
+ // Mix-and-match workshop parts are carried into the shared character model.
+ const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'tufts',facePart=design.facePart||'glow',outfitPart=design.outfitPart||'jacket',accessoryPart=design.accessoryPart||'headphones';
+ u.bodyShell.scale.set(bodyShape==='slim'?.84:bodyShape==='heavy'?1.16:1,1,bodyShape==='heavy'?1.12:1);
+ if(facePart==='wide'){(u.eyes||[u.eye]).forEach(e=>e.scale.set(1.25,1.2,1))}
+ else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(2.1,.55,1)})}
+ else{(u.eyes||[u.eye]).forEach(e=>{e.visible=true;e.scale.set(1,1,1)})}
+ if(headShape==='visor')add(new THREE.BoxGeometry(.82,.14,.12),skin.accent,0,2.02,.34);
+ else if(headShape==='helmet'){add(new THREE.BoxGeometry(.96,.2,.76),skin.trim,0,2.43,-.04);add(new THREE.BoxGeometry(.68,.08,.12),skin.accent,0,2.33,.32)}
+ if(hairPart==='tufts'){for(const x of [-.3,0,.3])spike(skin.accent,x,2.49,-.02,.14,.34,.13,x*.5)}
+ else if(hairPart==='spikes'){for(const x of [-.36,-.18,0,.18,.36])spike(skin.accent,x,2.53,-.02,.11,.52,.12,x*.6)}
+ else if(hairPart==='long'){for(const x of [-.42,.42]){const m=add(new THREE.ConeGeometry(.14,.8,7),skin.accent,x,2.0,-.05);m.rotation.z=x<0?-.12:.12}}
+ if(outfitPart==='jacket'){add(new THREE.BoxGeometry(.82,.64,.48),skin.trim,0,1.12,.18);add(new THREE.BoxGeometry(.1,.52,.05),skin.accent,0,1.12,.44)}
+ else if(outfitPart==='armor'){add(new THREE.BoxGeometry(.94,.76,.58),skin.trim,0,1.15,.16);for(const x of [-.34,.34])add(new THREE.BoxGeometry(.18,.52,.08),skin.accent,x,1.16,.48)}
+ else if(outfitPart==='robe'){add(new THREE.ConeGeometry(.62,.9,8),skin.trim,0,.98,.02,Math.PI,0,0);add(new THREE.BoxGeometry(.12,.7,.06),skin.accent,0,1.1,.49)}
+ if(accessoryPart==='headphones'){for(const x of [-.49,.49])add(new THREE.SphereGeometry(.14,10,8),skin.accent,x,2.04,0);add(new THREE.TorusGeometry(.46,.045,8,20,Math.PI),skin.trim,0,2.15,0,0,0,Math.PI/2)}
+ else if(accessoryPart==='crown'){for(let n=0;n<5;n++)spike(skin.accent,(n-2)*.14,2.52,.01,.07,.2,.07)}
+ else if(accessoryPart==='antenna'){add(new THREE.CylinderGeometry(.025,.025,.38,8),skin.trim,.27,2.62,0);add(new THREE.SphereGeometry(.09,8,8),skin.accent,.27,2.83,0)}
+
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
