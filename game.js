@@ -703,7 +703,23 @@ function applySkin(id,showToast=false){
  if(earPart==='antenna'){for(const x of [-.3,.3])add(new THREE.ConeGeometry(.07,.48,8),skin.accent,x,2.62,-.02)}
  else if(earPart==='pointed'){for(const x of [-.53,.53])add(new THREE.ConeGeometry(.17,.55,8),skin.head,x,2.37,0)}
  else if(earPart==='round'){for(const x of [-.53,.53])add(new THREE.SphereGeometry(.2,12,10),skin.head,x,2.1,0)}
- if(tailPart!=='none'){const points=[new THREE.Vector3(0,1.2,-.28),new THREE.Vector3(.15,.95,-.65),new THREE.Vector3(.34,.72,-.95),new THREE.Vector3(.28,.48,-1.18)];const curve=new THREE.CatmullRomCurve3(points);add(new THREE.TubeGeometry(curve,18,tailPart==='spike'?.065:.045,8,false),skin.trim,0,0,0);if(tailPart==='spike')add(new THREE.ConeGeometry(.14,.34,6),skin.accent,.28,.28,-1.18);if(tailPart==='fluffy')add(new THREE.SphereGeometry(.2,12,10),skin.accent,.28,.48,-1.18)}
+  if(tailPart!=='none'){
+   const zombie=tailPart==='zombie';
+   const points=zombie?[new THREE.Vector3(0,1.18,-.25),new THREE.Vector3(-.18,.98,-.58),new THREE.Vector3(-.42,.78,-.88),new THREE.Vector3(-.3,.5,-1.16)]:[new THREE.Vector3(0,1.2,-.28),new THREE.Vector3(.15,.95,-.65),new THREE.Vector3(.34,.72,-.95),new THREE.Vector3(.28,.48,-1.18)];
+   const curve=new THREE.CatmullRomCurve3(points);
+   add(new THREE.TubeGeometry(curve,22,tailPart==='spike'?.065:zombie?.075:.045,8,false),zombie?skin.accent:skin.trim,0,0,0);
+   if(tailPart==='spike')add(new THREE.ConeGeometry(.14,.34,6),skin.accent,.28,.28,-1.18);
+   if(tailPart==='fluffy')add(new THREE.SphereGeometry(.2,12,10),skin.accent,.28,.48,-1.18);
+   if(tailPart==='disassembly'){
+    add(new THREE.CylinderGeometry(.105,.085,.3,10),skin.trim,.28,.34,-1.22);
+    add(new THREE.CylinderGeometry(.075,.105,.08,10),skin.accent,.28,.17,-1.22);
+    add(new THREE.ConeGeometry(.055,.2,10),new THREE.MeshStandardMaterial({color:0xcbd5df,metalness:.8,roughness:.2}),.28,.03,-1.22);
+   }
+   if(zombie){
+    add(new THREE.SphereGeometry(.16,10,8),skin.accent,-.3,.5,-1.16);
+    for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(.055,.2,6),skin.accent,-.3+i*.1,.37,-1.2);
+   }
+  }
  if(wingPart!=='none'){const w=wingPart==='small'?.34:wingPart==='large'?.78:.55;for(const x of [-1,1])add(new THREE.BoxGeometry(w,.62,.12),skin.trim,x*(.48+w/2),1.45,-.2)}
  if(emblemPart!=='none'){const geo=emblemPart==='heart'?new THREE.SphereGeometry(.13,12,10):emblemPart==='star'?new THREE.OctahedronGeometry(.16):new THREE.CylinderGeometry(.13,.13,.055,emblemPart==='skull'?8:12);add(geo,skin.accent,0,1.18,.33)}
  if(handPart!=='normal'){for(const x of [-.53,.53])add(handPart==='paws'?new THREE.SphereGeometry(.17,12,10):new THREE.ConeGeometry(.13,.22,5),skin.accent,x,1.54,.02)}
