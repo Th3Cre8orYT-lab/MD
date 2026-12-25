@@ -29,8 +29,8 @@ const presets={
  royal:{body:'#d8c6a1',head:'#292235',eye:'#ffe28a',trim:'#8e6c46',accent:'#e9c36d',hairStyle:'long',outfitStyle:'robe',headpieceStyle:'crown',eyeStyle:'glow'},
  stealth:{body:'#343943',head:'#10141d',eye:'#ff536d',trim:'#59616c',accent:'#ff536d',hairStyle:'none',outfitStyle:'armor',headpieceStyle:'none',eyeStyle:'narrow'}
 };
-function applyFields(design){for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k];for(const k of Object.keys(partDefaults))partState[k]=design?.[k]||partDefaults[k];refreshPartButtons();renderWorkshop()}
-function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]])),...partState}}
+function applyFields(design){hiddenWorkshopParts=new Set(Array.isArray(design?.hiddenWorkshopParts)?design.hiddenWorkshopParts:[]);selectedWorkshopPart=null;for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k];for(const k of Object.keys(partDefaults))partState[k]=design?.[k]||partDefaults[k];refreshPartButtons();renderWorkshop()}
+function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]])),...partState,hiddenWorkshopParts:[...hiddenWorkshopParts]}}
 $('studioPreset')?.addEventListener('change',()=>{const p=presets[$('studioPreset').value];if(!p)return;applyFields({...base[character.value],...p});say('Preset loaded. Adjust any part, then preview or save.');});
 async function loadPublished(){
  const {data,error}=await supabase.from('character_designs').select('character_id,design').eq('is_published',true);
@@ -99,7 +99,20 @@ const partChoices={
 };
 const partLabels={bodyShape:'BODY SHAPE',headShape:'HEAD / HELMET',hairPart:'HAIR',facePart:'FACE',outfitPart:'OUTFIT',accessoryPart:'ACCESSORIES',earPart:'EARS / ANTENNA',tailPart:'TAIL',wingPart:'WINGS',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
 const partState={...partDefaults};
-let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35;
+let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35,workshopPartCounter=0,selectedWorkshopPart=null,hiddenWorkshopParts=new Set(),workshopPointerStart=null;
+function setupRemovalControls(){
+ if($('studioRemovalControls'))return;const root=$('studioPartControls');if(!root)return;
+ const panel=document.createElement('div');panel.id='studioRemovalControls';panel.className='studio-part-group';
+ const title=document.createElement('span');title.className='studio-part-title';title.textContent='REMOVE INDIVIDUAL DETAILS';
+ const hint=document.createElement('p');hint.textContent='Tap a part on the 3D character to select it, then remove it. Drag to rotate.';
+ const selected=document.createElement('div');selected.id='studioSelectedPart';selected.textContent='Nothing selected';
+ const remove=document.createElement('button');remove.type='button';remove.id='studioRemoveSelected';remove.className='studio-part-choice';remove.textContent='REMOVE SELECTED PART';remove.disabled=true;
+ const restore=document.createElement('button');restore.type='button';restore.id='studioRestoreParts';restore.className='studio-part-choice';restore.textContent='RESTORE ALL REMOVED PARTS';
+ remove.addEventListener('click',()=>{if(selectedWorkshopPart===null)return;hiddenWorkshopParts.add(selectedWorkshopPart);selectedWorkshopPart=null;renderWorkshop();updateRemovalControls();say('Selected detail removed. Save your draft to keep this change.')});
+ restore.addEventListener('click',()=>{hiddenWorkshopParts.clear();selectedWorkshopPart=null;renderWorkshop();updateRemovalControls();say('All removed details restored. Save your draft to keep this change.')});
+ panel.append(title,hint,selected,remove,restore);root.parentNode.insertBefore(panel,root);
+}
+function updateRemovalControls(){setupRemovalControls();const selected=$('studioSelectedPart'),remove=$('studioRemoveSelected'),restore=$('studioRestoreParts');if(selected)selected.textContent=selectedWorkshopPart===null?'Nothing selected':'Selected: Part '+selectedWorkshopPart;if(remove)remove.disabled=selectedWorkshopPart===null;if(restore)restore.disabled=hiddenWorkshopParts.size===0}
 function refreshPartButtons(){
  const root=$('studioPartControls');if(!root)return;root.innerHTML='';
  for(const [key,choices] of Object.entries(partChoices)){
@@ -111,7 +124,7 @@ function refreshPartButtons(){
  }
 }
 function workshopMat(color,metalness=.35,roughness=.42){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
-function workshopMesh(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function workshopMesh(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;m.userData.workshopPartId=workshopPartCounter++;m.visible=!hiddenWorkshopParts.has(m.userData.workshopPartId);parent.add(m);return m}
 function setupWorkshop(){
  const canvas=$('studio3dPreview');if(!canvas||workshopRenderer)return;
  workshopScene=new THREE.Scene();workshopScene.background=new THREE.Color('#0b1725');
@@ -122,17 +135,19 @@ function setupWorkshop(){
  const rim=new THREE.PointLight(0x57dff5,18,12);rim.position.set(-3,3,-3);workshopScene.add(rim);
  const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,48),new THREE.MeshStandardMaterial({color:0x12283a,metalness:.45,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;workshopScene.add(floor);
  const grid=new THREE.GridHelper(8,24,0x31536a,0x1a3042);grid.position.y=-.025;workshopScene.add(grid);
- const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);workshopRenderer.setSize(w,h,false);workshopCamera.aspect=w/h;workshopCamera.updateProjectionMatrix()};
+ const raycaster=new THREE.Raycaster(),pointer=new THREE.Vector2();
+  const selectPart=e=>{if(!workshopModel)return;const rect=canvas.getBoundingClientRect();pointer.x=((e.clientX-rect.left)/rect.width)*2-1;pointer.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(pointer,workshopCamera);const hits=raycaster.intersectObjects(workshopModel.children.filter(o=>o.isMesh&&o.visible),true);const hit=hits.find(h=>Number.isInteger(h.object.userData.workshopPartId));if(hit){selectedWorkshopPart=hit.object.userData.workshopPartId;updateRemovalControls()}};
+  const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);workshopRenderer.setSize(w,h,false);workshopCamera.aspect=w/h;workshopCamera.updateProjectionMatrix()};
  new ResizeObserver(resize).observe(canvas);resize();
- let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});
+ let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;workshopPointerStart={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});
  canvas.addEventListener('pointermove',e=>{if(!dragging)return;workshopYaw+=(e.clientX-lastX)*.012;lastX=e.clientX;renderWorkshop()});
- for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>dragging=false);
+ canvas.addEventListener('pointerup',e=>{if(workshopPointerStart&&Math.hypot(e.clientX-workshopPointerStart.x,e.clientY-workshopPointerStart.y)<7)selectPart(e);workshopPointerStart=null;dragging=false});for(const ev of ['pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>{dragging=false;workshopPointerStart=null});
  const animate=()=>{requestAnimationFrame(animate);if(workshopModel)workshopModel.rotation.y=workshopYaw;workshopRenderer.render(workshopScene,workshopCamera)};animate();
 }
 function renderWorkshop(){
  if(!workshopRenderer)setupWorkshop();if(!workshopScene)return;
  if(workshopModel){workshopScene.remove(workshopModel);workshopModel.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
- const d=readFields(),model=new THREE.Group();workshopModel=model;workshopScene.add(model);
+ const d=readFields(),model=new THREE.Group();workshopPartCounter=0;workshopModel=model;workshopScene.add(model);
  const body=workshopMat(d.body),head=workshopMat(d.head),trim=workshopMat(d.trim,.7),eye=workshopMat(d.eye,.2,.2),accent=workshopMat(d.accent,.45);
  const torsoScale=d.bodyShape==='slim'?[.62,.76,.42]:d.bodyShape==='heavy'?[.95,.88,.58]:[.76,.82,.48];
  workshopMesh(model,new THREE.BoxGeometry(1,1,1),body,[0,1.15,0],torsoScale);
@@ -196,11 +211,11 @@ function renderWorkshop(){
  if(d.expressionPart==='happy')workshopMesh(model,new THREE.TorusGeometry(.11,.025,6,14,Math.PI),accent,[0,1.91,.43],[1,1,1]);
  if(d.expressionPart==='angry'){for(const x of [-.19,.19])workshopMesh(model,new THREE.BoxGeometry(.2,.045,.06),accent,[x,2.22,.44],[1,1,1])}
  if(d.expressionPart==='surprised')workshopMesh(model,new THREE.SphereGeometry(.09,10,8),accent,[0,1.88,.44]);
- model.rotation.y=workshopYaw;
+ model.rotation.y=workshopYaw;updateRemovalControls();
 }
 for(const key of ids){fields[key]?.addEventListener('input',renderWorkshop)}
 for(const key of appearanceIds){appearance[key]?.addEventListener('change',renderWorkshop)}
-refreshPartButtons();setupWorkshop();
+refreshPartButtons();setupRemovalControls();setupWorkshop();
 
 const initialId=character?.value||'worker';applyFields(base[initialId]);
 await loadPublished();
