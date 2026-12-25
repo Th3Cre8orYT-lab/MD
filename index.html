@@ -139,7 +139,7 @@
           <label>Eye shape <select id="studioEyeStyle" class="studio-select"><option value="glow">Classic glow</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label>
         </div>
         <div class="studio-actions">
-          <button id="studioPreview" class="secondary-btn" type="button">PREVIEW COLORS</button>
+          <button id="studioPreview" class="secondary-btn" type="button">PREVIEW BUILD</button>
           <button id="studioSave" class="secondary-btn" type="button">SAVE PRIVATE DRAFT</button>
           <button id="studioPublish" class="primary-btn" type="button">PUBLISH FOR EVERYONE</button>
         </div>
@@ -344,7 +344,7 @@
     const { data: { user } } = await supabase.auth.getUser();
     await refreshAccount(user);
   </script>
-<script type="module" src="studio.js?v=3"></script>
+<script type="module" src="studio.js?v=4"></script>
 <script type="module" src="game.js"></script>
 </body>
 </html>
