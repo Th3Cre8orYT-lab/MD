@@ -663,44 +663,68 @@ function applySkin(id,showToast=false){
  if(earPart==='antenna'){for(const x of [-.3,.3])add(new THREE.ConeGeometry(.07,.48,8),skin.accent,x,2.62,-.02)}
  else if(earPart==='pointed'){for(const x of [-.53,.53])add(new THREE.ConeGeometry(.17,.55,8),skin.head,x,2.37,0)}
  else if(earPart==='round'){for(const x of [-.53,.53])add(new THREE.SphereGeometry(.2,12,10),skin.head,x,2.1,0)}
+  const detail=(geo,color,x,y,z,rx=0,ry=0,rz=0)=>add(geo,color,x,y,z,rx,ry,rz,.72);
   if(tailPart!=='none'){
-   const zombie=tailPart==='zombie';
-   const points=zombie?[new THREE.Vector3(0,1.18,-.25),new THREE.Vector3(-.18,.98,-.58),new THREE.Vector3(-.42,.78,-.88),new THREE.Vector3(-.3,.5,-1.16)]:[new THREE.Vector3(0,1.2,-.28),new THREE.Vector3(.15,.95,-.65),new THREE.Vector3(.34,.72,-.95),new THREE.Vector3(.28,.48,-1.18)];
-   const curve=new THREE.CatmullRomCurve3(points);
-   add(new THREE.TubeGeometry(curve,22,tailPart==='spike'?.065:zombie?.075:.045,8,false),zombie?skin.accent:skin.trim,0,0,0);
-   if(tailPart==='spike')add(new THREE.ConeGeometry(.14,.34,6),skin.accent,.28,.28,-1.18);
-   if(tailPart==='fluffy')add(new THREE.SphereGeometry(.2,12,10),skin.accent,.28,.48,-1.18);
+   const zombie=tailPart==='zombie',pts=zombie?[new THREE.Vector3(0,1.18,-.25),new THREE.Vector3(-.18,.98,-.58),new THREE.Vector3(-.42,.78,-.88),new THREE.Vector3(-.3,.5,-1.16)]:[new THREE.Vector3(0,1.2,-.28),new THREE.Vector3(.15,.95,-.65),new THREE.Vector3(.34,.72,-.95),new THREE.Vector3(.28,.48,-1.18)];
+   const curve=new THREE.CatmullRomCurve3(pts);
+   detail(new THREE.TubeGeometry(curve,32,zombie?.085:.052,10,false),zombie?skin.accent:skin.trim,0,0,0);
+   for(let i=1;i<4;i++){const p=curve.getPoint(i/4);detail(new THREE.TorusGeometry(zombie?.09:.06,.018,6,12),skin.trim,p.x,p.y,p.z,Math.PI/2,0,0)}
+   if(tailPart==='spike'||zombie){for(let i=0;i<3;i++)detail(new THREE.ConeGeometry(.075,.22,6),skin.accent,.28-i*.1,.34+i*.08,-1.18-i*.04,0,0,-.45)}
+   if(tailPart==='fluffy'){for(let i=0;i<5;i++)detail(new THREE.SphereGeometry(.095,10,8),skin.accent,.28+Math.cos(i*1.25)*.12,.48+Math.sin(i*1.25)*.12,-1.18)}
    if(tailPart==='disassembly'){
-    add(new THREE.CylinderGeometry(.105,.085,.3,10),skin.trim,.28,.34,-1.22);
-    add(new THREE.CylinderGeometry(.075,.105,.08,10),skin.accent,.28,.17,-1.22);
-    add(new THREE.ConeGeometry(.055,.2,10),new THREE.MeshStandardMaterial({color:0xcbd5df,metalness:.8,roughness:.2}),.28,.03,-1.22);
-   }
-   if(zombie){
-    add(new THREE.SphereGeometry(.16,10,8),skin.accent,-.3,.5,-1.16);
-    for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(.055,.2,6),skin.accent,-.3+i*.1,.37,-1.2);
+    detail(new THREE.CylinderGeometry(.12,.085,.28,12),skin.trim,.28,.34,-1.22,0,0,.08);
+    detail(new THREE.CylinderGeometry(.085,.12,.08,12),skin.accent,.28,.17,-1.22);
+    detail(new THREE.ConeGeometry(.06,.22,10),0xcbd5df,.28,.02,-1.22,0,0,Math.PI);
+    detail(new THREE.TorusGeometry(.1,.018,6,14),0xf3d34a,.28,.3,-1.22,Math.PI/2,0,0);
    }
   }
-  if(wingPart==='disassembly'){
+  const wingPlate=(x,y,z,w,h,color,rz)=>{const p=detail(new THREE.BoxGeometry(w,h,.075),color,x,y,z,0,0,rz);return p};
+  if(wingPart==='disassembly'||wingPart==='zombie'||wingPart!=='none'){
    for(const side of [-1,1]){
-    const wing=add(new THREE.BoxGeometry(.82,.16,.12),0x343b48,side*.83,1.62,-.24);wing.rotation.z=side*-.48;
-    const outer=add(new THREE.ConeGeometry(.19,.52,4),0x202632,side*1.19,1.93,-.24);outer.rotation.z=side*-.78;
-    for(let n=0;n<3;n++){const blade=add(new THREE.BoxGeometry(.34,.075,.08),0x596575,side*(.67+n*.2),1.38-n*.16,-.3);blade.rotation.z=side*-.42}
-    const stripe=add(new THREE.BoxGeometry(.52,.045,.035),0xf3d34a,side*.86,1.68,-.16);stripe.rotation.z=side*-.48;
+    if(wingPart==='disassembly'){
+     const root=wingPlate(side*.64,1.58,-.23,.34,.2,0x252c38,side*-.35);
+     const spar=wingPlate(side*.94,1.68,-.29,.78,.105,0x596575,side*-.48);
+     wingPlate(side*1.05,1.43,-.31,.62,.12,0x343d4b,side*-.62);
+     for(let n=0;n<4;n++){const x=side*(.62+n*.16),y=1.84-n*.12;const blade=detail(new THREE.ConeGeometry(.12,.55,4),n%2?0x596575:0x303846,x,y,-.3,0,0,side*-.9);blade.scale.z=.42}
+     const tip=detail(new THREE.ConeGeometry(.17,.48,4),0x171d27,side*1.3,1.93,-.29,0,0,side*-.82);
+     for(let n=0;n<3;n++)wingPlate(side*(.76+n*.18),1.7-n*.12,-.36,.24,.045,0xf3d34a,side*-.48);
+     detail(new THREE.CylinderGeometry(.1,.1,.13,10),0xaeb8c4,side*.53,1.58,-.25,0,0,Math.PI/2);
+    }else if(wingPart==='zombie'){
+     const membrane=wingPlate(side*.88,1.56,-.24,.78,.55,0x394b45,side*-.38);
+     for(let n=0;n<5;n++){const x=side*(.56+n*.17),y=1.35-(n%2)*.12;detail(new THREE.ConeGeometry(.09,.34,4),0x263b35,x,y,-.29,0,0,side*(Math.PI+.12))}
+     for(let n=0;n<4;n++){const vein=wingPlate(side*(.64+n*.14),1.53-n*.07,-.32,.38,.025,0x86a66d,side*-.38);vein.scale.z=.5}
+     detail(new THREE.CylinderGeometry(.035,.055,.66,7),0x86a66d,side*.62,1.62,-.34,0,0,side*-.8);
+     detail(new THREE.TorusGeometry(.12,.025,6,12),0x6f8761,side*.55,1.56,-.29,Math.PI/2,0,0);
+    }else{
+     const w=wingPart==='small'?.38:wingPart==='large'?.82:.58;
+     wingPlate(side*(.48+w/2),1.48,-.2,w,.62,skin.trim,side*-.18);
+     for(let n=0;n<3;n++)wingPlate(side*(.52+n*w/3),1.42-n*.12,-.27,w*.38,.12,skin.head,side*-.22);
+     detail(new THREE.CylinderGeometry(.045,.045,.58,8),skin.accent,side*.52,1.48,-.31,0,0,side*-.35);
+    }
    }
-  }else if(wingPart==='zombie'){
-   for(const side of [-1,1]){
-    const membrane=add(new THREE.BoxGeometry(.78,.48,.055),0x394b45,side*.82,1.55,-.24);membrane.rotation.z=side*-.38;
-    for(let n=0;n<4;n++){const tear=add(new THREE.ConeGeometry(.095,.38,4),0x263b35,side*(.55+n*.2),1.22-(n%2)*.12,-.25);tear.rotation.z=side*(Math.PI+.15)}
-    const vein=add(new THREE.BoxGeometry(.58,.035,.04),0x86a66d,side*.83,1.58,-.17);vein.rotation.z=side*-.38;
-   }
-  }else if(wingPart!=='none'){
-   const w=wingPart==='small'?.34:wingPart==='large'?.78:.55;
-   for(const x of [-1,1])add(new THREE.BoxGeometry(w,.62,.12),skin.trim,x*(.48+w/2),1.45,-.2)
   }
- if(emblemPart!=='none'){const geo=emblemPart==='heart'?new THREE.SphereGeometry(.13,12,10):emblemPart==='star'?new THREE.OctahedronGeometry(.16):new THREE.CylinderGeometry(.13,.13,.055,emblemPart==='skull'?8:12);add(geo,skin.accent,0,1.18,.33)}
- if(handPart!=='normal'){for(const x of [-.53,.53])add(handPart==='paws'?new THREE.SphereGeometry(.17,12,10):new THREE.ConeGeometry(.13,.22,5),skin.accent,x,1.54,.02)}
- if(legPart==='boots'){for(const x of [-.23,.23])add(new THREE.BoxGeometry(.24,.22,.34),skin.trim,x,.12,.12)}
- if(legPart==='digitigrade'){for(const x of [-.23,.23])add(new THREE.ConeGeometry(.11,.3,8),skin.trim,x,.35,-.13)}
+  if(emblemPart!=='none'){
+   const geo=emblemPart==='heart'?new THREE.OctahedronGeometry(.16,1):emblemPart==='star'?new THREE.OctahedronGeometry(.19):emblemPart==='skull'?new THREE.SphereGeometry(.14,12,10):new THREE.CylinderGeometry(.14,.14,.075,16);
+   detail(geo,skin.accent,0,1.18,.34,Math.PI/2,0,0);
+   detail(new THREE.TorusGeometry(.19,.018,6,20),skin.trim,0,1.18,.36,Math.PI/2,0,0);
+   if(emblemPart==='core'){detail(new THREE.SphereGeometry(.055,10,8),0xffffff,0,1.18,.405)}
+   if(emblemPart==='skull'){for(const x of [-.055,.055])detail(new THREE.SphereGeometry(.025,8,6),0xffd34f,x,1.2,.46)}
+  }
+  if(handPart!=='normal'){for(const x of [-.53,.53]){
+   detail(new THREE.BoxGeometry(.2,.16,.18),skin.trim,x,1.54,.02);
+   if(handPart==='paws'){detail(new THREE.SphereGeometry(.14,12,10),skin.accent,x,1.48,.12);for(let n=-1;n<=1;n++)detail(new THREE.SphereGeometry(.045,8,6),skin.trim,x+n*.075,1.42,.2)}
+   else for(let n=-1;n<=1;n++)detail(new THREE.ConeGeometry(.055,.2,6),skin.accent,x+n*.075,1.39,.12,0,0,Math.PI)
+  }}
+  if(legPart==='boots'){for(const x of [-.23,.23]){
+   detail(new THREE.BoxGeometry(.29,.24,.38),skin.trim,x,.12,.12);
+   detail(new THREE.BoxGeometry(.3,.055,.39),0x252b34,x,.025,.14);
+   detail(new THREE.BoxGeometry(.2,.045,.025),skin.accent,x,.19,.32);
+   for(let n=-1;n<=1;n++)detail(new THREE.SphereGeometry(.025,8,6),0xcbd5df,x+n*.07,.13,.32);
+  }}
+  if(legPart==='digitigrade'){for(const x of [-.23,.23]){
+   detail(new THREE.ConeGeometry(.12,.34,8),skin.trim,x,.35,-.13,0,0,Math.PI);
+   detail(new THREE.BoxGeometry(.16,.08,.28),skin.head,x,.12,.1);
+  }}
  if(expressionPart==='happy')add(new THREE.TorusGeometry(.11,.025,6,14,Math.PI),skin.accent,0,1.91,.43);
  if(expressionPart==='angry'){for(const x of [-.19,.19])add(new THREE.BoxGeometry(.2,.045,.06),skin.accent,x,2.22,.44)}
  if(expressionPart==='surprised')add(new THREE.SphereGeometry(.09,10,8),skin.accent,0,1.88,.44);
