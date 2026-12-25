@@ -1,30 +1,54 @@
-# Adding your own models and sounds
+# Copper-9 Survival — Character Combat Skills
 
-Only add files you made or have permission to use. Keep the creator's name and license
-next to each file (a CREDITS.md in this folder works well).
+Seven project files for the GitHub Pages project.
 
-1. Put `.glb` files in `assets/models/` and audio in `assets/sounds/`.
-2. List them in `assets/manifest.json`, for example:
+## Character-specific combat
+- Worker Drone: Overcharge Shot (stuns nearby targets)
+- Uzi: Railgun Burst (high-damage long-range shot)
+- N: Guardian Dash (forward dash and close-range strike)
+- V: Frenzy Lunge (fast forward lunge and strike)
+- J: Precision Volley (long-range burst)
+- Doll: Solver Snare (area damage and brief stun)
+- Cyn: Absolute Solver Pulse (wide-area damage and stun)
 
-```json
-{
-  "models": {
-    "uzi":   { "file": "models/uzi.glb", "scale": 1, "turn": 0, "lift": 0,
-               "animations": { "idle": "Idle", "walk": "Walk", "run": "Run", "attack": "Shoot" } },
-    "boss":  { "file": "models/boss.glb", "scale": 1.5 }
-  },
-  "sounds": {
-    "uzi": { "shot": "sounds/uzi-shot.mp3", "hurt": "sounds/uzi-hurt.mp3" }
-  }
-}
-```
+Press **Q** on keyboard or tap **SKILL** on mobile. Regular attacks use the ATTACK button/click.
 
-Model ids: `worker uzi n v j doll cyn tessa thad lizzy crawler sentry brute boss`
+## Co-op (2 players)
+Both open the same game link. One picks PLAY CO-OP → HOST A ROOM, the other types the code and taps JOIN.
+The host's device runs the enemies and objectives, so the host should keep the game on screen.
+Uses PeerJS for room discovery and WebRTC for gameplay. Direct connections work on many home networks, but some routers and mobile carriers use restrictive/symmetric NAT. For reliable play between different houses, configure a TURN relay:
 
-Sound names (listed under a character id): `claw shot ability special hurt pickup level step`
+1. Create a TURN credential with a provider such as [Metered TURN](https://www.metered.ca/).
+2. In its dashboard, open the credential and copy the **credential-scoped Get TURN Credential URL / API key URL** (not your account secret key). Metered's URL format is `https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=YOUR_CREDENTIAL_SCOPED_KEY`.
+3. In `index.html`, find `window.COPPER9_TURN_URL` near the bottom and set it to that URL, keeping the quotes. Example: `window.COPPER9_TURN_URL = 'https://YOUR-APP.metered.live/api/v1/turn/credentials?apiKey=YOUR_KEY';`
+4. Upload the updated project to GitHub Pages. Both players open the same updated link; one hosts and sends the five-character room code to the other.
 
-- For one map only, prefix an enemy id with `crystal_`, `reactor_`, `dunes_` or `spire_` (for example `dunes_boss`).
-- `turn` is in degrees. Use 180 if the model walks backwards.
-- `scale`: the built-in drones are about 2.4 units tall.
-- `animations` gives the clip names inside your file. Without it, clips called idle, walk, run and attack are used.
-- `.glb` only, with textures embedded. For phones aim for under 15k triangles and 1024px textures.
+The browser fetches the ICE/TURN server list when hosting or joining. TURN relays traffic when a direct connection cannot be made. Metered's credential-scoped key is intended for client-side use; never put an account-wide secret key in the game. A TURN provider may have usage limits or charges. Without a TURN URL, the game falls back to STUN/direct connection, which may still fail across some home networks.
+
+## Survival systems
+- Red circles warn before enemy attacks. Bosses slam (jump or run) and enrage at half health.
+- Crawlers are weak to melee, sentries to ranged, brutes to skills.
+- Scrap buys armor, damage and sprint upgrades in the pause menu.
+- The main-menu Starting Weapon Locker has character-specific weapons in each drone’s signature color. Earn scrap in missions to unlock alternate weapons, then equip one as that character’s starting weapon. Unlocks and loadouts save in the browser.
+- Level, scrap, upgrades and the current objective save automatically in the browser.
+- Easy / Normal / Hard, graphics Low / Medium / High, separate effects volume.
+
+## Character appearance
+The built-in procedural models now use a more cinematic, rounded 3D look inspired by the supplied character lineup: layered sculpted-looking hair locks, fuller silhouettes, glossy dark face visors, bright character-colored eyes, metallic shell details and more distinct outfits. Uzi has a dark beanie and layered violet hair; N has a pilot cap and fluffy pale hair; V has swept blonde locks and wings; J has a neat silver bob and corporate trim; Doll has layered crimson hair and a dark red outfit; Cyn has long pale hair, a large black bow, dark dress details and glowing X-shaped Solver eyes. Reverse-bent digitigrade legs, articulated knees, angled shin pistons and pointed split-toe feet are retained. These remain procedural models rather than exact studio assets; custom GLB models can provide still closer show accuracy.
+
+## Your own models and sounds
+See `assets/README.md`. Upload the `assets` folder to GitHub along with the other files.
+
+## Camera and menus
+- Third-person follow camera: swings in behind the drone as you move, and pulls in so buildings don't block the view.
+- Mouse or finger drag to look, scroll wheel to zoom.
+- Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
+
+## Maps and missions
+Fallen City, Assembly Works, Server Citadel, Frostbite Outpost, Disassembly Plant, Null Research Lab and Absolute Facility. Each sector now has its own mission chain with different interactions, collection tasks, defense events, enemy hunts and boss objectives. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`. Cyn stays hidden in character selection until the boss in Absolute Facility is defeated; that unlock is saved in the browser. Map checkpoints are saved separately for each map.
+
+## Music
+Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.
+
+## Menu song
+Add `knife-dance.mp3` next to `index.html` (used with permission from Glitch, per the project owner). Without the file, the built-in menu music plays.

@@ -17,7 +17,6 @@
     addEventListener('error',fail,true);addEventListener('unhandledrejection',fail);setTimeout(fail,20000)})();
   </script>
   <div id="hurtFlash"></div>
-  <div id="logMessage" class="hidden"></div>
   <div id="bossBar" class="hidden"><span id="bossName">BOSS</span><div><i id="bossFill"></i></div></div>
   <div id="game"></div>
   <div id="vignette"></div>
@@ -83,7 +82,7 @@
         <button class="skin-choice" data-skin="j"><i style="--swatch:#ff526d"></i><b>J</b></button>
         <button class="skin-choice" data-skin="doll"><i style="--swatch:#b94b55"></i><b>DOLL</b></button>
         <button class="skin-choice" data-skin="cyn" hidden><i style="--swatch:#ff8a36"></i><b>CYN</b></button>
-        <button class="skin-choice" data-skin="tessa" hidden><i style="--swatch:#8dffc4"></i><b>TESSA</b></button>
+        <button class="skin-choice" data-skin="tessa" hidden><i style="--swatch:#f8fbff"></i><b>TESSA</b></button>
       </div><small id="skinDescription">Standard colony worker</small></div>
       <section class="weapon-shop" aria-label="Starting weapon locker">
         <div class="shop-heading"><span>STARTING WEAPON LOCKER</span><b><span id="weaponShopScrap">0</span> SCRAP</b></div>
@@ -91,6 +90,7 @@
         <div id="weaponShopList" class="weapon-shop-list"></div>
       </section>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR MAP</div><div id="mapGrid" class="map-grid"></div></div>
+      <section class="secret-code-panel"><div class="skin-heading">HIDDEN ESTATE TERMINAL</div><small>Enter the transmission code to reveal a secret map.</small><div class="secret-code-row"><input id="secretMapCode" maxlength="12" placeholder="ENTER CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Secret map code"><button id="secretMapUnlock" class="secondary-btn">UNLOCK</button></div><small id="secretMapStatus">UNKNOWN SIGNAL // LOCKED</small></section>
       <label class="menu-row">DIFFICULTY <select id="difficultySelect"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
       <details id="coopPanel" class="coop"><summary>PLAY CO-OP (2 PLAYERS)</summary>
         <button id="coopHost" class="secondary-btn">HOST A ROOM</button>
@@ -98,7 +98,10 @@
         <p id="coopStatus">One player hosts. The other types the room code and joins.</p>
         <button id="coopLeave" class="secondary-btn hidden">LEAVE ROOM</button>
       </details>
-      <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
+        const codeInput=$('secretMapCode'),codeButton=$('secretMapUnlock'),codeStatus=$('secretMapStatus');
+ codeButton?.addEventListener('click',()=>{if((codeInput?.value||'').trim().toUpperCase()==='ELLIOTT'){progress.secretUnlocked=true;progress.unlocked=Math.max(progress.unlocked,MAPS.length);progress.map=MAPS.length-1;saveProgress();if(codeStatus)codeStatus.textContent='SIGNAL ACCEPTED // ELLIOTT ESTATE REVEALED';toast('ELLIOTT ESTATE UNLOCKED');setTimeout(()=>location.reload(),450)}else{if(codeStatus)codeStatus.textContent='ACCESS DENIED // UNKNOWN CODE';toast('INCORRECT TRANSMISSION CODE')}});
+ codeInput?.addEventListener('keydown',e=>{if(e.key==='Enter')codeButton.click()});
+<button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
       <details class="how-to"><summary>HOW TO PLAY</summary>
         <dl>
@@ -116,18 +119,12 @@
           <dt>Upgrades</dt><dd>Spend scrap in the pause menu.</dd>
         </dl>
       </details>
-      <details class="coop"><summary>ENTER A CODE</summary>
-        <form id="codeForm" class="coop-join"><input id="codeInput" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"><button class="secondary-btn">ENTER</button></form>
-        <p id="codeStatus">Some places are not on the map.</p>
-        <button id="devOff" class="secondary-btn hidden">TURN OFF DEV MODE</button>
-      </details>
       <button id="eraseBtn" class="secondary-btn">ERASE SAVE</button>
     </div>
   </div>
 
   <div id="pauseScreen" class="overlay hidden">
     <div class="start-card pause-card"><div class="eyebrow">SYSTEM SUSPENDED</div><h2>PAUSED</h2>
-      <div id="devTools" class="hidden"><button id="devGod" class="secondary-btn">UNLIMITED HEALTH: OFF</button><button id="devScrap" class="secondary-btn">+100 SCRAP</button><button id="devSkip" class="secondary-btn">SKIP OBJECTIVE</button></div>
       <div class="upgrades"><div class="skin-heading">UPGRADES · SCRAP <span id="upgradeScrap">0</span></div><div id="upgradeList"></div></div>
       <div class="settings">
         <label>Graphics <select id="qualitySelect"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
