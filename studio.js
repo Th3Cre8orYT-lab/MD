@@ -16,7 +16,7 @@ const base={
 };
 let isAdmin=false;
 const draftKey=id=>'copper9-studio-draft-'+id;
-function getDraft(id){try{return JSON.parse(localStorage.getItem(draftKey(id))||'null')}catch{return null}}
+function getDraft(id){try{const raw=localStorage.getItem(draftKey(id));if(!raw)return null;const d=JSON.parse(raw);return d&&ids.every(k=>typeof d[k]==='string'&&/^#[0-9a-f]{6}$/i.test(d[k]))?d:null}catch(e){return null}}
 function say(s){if(status)status.textContent=s}
 function applyFields(design){for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k]}
 function readFields(){return Object.fromEntries(ids.map(k=>[k,fields[k].value]))}
@@ -39,18 +39,18 @@ async function checkAdmin(){
 async function save(publish){
  if(!isAdmin){say('Only the Studio Owner can save designs.');return}
  const id=character.value,design=readFields();
- if(!publish){try{localStorage.setItem(draftKey(id),JSON.stringify(design));say(id.toUpperCase()+' private draft saved on this browser. It will still be here after refresh.');}catch(e){say('Draft save failed: browser storage is unavailable.');}return}
+ if(!publish){try{const key=draftKey(id),payload=JSON.stringify(design);localStorage.setItem(key,payload);const check=localStorage.getItem(key);if(check!==payload)throw new Error('The browser did not retain the saved data.');const verified=JSON.parse(check);if(ids.some(k=>verified[k]!==design[k]))throw new Error('Saved colors did not pass verification.');say(id.toUpperCase()+' draft saved and verified. Refresh, reopen Studio, and choose '+id.toUpperCase()+'.');}catch(e){say('DRAFT SAVE ERROR: '+(e?.message||'Browser storage is blocked.'));}return}
  const {error}=await supabase.from('character_designs').upsert({character_id:id,design,is_published:true,updated_at:new Date().toISOString()},{onConflict:'character_id'});
  if(error){say('Publish failed: '+error.message);return}
  try{localStorage.removeItem(draftKey(id))}catch{}
  await loadPublished();
  say(id.toUpperCase()+' published. Everyone will see this design after loading the game.');
 }
-character?.addEventListener('change',()=>applyFields(getDraft(character.value)||window.COPPER9_DESIGNS?.[character.value]||base[character.value]));
+character?.addEventListener('change',()=>{const draft=getDraft(character.value);applyFields(draft||window.COPPER9_DESIGNS?.[character.value]||base[character.value]);say(draft?character.value.toUpperCase()+' private draft restored.':character.value.toUpperCase()+' published/default colors loaded.');});
 $('studioPreview')?.addEventListener('click',()=>{window.COPPER9_DESIGNS={...(window.COPPER9_DESIGNS||{}),[character.value]:readFields()};window.dispatchEvent(new CustomEvent('copper9:designs-updated'));say('Preview applied in this browser. Save it to keep the draft.')});
 $('studioSave')?.addEventListener('click',()=>save(false));
 $('studioPublish')?.addEventListener('click',()=>save(true));
 for(const id of ['studioPreview','studioSave','studioPublish'])$(id).disabled=true;
-applyFields(getDraft(character?.value||'worker')||base[character?.value||'worker']);
+const initialId=character?.value||'worker';const initialDraft=getDraft(initialId);applyFields(initialDraft||base[initialId]);if(initialDraft)say(initialId.toUpperCase()+' private draft restored from this browser.');
 await loadPublished();
 await checkAdmin();
