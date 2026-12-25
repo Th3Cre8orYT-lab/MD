@@ -550,8 +550,7 @@ function applySkin(id,showToast=false){
  }
  // Extra silhouette and outfit layers make each drone read more like its show design.
  if(id==='uzi'){
-  // Long, uneven purple fringe and a small hoodie collar.
-  for(const [x,y,z,rz] of [[-.28,2.12,.29,-.22],[-.12,2.08,.32,-.08],[.08,2.1,.32,.08],[.27,2.14,.28,.2]])spike(0x6f4a9f,x,y,z,.105,.42,.11,0,rz);
+  // Keep Uzi's face clear; her jagged purple hair remains on top of the head.
   add(new THREE.TorusGeometry(.34,.09,8,18),0x34294d,0,1.54,-.02,Math.PI/2,0,0);
   add(new THREE.BoxGeometry(.5,.32,.12),0x34294d,0,1.08,.27);
  }
