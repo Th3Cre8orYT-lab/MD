@@ -156,45 +156,54 @@
        Leave blank to try direct WebRTC only. Never publish an account secret key. -->
   <script>window.COPPER9_TURN_URL = window.COPPER9_TURN_URL || ''; window.COPPER9_ICE_SERVERS = window.COPPER9_ICE_SERVERS || null;</script>
   <script>
-    // Secret terminal v4. Unlock on a valid typed code as well as button/Enter,
-    // so mobile browsers cannot leave the player stuck on an unresponsive button.
+    // // Secret terminal: unlock in-place without reloading the game page.
     (() => {
       const input = document.getElementById('secretMapCode');
       const button = document.getElementById('secretMapUnlock');
       const status = document.getElementById('secretMapStatus');
+      const mapGrid = document.getElementById('mapGrid');
       if (!input || !button) return;
       let completed = false;
       if (status) status.textContent = 'UNKNOWN SIGNAL // LOCKED';
       const readCode = () => (input.value || '').normalize('NFKC').toUpperCase().replace(/[^A-Z]/g, '');
+      const revealEstate = () => {
+        // Refresh the map picker from the game's own renderer, if available.
+        window.dispatchEvent(new CustomEvent('copper9:estate-unlocked'));
+        if (mapGrid) {
+          const estateCard = mapGrid.querySelector('[data-map="7"], [data-map-index="7"], [data-map-index="7"]');
+          if (estateCard) {
+            estateCard.classList.remove('locked', 'disabled');
+            estateCard.removeAttribute('disabled');
+            estateCard.setAttribute('aria-disabled', 'false');
+          }
+        }
+      };
       const unlock = () => {
         if (completed) return;
-        const code = readCode();
-        if (code !== 'ELLIOTT') {
+        if (readCode() !== 'ELLIOTT') {
           if (status) status.textContent = 'ACCESS DENIED // SIGNAL NOT RECOGNIZED';
           return;
         }
         try {
-          // Store a dedicated flag as well as the normal save, so older save data
-          // cannot accidentally hide the bonus map again on the next game load.
           localStorage.setItem('copper9-estate-unlocked', 'true');
           let progress = {};
           try { progress = JSON.parse(localStorage.getItem('copper9-progress') || '{}'); } catch (_) {}
           progress.secretUnlocked = true;
-          progress.unlocked = 8;
-          progress.map = 7;
+          progress.unlocked = Math.max(Number(progress.unlocked) || 1, 8);
           localStorage.setItem('copper9-progress', JSON.stringify(progress));
           completed = true;
           if (status) status.textContent = 'SIGNAL ACCEPTED // ESTATE UNLOCKED';
           button.textContent = 'UNLOCKED';
           button.disabled = true;
-          setTimeout(() => location.reload(), 900);
+          input.disabled = true;
+          revealEstate();
         } catch (error) {
           if (status) status.textContent = 'SAVE ERROR // BROWSER STORAGE BLOCKED';
         }
       };
       input.addEventListener('input', () => {
         if (readCode() === 'ELLIOTT') unlock();
-        else if (status) status.textContent = 'SIGNAL NOT RECOGNIZED';
+        else if (status) status.textContent = 'UNKNOWN SIGNAL // LOCKED';
       });
       button.addEventListener('click', unlock);
       input.addEventListener('keydown', event => {
