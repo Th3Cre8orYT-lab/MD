@@ -90,7 +90,7 @@ const partChoices={
  outfitPart:[['standard','Standard'],['jacket','Jacket'],['armor','Armor'],['robe','Robe']],
  accessoryPart:[['none','None'],['headphones','Headphones'],['crown','Crown'],['antenna','Antenna']],
  earPart:[['none','No ears'],['antenna','Antenna'],['pointed','Pointed'],['round','Round']],
- tailPart:[['none','No tail'],['cable','Cable'],['spike','Spiked tail'],['fluffy','Fluffy']],
+ tailPart:[['none','No tail'],['cable','Cable'],['spike','Spiked tail'],['fluffy','Fluffy'],['disassembly','Murder Drone stinger'],['zombie','Zombie Drone tendril']],
  wingPart:[['none','No wings'],['small','Small'],['standard','Standard'],['large','Large']],
  emblemPart:[['none','No emblem'],['core','Core'],['star','Star'],['heart','Heart'],['skull','Skull']],
  handPart:[['normal','Hands'],['claws','Claws'],['paws','Paws']],
@@ -155,7 +155,23 @@ function renderWorkshop(){
  if(d.earPart==='antenna'){for(const x of [-.3,.3])workshopMesh(model,new THREE.ConeGeometry(.07,.48,8),accent,[x,2.62,-.02])}
  if(d.earPart==='pointed'){for(const x of [-.53,.53])workshopMesh(model,new THREE.ConeGeometry(.17,.55,8),head,[x,2.37,0],[1,1,1])}
  if(d.earPart==='round'){for(const x of [-.53,.53])workshopMesh(model,new THREE.SphereGeometry(.2,12,10),head,[x,2.1,0])}
- if(d.tailPart!=='none'){const points=[new THREE.Vector3(0,1.2,-.28),new THREE.Vector3(.15,.95,-.65),new THREE.Vector3(.34,.72,-.95),new THREE.Vector3(.28,.48,-1.18)];const curve=new THREE.CatmullRomCurve3(points);workshopMesh(model,new THREE.TubeGeometry(curve,18,d.tailPart==='spike'?.065:.045,8,false),trim,[0,0,0]);if(d.tailPart==='spike')workshopMesh(model,new THREE.ConeGeometry(.14,.34,6),accent,[.28,.28,-1.18]);if(d.tailPart==='fluffy')workshopMesh(model,new THREE.SphereGeometry(.2,12,10),accent,[.28,.48,-1.18])}
+  if(d.tailPart!=='none'){
+   const zombie=d.tailPart==='zombie';
+   const points=zombie?[new THREE.Vector3(0,1.18,-.25),new THREE.Vector3(-.18,.98,-.58),new THREE.Vector3(-.42,.78,-.88),new THREE.Vector3(-.3,.5,-1.16)]:[new THREE.Vector3(0,1.2,-.28),new THREE.Vector3(.15,.95,-.65),new THREE.Vector3(.34,.72,-.95),new THREE.Vector3(.28,.48,-1.18)];
+   const curve=new THREE.CatmullRomCurve3(points);
+   workshopMesh(model,new THREE.TubeGeometry(curve,22,d.tailPart==='spike'?.065:zombie?.075:.045,8,false),zombie?accent:trim,[0,0,0]);
+   if(d.tailPart==='spike')workshopMesh(model,new THREE.ConeGeometry(.14,.34,6),accent,[.28,.28,-1.18]);
+   if(d.tailPart==='fluffy')workshopMesh(model,new THREE.SphereGeometry(.2,12,10),accent,[.28,.48,-1.18]);
+   if(d.tailPart==='disassembly'){
+    workshopMesh(model,new THREE.CylinderGeometry(.105,.085,.3,10),trim,[.28,.34,-1.22]);
+    workshopMesh(model,new THREE.CylinderGeometry(.075,.105,.08,10),accent,[.28,.17,-1.22]);
+    workshopMesh(model,new THREE.ConeGeometry(.055,.2,10),workshopMat('#cbd5df',.8,.2),[.28,.03,-1.22]);
+   }
+   if(zombie){
+    workshopMesh(model,new THREE.SphereGeometry(.16,10,8),accent,[-.3,.5,-1.16]);
+    for(let i=-1;i<=1;i++)workshopMesh(model,new THREE.ConeGeometry(.055,.2,6),accent,[-.3+i*.1,.37,-1.2]);
+   }
+  }
  if(d.wingPart!=='none'){const w=d.wingPart==='small'?.34:d.wingPart==='large'?.78:.55;for(const x of [-1,1])workshopMesh(model,new THREE.BoxGeometry(w,.62,.12),trim,[x*(.48+w/2),1.45,-.2],[1,1,1])}
  if(d.emblemPart!=='none'){const geo=d.emblemPart==='heart'?new THREE.SphereGeometry(.13,12,10):d.emblemPart==='star'?new THREE.OctahedronGeometry(.16):new THREE.CylinderGeometry(.13,.13,.055, d.emblemPart==='skull'?8:12);workshopMesh(model,geo,accent,[0,1.18,.33],d.emblemPart==='core'?[1,1,.35]:[1,1,.5])}
  if(d.handPart!=='normal'){for(const x of [-.53,.53])workshopMesh(model,d.handPart==='paws'?new THREE.SphereGeometry(.17,12,10):new THREE.ConeGeometry(.13,.22,5),accent,[x,1.54,.02])}
