@@ -130,7 +130,7 @@ function renderWorkshop(){
  const torsoScale=d.bodyShape==='slim'?[.62,.76,.42]:d.bodyShape==='heavy'?[.95,.88,.58]:[.76,.82,.48];
  workshopMesh(model,new THREE.BoxGeometry(1,1,1),body,[0,1.15,0],torsoScale);
  workshopMesh(model,new THREE.BoxGeometry(.22,.18,.5),trim,[0,1.65,.02]);
- for(const x of [-.23,.23]){workshopMesh(model,new THREE.CylinderGeometry(.105,.12,.78,10),body,[x*.0,.55,0],[1,1,1]);workshopMesh(model,new THREE.BoxGeometry(.16,.72,.17),trim,[x*2,-.02,0]);}
+ for(const x of [-.23,.23]){workshopMesh(model,new THREE.CylinderGeometry(.105,.12,.78,10),body,[x*.0,.55,0],[1,1,1]);workshopMesh(model,new THREE.BoxGeometry(.16,.72,.17),trim,[x*2,.5,.02]);}
  for(const x of [-.53,.53]){workshopMesh(model,new THREE.CylinderGeometry(.105,.13,.78,10),body,[x,1.16,0],[1,1,1]);workshopMesh(model,new THREE.SphereGeometry(.14,12,10),trim,[x,1.55,0]);}
  if(d.outfitPart==='jacket'){workshopMesh(model,new THREE.BoxGeometry(.84,.7,.56),trim,[0,1.18,.02]);workshopMesh(model,new THREE.BoxGeometry(.1,.58,.06),accent,[0,1.18,.31])}
  if(d.outfitPart==='armor'){workshopMesh(model,new THREE.BoxGeometry(.9,.78,.6),trim,[0,1.18,.02]);for(const x of [-.34,.34])workshopMesh(model,new THREE.BoxGeometry(.18,.52,.12),accent,[x,1.18,.34])}
