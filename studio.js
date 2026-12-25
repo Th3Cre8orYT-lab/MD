@@ -22,8 +22,8 @@ function say(s){if(status)status.textContent=s}
 const appearanceIds=[];
 const appearance={};
 const defaults={};
-function applyFields(design){hiddenWorkshopParts=new Set(Array.isArray(design?.hiddenWorkshopParts)?design.hiddenWorkshopParts:[]);workshopPartOffsets={...(design?.workshopPartOffsets||{})};selectedWorkshopPart=null;for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k];for(const k of Object.keys(partDefaults))partState[k]=design?.[k]||partDefaults[k];refreshPartButtons();renderWorkshop()}
-function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]])),...partState,hiddenWorkshopParts:[...hiddenWorkshopParts],workshopPartOffsets:{...workshopPartOffsets}}}
+function applyFields(design){hiddenWorkshopParts=new Set(Array.isArray(design?.hiddenWorkshopParts)?design.hiddenWorkshopParts:[]);workshopPartOffsets={...(design?.workshopPartOffsets||{})};customWorkshopParts=Array.isArray(design?.customWorkshopParts)?design.customWorkshopParts.map(p=>({...p,position:{...p.position},scale:{...p.scale}})):[];selectedWorkshopPart=null;for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k];for(const k of Object.keys(partDefaults))partState[k]=design?.[k]||partDefaults[k];refreshPartButtons();renderWorkshop()}
+function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]])),...partState,hiddenWorkshopParts:[...hiddenWorkshopParts],workshopPartOffsets:{...workshopPartOffsets},customWorkshopParts:customWorkshopParts.map(p=>({...p,position:{...p.position},scale:{...p.scale}}))}}
 async function loadPublished(){
  const {data,error}=await supabase.from('character_designs').select('character_id,design').eq('is_published',true);
  if(error){say('Could not load published designs: '+error.message);return}
@@ -91,6 +91,7 @@ const partChoices={
 const partLabels={wingPart:'WINGS',tailPart:'TAIL',hairPart:'HAIR STYLE',earPart:'EARS / ANTENNA',headShape:'HEAD / HELMET',facePart:'FACE',bodyShape:'BODY SHAPE',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
 const partState={...partDefaults};
 let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35;
+let workshopPartCounter=0,hiddenWorkshopParts=new Set(),workshopPartOffsets={},selectedWorkshopPart=null,workshopPointerStart=null,customWorkshopParts=[];
 function setupRemovalControls(){
  if($('studioRemovalControls'))return;
  const root=$('studioPartControls');if(!root)return;
@@ -98,6 +99,11 @@ function setupRemovalControls(){
  const title=document.createElement('span');title.className='studio-part-title';title.textContent='SELECT AND EDIT INDIVIDUAL PARTS';
  const hint=document.createElement('p');hint.textContent='Tap a part on the 3D character. The selected part will glow cyan. Use the arrows to move it, or remove it.';
  const selected=document.createElement('div');selected.id='studioSelectedPart';selected.textContent='Nothing selected';
+ const shapeTitle=document.createElement('span');shapeTitle.className='studio-part-title';shapeTitle.textContent='ADD BUILDING SHAPES';
+ const shapeHint=document.createElement('p');shapeHint.textContent='Add a shape to your drone, then tap it to select and move it.';
+ const shapeTools=document.createElement('div');shapeTools.className='studio-part-options';
+ const addShape=(type)=>{const shapes={cube:{scale:{x:.22,y:.22,z:.22}},sphere:{scale:{x:.18,y:.18,z:.18}},cylinder:{scale:{x:.14,y:.25,z:.14}},cone:{scale:{x:.16,y:.3,z:.16}},torus:{scale:{x:.2,y:.2,z:.08}}};const shape=shapes[type];customWorkshopParts.push({type,color:fields.accent?.value||'#75e8f2',position:{x:0,y:1.45,z:.5},scale:shape.scale});renderWorkshop();selectedWorkshopPart=customWorkshopParts[customWorkshopParts.length-1]._id??null;updateRemovalControls();say(type.toUpperCase()+' added. Tap movement arrows to position it.')};
+ for(const [type,label] of [['cube','+ CUBE'],['sphere','+ SPHERE'],['cylinder','+ CYLINDER'],['cone','+ CONE'],['torus','+ RING']]){const b=document.createElement('button');b.type='button';b.className='studio-part-choice';b.textContent=label;b.addEventListener('click',()=>addShape(type));shapeTools.appendChild(b)}
  const move=document.createElement('div');move.className='studio-part-options studio-move-controls';
  const makeButton=(id,label,action)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='studio-part-choice';b.textContent=label;b.disabled=true;b.addEventListener('click',action);move.appendChild(b)};
  const shift=(axis,amount)=>{if(selectedWorkshopPart===null)return;const key=String(selectedWorkshopPart),offset={...(workshopPartOffsets[key]||{x:0,y:0,z:0})};offset[axis]=Math.max(-3,Math.min(3,(offset[axis]||0)+amount));workshopPartOffsets[key]=offset;renderWorkshop();updateRemovalControls();say('Moved selected part. Save your draft to keep this change.')};
@@ -108,7 +114,7 @@ function setupRemovalControls(){
  const restore=document.createElement('button');restore.type='button';restore.id='studioRestoreParts';restore.className='studio-part-choice';restore.textContent='RESTORE ALL REMOVED PARTS';
  remove.addEventListener('click',()=>{if(selectedWorkshopPart===null)return;hiddenWorkshopParts.add(selectedWorkshopPart);selectedWorkshopPart=null;renderWorkshop();updateRemovalControls();say('Selected detail removed. Save your draft to keep this change.')});
  restore.addEventListener('click',()=>{hiddenWorkshopParts.clear();selectedWorkshopPart=null;renderWorkshop();updateRemovalControls();say('All removed details restored. Save your draft to keep this change.')});
- panel.append(title,hint,selected,move,remove,restore);root.parentNode.insertBefore(panel,root);
+ panel.append(title,hint,selected,shapeTitle,shapeHint,shapeTools,move,remove,restore);root.parentNode.insertBefore(panel,root);
 }
 function updateRemovalControls(){
  setupRemovalControls();
@@ -239,7 +245,8 @@ function renderWorkshop(){
  if(d.expressionPart==='happy')workshopMesh(model,new THREE.TorusGeometry(.11,.025,6,14,Math.PI),accent,[0,1.91,.43],[1,1,1]);
  if(d.expressionPart==='angry'){for(const x of [-.19,.19])workshopMesh(model,new THREE.BoxGeometry(.2,.045,.06),accent,[x,2.22,.44],[1,1,1])}
  if(d.expressionPart==='surprised')workshopMesh(model,new THREE.SphereGeometry(.09,10,8),accent,[0,1.88,.44]);
- model.rotation.y=workshopYaw;updateRemovalControls();
+ for(const part of customWorkshopParts){const geo=part.type==='cube'?new THREE.BoxGeometry(1,1,1):part.type==='sphere'?new THREE.SphereGeometry(.5,16,12):part.type==='cylinder'?new THREE.CylinderGeometry(.5,.5,1,16):part.type==='cone'?new THREE.ConeGeometry(.5,1,16):new THREE.TorusGeometry(.5,.12,8,20);const mat=workshopMat(part.color||d.accent,.45);const p=workshopMesh(model,geo,mat,[part.position.x,part.position.y,part.position.z],[part.scale.x,part.scale.y,part.scale.z]);part._id=p.userData.workshopPartId}
+  model.rotation.y=workshopYaw;updateRemovalControls();
 }
 for(const key of ids){fields[key]?.addEventListener('input',renderWorkshop)}
 for(const key of appearanceIds){appearance[key]?.addEventListener('change',renderWorkshop)}
