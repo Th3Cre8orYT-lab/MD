@@ -116,7 +116,7 @@
         <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
         <p>Build a character piece by piece. Choose parts, change colors, drag the preview to rotate it, then save a private draft.</p>
         <div class="workshop-preview"><canvas id="studio3dPreview" aria-label="Rotatable 3D character preview"></canvas><div class="preview-caption">3D PREVIEW · DRAG TO ROTATE</div></div>
-        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><p class="preview-caption">WINGS AND TAILS ARE AT THE TOP, FOLLOWED BY ALL OTHER PARTS.</p><div id="studioPartControls"><p>Loading character parts…</p></div></div>
+        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><p class="preview-caption">WINGS, TAILS, AND HAIR ARE AT THE TOP. Tap a model detail to select and remove it.</p><div id="studioPartControls"><p>Loading character parts…</p></div></div>
         <label class="account-label" for="studioCharacter">CHARACTER</label>
         <select id="studioCharacter" class="studio-select">
           <option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option>
@@ -131,12 +131,6 @@
           <label>Eyes <input type="color" id="studioEye" value="#ffc75d"></label>
           <label>Trim <input type="color" id="studioTrim" value="#788c9a"></label>
           <label>Accent <input type="color" id="studioAccent" value="#75e8f2"></label>
-        </div>
-        <div class="studio-colors studio-parts">
-          <label>Hair style <select id="studioHairStyle" class="studio-select"><option value="signature">Character's signature</option><option value="none">No extra hair</option><option value="tufts">Soft tufts</option><option value="long">Long locks</option><option value="spikes">Spiked</option></select></label>
-          <label>Outfit layer <select id="studioOutfitStyle" class="studio-select"><option value="standard">Standard</option><option value="jacket">Jacket</option><option value="armor">Armor</option><option value="robe">Robe</option></select></label>
-          <label>Head accessory <select id="studioHeadpieceStyle" class="studio-select"><option value="none">None</option><option value="headphones">Headphones</option><option value="visor">Visor</option><option value="crown">Crown</option></select></label>
-          <label>Eye shape <select id="studioEyeStyle" class="studio-select"><option value="glow">Classic glow</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label>
         </div>
         <div class="studio-actions">
           <button id="studioPreview" class="secondary-btn" type="button">PREVIEW BUILD</button>
@@ -344,7 +338,7 @@
     const { data: { user } } = await supabase.auth.getUser();
     await refreshAccount(user);
   </script>
-<script type="module" src="studio.js?v=7"></script>
+<script type="module" src="studio.js?v=8"></script>
 <script type="module" src="game.js"></script>
 </body>
 </html>
