@@ -49,7 +49,9 @@ MAPS.push(ESTATE_MAP);
 const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false,tessaUnlocked:false,secretUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
 progress.cynUnlocked=progress.cynUnlocked===true;
-progress.tessaUnlocked=progress.tessaUnlocked===true;progress.secretUnlocked=progress.secretUnlocked===true;
+progress.tessaUnlocked=progress.tessaUnlocked===true;
+try{if(localStorage.getItem('copper9-estate-unlocked')==='true')progress.secretUnlocked=true}catch(e){}
+progress.secretUnlocked=progress.secretUnlocked===true;
 // The secret estate is an independently unlocked bonus map, not part of the normal campaign count.
 if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);progress.map=MAPS.length-1;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
