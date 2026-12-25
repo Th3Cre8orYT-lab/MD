@@ -1,4 +1,5 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import * as THREE from 'three';
 const supabase=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
 const $=id=>document.getElementById(id);
 const ids=['body','head','eye','trim','accent'];
@@ -28,8 +29,8 @@ const presets={
  royal:{body:'#d8c6a1',head:'#292235',eye:'#ffe28a',trim:'#8e6c46',accent:'#e9c36d',hairStyle:'long',outfitStyle:'robe',headpieceStyle:'crown',eyeStyle:'glow'},
  stealth:{body:'#343943',head:'#10141d',eye:'#ff536d',trim:'#59616c',accent:'#ff536d',hairStyle:'none',outfitStyle:'armor',headpieceStyle:'none',eyeStyle:'narrow'}
 };
-function applyFields(design){for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k]}
-function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]]))}}
+function applyFields(design){for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k];for(const k of Object.keys(partDefaults))partState[k]=design?.[k]||partDefaults[k];refreshPartButtons();renderWorkshop()}
+function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]])),...partState}}
 $('studioPreset')?.addEventListener('change',()=>{const p=presets[$('studioPreset').value];if(!p)return;applyFields({...base[character.value],...p});say('Preset loaded. Adjust any part, then preview or save.');});
 async function loadPublished(){
  const {data,error}=await supabase.from('character_designs').select('character_id,design').eq('is_published',true);
@@ -77,6 +78,79 @@ $('studioPreview')?.addEventListener('click',()=>{window.COPPER9_DESIGNS={...(wi
 $('studioSave')?.addEventListener('click',()=>save(false));
 $('studioPublish')?.addEventListener('click',()=>save(true));
 for(const id of ['studioPreview','studioSave','studioPublish'])$(id).disabled=true;
+
+/* Real part-by-part workshop preview. This is a separate rotatable Three.js model,
+   so editing a draft never changes the live game until it is published. */
+const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'tufts',facePart:'glow',outfitPart:'jacket',accessoryPart:'headphones'};
+const partChoices={
+ bodyShape:[['slim','Slim'],['standard','Standard'],['heavy','Heavy']],
+ headShape:[['round','Round'],['visor','Visor'],['helmet','Helmet']],
+ hairPart:[['none','No hair'],['tufts','Tufts'],['long','Long'],['spikes','Spikes']],
+ facePart:[['glow','Glow eyes'],['wide','Wide eyes'],['mono','Mono visor']],
+ outfitPart:[['standard','Standard'],['jacket','Jacket'],['armor','Armor'],['robe','Robe']],
+ accessoryPart:[['none','None'],['headphones','Headphones'],['crown','Crown'],['antenna','Antenna']]
+};
+const partLabels={bodyShape:'BODY SHAPE',headShape:'HEAD / HELMET',hairPart:'HAIR',facePart:'FACE',outfitPart:'OUTFIT',accessoryPart:'ACCESSORIES'};
+const partState={...partDefaults};
+let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35;
+function refreshPartButtons(){
+ const root=$('studioPartControls');if(!root)return;root.innerHTML='';
+ for(const [key,choices] of Object.entries(partChoices)){
+  const group=document.createElement('div');group.className='studio-part-group';
+  const title=document.createElement('span');title.className='studio-part-title';title.textContent=partLabels[key];group.appendChild(title);
+  const options=document.createElement('div');options.className='studio-part-options';
+  for(const [value,label] of choices){const b=document.createElement('button');b.type='button';b.className='studio-part-choice'+(partState[key]===value?' selected':'');b.textContent=label;b.setAttribute('aria-pressed',String(partState[key]===value));b.addEventListener('click',()=>{partState[key]=value;refreshPartButtons();renderWorkshop()});options.appendChild(b)}
+  group.appendChild(options);root.appendChild(group);
+ }
+}
+function workshopMat(color,metalness=.35,roughness=.42){return new THREE.MeshStandardMaterial({color,metalness,roughness})}
+function workshopMesh(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function setupWorkshop(){
+ const canvas=$('studio3dPreview');if(!canvas||workshopRenderer)return;
+ workshopScene=new THREE.Scene();workshopScene.background=new THREE.Color('#0b1725');
+ workshopCamera=new THREE.PerspectiveCamera(34,1,.1,100);workshopCamera.position.set(4.4,3.2,7.2);workshopCamera.lookAt(0,1.45,0);
+ workshopRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});workshopRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));workshopRenderer.shadowMap.enabled=true;
+ workshopScene.add(new THREE.HemisphereLight(0xcceeff,0x17202c,2));
+ const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(4,7,5);key.castShadow=true;workshopScene.add(key);
+ const rim=new THREE.PointLight(0x57dff5,18,12);rim.position.set(-3,3,-3);workshopScene.add(rim);
+ const floor=new THREE.Mesh(new THREE.CircleGeometry(2.2,48),new THREE.MeshStandardMaterial({color:0x12283a,metalness:.45,roughness:.8}));floor.rotation.x=-Math.PI/2;floor.position.y=-.04;workshopScene.add(floor);
+ const grid=new THREE.GridHelper(8,24,0x31536a,0x1a3042);grid.position.y=-.025;workshopScene.add(grid);
+ const resize=()=>{const w=Math.max(1,canvas.clientWidth),h=Math.max(1,canvas.clientHeight);workshopRenderer.setSize(w,h,false);workshopCamera.aspect=w/h;workshopCamera.updateProjectionMatrix()};
+ new ResizeObserver(resize).observe(canvas);resize();
+ let dragging=false,lastX=0;canvas.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;canvas.setPointerCapture(e.pointerId)});
+ canvas.addEventListener('pointermove',e=>{if(!dragging)return;workshopYaw+=(e.clientX-lastX)*.012;lastX=e.clientX;renderWorkshop()});
+ for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,()=>dragging=false);
+ const animate=()=>{requestAnimationFrame(animate);if(workshopModel)workshopModel.rotation.y=workshopYaw;workshopRenderer.render(workshopScene,workshopCamera)};animate();
+}
+function renderWorkshop(){
+ if(!workshopRenderer)setupWorkshop();if(!workshopScene)return;
+ if(workshopModel){workshopScene.remove(workshopModel);workshopModel.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
+ const d=readFields(),model=new THREE.Group();workshopModel=model;workshopScene.add(model);
+ const body=workshopMat(d.body),head=workshopMat(d.head),trim=workshopMat(d.trim,.7),eye=workshopMat(d.eye,.2,.2),accent=workshopMat(d.accent,.45);
+ const torsoScale=d.bodyShape==='slim'?[.62,.76,.42]:d.bodyShape==='heavy'?[.95,.88,.58]:[.76,.82,.48];
+ workshopMesh(model,new THREE.BoxGeometry(1,1,1),body,[0,1.15,0],torsoScale);
+ workshopMesh(model,new THREE.BoxGeometry(.22,.18,.5),trim,[0,1.65,.02]);
+ for(const x of [-.23,.23]){workshopMesh(model,new THREE.CylinderGeometry(.105,.12,.78,10),body,[x*.0,.55,0],[1,1,1]);workshopMesh(model,new THREE.BoxGeometry(.16,.72,.17),trim,[x*2,-.02,0]);}
+ for(const x of [-.53,.53]){workshopMesh(model,new THREE.CylinderGeometry(.105,.13,.78,10),body,[x,1.16,0],[1,1,1]);workshopMesh(model,new THREE.SphereGeometry(.14,12,10),trim,[x,1.55,0]);}
+ if(d.outfitPart==='jacket'){workshopMesh(model,new THREE.BoxGeometry(.84,.7,.56),trim,[0,1.18,.02]);workshopMesh(model,new THREE.BoxGeometry(.1,.58,.06),accent,[0,1.18,.31])}
+ if(d.outfitPart==='armor'){workshopMesh(model,new THREE.BoxGeometry(.9,.78,.6),trim,[0,1.18,.02]);for(const x of [-.34,.34])workshopMesh(model,new THREE.BoxGeometry(.18,.52,.12),accent,[x,1.18,.34])}
+ if(d.outfitPart==='robe'){workshopMesh(model,new THREE.CylinderGeometry(.35,.62,.95,8),trim,[0,1.12,0]);workshopMesh(model,new THREE.BoxGeometry(.12,.72,.05),accent,[0,1.18,.53])}
+ const headGeo=d.headShape==='helmet'?new THREE.BoxGeometry(.86,.78,.72):d.headShape==='visor'?new THREE.SphereGeometry(.48,20,16):new THREE.SphereGeometry(.48,20,16);
+ workshopMesh(model,headGeo,head,[0,2.05,0],d.headShape==='visor'?[1.12,.86,.92]:[1,1,1]);
+ if(d.facePart==='mono'){workshopMesh(model,new THREE.BoxGeometry(.65,.19,.09),eye,[0,2.08,.43])}
+ else {const eyeScale=d.facePart==='wide'?[.18,.15,.08]:[.14,.11,.08];for(const x of [-.19,.19])workshopMesh(model,new THREE.SphereGeometry(1,12,10),eye,[x,2.08,.42],eyeScale)}
+ if(d.hairPart==='tufts'||d.hairPart==='spikes'){for(const x of [-.25,0,.25])workshopMesh(model,new THREE.ConeGeometry(.17,.42,5),accent,[x,2.52,-.02],[1,1,1])}
+ if(d.hairPart==='long'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
+ if(d.hairPart==='tufts')workshopMesh(model,new THREE.SphereGeometry(.4,12,10),accent,[0,2.43,-.08],[1,.28,.9]);
+ if(d.accessoryPart==='headphones'){for(const x of [-.49,.49])workshopMesh(model,new THREE.CylinderGeometry(.13,.13,.12,12),accent,[x,2.03,0],[1,1,1]);const arc=workshopMesh(model,new THREE.TorusGeometry(.49,.045,8,24,Math.PI),accent,[0,2.16,0]);arc.rotation.z=Math.PI}
+ if(d.accessoryPart==='crown'){for(let i=-1;i<=1;i++)workshopMesh(model,new THREE.ConeGeometry(.09,.3,5),accent,[i*.22,2.65,0])}
+ if(d.accessoryPart==='antenna'){workshopMesh(model,new THREE.CylinderGeometry(.025,.025,.42,8),trim,[.25,2.62,0]);workshopMesh(model,new THREE.SphereGeometry(.1,12,10),accent,[.25,2.85,0])}
+ model.rotation.y=workshopYaw;
+}
+for(const key of ids){fields[key]?.addEventListener('input',renderWorkshop)}
+for(const key of appearanceIds){appearance[key]?.addEventListener('change',renderWorkshop)}
+refreshPartButtons();setupWorkshop();
+
 const initialId=character?.value||'worker';applyFields(base[initialId]);
 await loadPublished();
 await checkAdmin();
