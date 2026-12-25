@@ -164,13 +164,13 @@
       const status = document.getElementById('secretMapStatus');
       if (!input || !button) return;
       let completed = false;
-      if (status) status.textContent = 'TERMINAL ONLINE // ENTER ELLIOTT';
+      if (status) status.textContent = 'UNKNOWN SIGNAL // LOCKED';
       const readCode = () => (input.value || '').normalize('NFKC').toUpperCase().replace(/[^A-Z]/g, '');
       const unlock = () => {
         if (completed) return;
         const code = readCode();
         if (code !== 'ELLIOTT') {
-          if (status) status.textContent = 'ACCESS DENIED // CHECK CODE: ELLIOTT';
+          if (status) status.textContent = 'ACCESS DENIED // SIGNAL NOT RECOGNIZED';
           return;
         }
         try {
@@ -190,7 +190,7 @@
       };
       input.addEventListener('input', () => {
         if (readCode() === 'ELLIOTT') unlock();
-        else if (status) status.textContent = 'CODE INPUT // ' + readCode().length + '/7 LETTERS';
+        else if (status) status.textContent = 'SIGNAL NOT RECOGNIZED';
       });
       button.addEventListener('click', unlock);
       input.addEventListener('keydown', event => {
