@@ -644,6 +644,41 @@ function applySkin(id,showToast=false){
   const knot=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),bowMat);knot.position.set(0,2.57,.13);u.accessory.add(knot);
   ribbon(0xf8fbff,0,1.48,.31,.34,.055,.045);
  }
+ // Optional mix-and-match parts from the private Character Studio.
+ const design=window.COPPER9_DESIGNS?.[id]||{};
+ const hairStyle=['signature','none','tufts','long','spikes'].includes(design.hairStyle)?design.hairStyle:'signature';
+ const outfitStyle=['standard','jacket','armor','robe'].includes(design.outfitStyle)?design.outfitStyle:'standard';
+ const headpieceStyle=['none','headphones','visor','crown'].includes(design.headpieceStyle)?design.headpieceStyle:'none';
+ const eyeStyle=['glow','narrow','wide'].includes(design.eyeStyle)?design.eyeStyle:'glow';
+ (u.eyes||[]).forEach(eye=>{eye.scale.set(.105,.055,.035);if(eyeStyle==='narrow')eye.scale.set(.12,.032,.035);if(eyeStyle==='wide')eye.scale.set(.12,.075,.035)});
+ if(hairStyle!=='signature'&&hairStyle!=='none'){
+  const hc=skin.accent;
+  if(hairStyle==='tufts'){for(const side of [-1,1]){puff(hc,side*.24,2.28,.02,.16,.22,.18);spike(hc,side*.16,2.43,.04,.12,.25,.12,0,side*.22)}}
+  if(hairStyle==='long'){for(const side of [-1,1]){puff(hc,side*.37,2.12,-.02,.13,.27,.16);spike(hc,side*.4,1.91,.02,.13,.48,.14,0,side*.12)}}
+  if(hairStyle==='spikes'){for(let n=0;n<5;n++){const x=(n-2)*.15;spike(hc,x,2.39,.02,.11,.36,.12,0,(n-2)*-.13)}}
+ }
+ if(outfitStyle==='jacket'){
+  add(new THREE.BoxGeometry(.64,.52,.18),skin.accent,0,1.15,.23);
+  for(const side of [-1,1])add(new THREE.BoxGeometry(.12,.38,.2),skin.trim,side*.34,1.22,.12,0,0,side*.12);
+  add(new THREE.BoxGeometry(.12,.32,.035),skin.eye,0,1.16,.34);
+ }else if(outfitStyle==='armor'){
+  add(new THREE.BoxGeometry(.62,.48,.2),skin.trim,0,1.16,.24);
+  add(new THREE.BoxGeometry(.38,.12,.045),skin.accent,0,1.25,.36);
+  for(const side of [-1,1])add(new THREE.BoxGeometry(.22,.2,.2),skin.head,side*.37,1.39,.02,0,0,side*.12);
+ }else if(outfitStyle==='robe'){
+  add(new THREE.ConeGeometry(.48,.78,4),skin.accent,0,1.02,.02,0,Math.PI/4,0);
+  add(new THREE.BoxGeometry(.42,.1,.05),skin.eye,0,1.35,.3);
+ }
+ if(headpieceStyle==='headphones'){
+  for(const side of [-1,1]){add(new THREE.CylinderGeometry(.055,.055,.16,10),skin.accent,side*.43,2.03,0,0,0,Math.PI/2);add(new THREE.SphereGeometry(.14,12,10),skin.trim,side*.46,2.03,0)}
+  add(new THREE.TorusGeometry(.39,.055,8,20),skin.accent,0,2.12,-.04,0,0,Math.PI/2);
+ }else if(headpieceStyle==='visor'){
+  add(new THREE.BoxGeometry(.78,.12,.12),skin.accent,0,2.02,.29);
+  add(new THREE.BoxGeometry(.68,.035,.035),skin.eye,0,2.02,.36);
+ }else if(headpieceStyle==='crown'){
+  add(new THREE.TorusGeometry(.34,.045,8,20),skin.accent,0,2.31,0,0,0,Math.PI/2);
+  for(let n=0;n<5;n++)spike(skin.accent,(n-2)*.14,2.48,.01,.07,.2,.07);
+ }
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
