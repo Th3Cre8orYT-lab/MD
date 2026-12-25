@@ -638,9 +638,9 @@ function applySkin(id,showToast=false){
  (u.eyes||[u.eye]).forEach(eye=>{eye.scale.set(.105,.055,.035);if(eyeStyle==='narrow')eye.scale.set(.12,.032,.035);if(eyeStyle==='wide')eye.scale.set(.12,.075,.035)});
  const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'signature',facePart=design.facePart||'glow';
  u.bodyShell.scale.set(bodyShape==='slim'?.84:bodyShape==='heavy'?1.16:1,1,bodyShape==='heavy'?1.12:1);
- if(facePart==='wide'){(u.eyes||[u.eye]).forEach(e=>e.scale.set(1.25,1.2,1))}
- else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(2.1,.55,1)})}
- else{(u.eyes||[u.eye]).forEach(e=>{e.visible=true;e.scale.set(1,1,1)})}
+ if(facePart==='wide'){(u.eyes||[u.eye]).forEach(e=>e.scale.set(e.scale.x*1.25,e.scale.y*1.2,e.scale.z))}
+ else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(.22,.03025,.035)})}
+ else{(u.eyes||[u.eye]).forEach(e=>{e.visible=true})}
  if(headShape==='visor')add(new THREE.BoxGeometry(.82,.14,.12),skin.accent,0,2.02,.34);
  else if(headShape==='helmet'){add(new THREE.BoxGeometry(.96,.2,.76),skin.trim,0,2.43,-.04);add(new THREE.BoxGeometry(.68,.08,.12),skin.accent,0,2.33,.32)}
  // "signature" keeps each drone's hand-built hairstyle. Other choices replace it cleanly.
