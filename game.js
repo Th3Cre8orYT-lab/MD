@@ -54,19 +54,7 @@ progress.tessaUnlocked=progress.tessaUnlocked===true;progress.secretUnlocked=pro
 if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';if(!progress.tessaUnlocked&&progress.skin==='tessa')progress.skin='worker';
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
-// Hidden Estate terminal: handled by the game module, never printed into the page.
-const secretCodeInput=$('secretMapCode'),secretCodeButton=$('secretMapUnlock'),secretCodeStatus=$('secretMapStatus');
-function unlockSecretEstate(){
- const entered=(secretCodeInput?.value||'').trim().toUpperCase();
- if(entered===ESTATE_MAP.secretCode||entered==='ELLIOTT'){
-  progress.secretUnlocked=true;progress.unlocked=Math.max(progress.unlocked,MAPS.length);progress.map=MAPS.length-1;saveProgress();
-  if(secretCodeStatus)secretCodeStatus.textContent='SIGNAL ACCEPTED // ELLIOTT ESTATE REVEALED';
-  if(secretCodeButton)secretCodeButton.disabled=true;
-  toast('ELLIOTT ESTATE UNLOCKED');setTimeout(()=>location.reload(),500);
- }else{if(secretCodeStatus)secretCodeStatus.textContent='ACCESS DENIED // UNKNOWN CODE';toast('INCORRECT TRANSMISSION CODE');}
-}
-secretCodeButton?.addEventListener('click',unlockSecretEstate);
-secretCodeInput?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();unlockSecretEstate()}});
+// The standalone terminal in index.html writes the unlock to localStorage.
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
 const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
 const MAP=MAPS[mapIndex];
