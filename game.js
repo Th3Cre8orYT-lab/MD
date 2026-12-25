@@ -634,6 +634,16 @@ function applySkin(id,showToast=false){
   const xmat=new THREE.MeshStandardMaterial({color:0xffd34f,emissive:0xff8a36,emissiveIntensity:1.8,metalness:.15,roughness:.2});
   for(const ex of [-.16,.16]){const a=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,.035),xmat);a.position.set(ex,2.035,.385);a.rotation.z=Math.PI/4;u.accessory.add(a);const b=a.clone();b.rotation.z=-Math.PI/4;u.accessory.add(b);}
  }
+ if(id==='tessa'){
+  // Tessa's black Cyn-inspired silhouette with a large, bright white bow.
+  puff(0x080a10,0,2.34,-.08,.49,.27,.4);
+  for(const side of [-1,1]){puff(0x10131c,side*.4,2.03,-.06,.17,.35,.2);lock(0x090b12,side*.43,1.82,-.02,.14,.53,.14,side*.12);}
+  const bowMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf8fbff,emissiveIntensity:1.45,metalness:.12,roughness:.22});
+  const leftBow=new THREE.Mesh(new THREE.BoxGeometry(.36,.21,.14),bowMat);leftBow.position.set(-.19,2.57,.045);leftBow.rotation.z=-.48;u.accessory.add(leftBow);
+  const rightBow=leftBow.clone();rightBow.position.x=.19;rightBow.rotation.z=.48;u.accessory.add(rightBow);
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),bowMat);knot.position.set(0,2.57,.13);u.accessory.add(knot);
+  ribbon(0xf8fbff,0,1.48,.31,.34,.055,.045);
+ }
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
@@ -974,6 +984,7 @@ function startGame(){
   toast('SURVIVAL PROTOCOL ONLINE');
 }
 const cynChoice=document.querySelector('[data-skin=\"cyn\"]');if(cynChoice)cynChoice.hidden=!progress.cynUnlocked;
+const tessaChoice=document.querySelector('[data-skin=\"tessa\"]');if(tessaChoice)tessaChoice.hidden=!progress.tessaUnlocked;
 function renderWeaponShop(){
  const root=$('weaponShopList');if(!root)return;root.innerHTML='';
  const color=WEAPON_TINT[selectedSkin]||WEAPON_TINT.worker;root.style.setProperty('--weapon-tint',color);
