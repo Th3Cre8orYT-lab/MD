@@ -19,9 +19,9 @@ let isAdmin=false;
 const draftKey=id=>'copper9-studio-draft-'+id;
 async function loadDraftCloud(id){const {data:{user}}=await supabase.auth.getUser();if(!user)return null;const {data,error}=await supabase.from('character_design_drafts').select('design').eq('character_id',id).maybeSingle();if(error){say('Could not load private draft: '+error.message);return null}const d=data?.design;return d&&ids.every(k=>typeof d[k]==='string'&&/^#[0-9a-f]{6}$/i.test(d[k]))?d:null}
 function say(s){if(status)status.textContent=s}
-const appearanceIds=['hairStyle','outfitStyle','headpieceStyle','eyeStyle'];
-const appearance=Object.fromEntries(appearanceIds.map(k=>[k,$('studio'+k[0].toUpperCase()+k.slice(1))]));
-const defaults={hairStyle:'signature',outfitStyle:'standard',headpieceStyle:'none',eyeStyle:'glow'};
+const appearanceIds=[];
+const appearance={};
+const defaults={};
 const presets={
  classic:{hairStyle:'signature',outfitStyle:'standard',headpieceStyle:'none',eyeStyle:'glow'},
  street:{body:'#8b849c',head:'#211c2c',eye:'#d98cff',trim:'#51445f',accent:'#bd83f2',hairStyle:'tufts',outfitStyle:'jacket',headpieceStyle:'headphones',eyeStyle:'wide'},
@@ -81,15 +81,13 @@ for(const id of ['studioPreview','studioSave','studioPublish'])$(id).disabled=tr
 
 /* Real part-by-part workshop preview. This is a separate rotatable Three.js model,
    so editing a draft never changes the live game until it is published. */
-const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'tufts',facePart:'glow',outfitPart:'jacket',accessoryPart:'headphones',earPart:'antenna',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
+const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'none',facePart:'glow',earPart:'antenna',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
 // Put the requested external parts first so they are immediately visible in the mobile editor.
 const partChoices={
  bodyShape:[['slim','Slim'],['standard','Standard'],['heavy','Heavy']],
  headShape:[['round','Round'],['visor','Visor'],['helmet','Helmet']],
- hairPart:[['none','No hair'],['tufts','Tufts'],['long','Long'],['spikes','Spikes']],
+ hairPart:[['none','Keep original hair'],['fringe','Uzi-style fringe'],['bob','Short bob'],['sideLocks','Long side locks'],['tufts','Soft tufts'],['long','Long locks'],['spikes','Spikes']],
  facePart:[['glow','Glow eyes'],['wide','Wide eyes'],['mono','Mono visor']],
- outfitPart:[['standard','Standard'],['jacket','Jacket'],['armor','Armor'],['robe','Robe']],
- accessoryPart:[['none','None'],['headphones','Headphones'],['crown','Crown'],['antenna','Antenna']],
  earPart:[['none','No ears'],['antenna','Antenna'],['pointed','Pointed'],['round','Round']],
  tailPart:[['none','No tail'],['cable','Cable'],['spike','Spiked tail'],['fluffy','Fluffy'],['disassembly','Murder Drone stinger'],['zombie','Zombie Drone tendril']],
  wingPart:[['none','No wings'],['small','Small'],['standard','Standard'],['large','Large'],['disassembly','Murder Drone wings'],['zombie','Zombie Drone wings']],
@@ -98,7 +96,7 @@ const partChoices={
  legPart:[['standard','Standard'],['digitigrade','Digitigrade'],['boots','Boots']],
  expressionPart:[['neutral','Neutral'],['happy','Happy'],['angry','Angry'],['surprised','Surprised']]
 };
-const partLabels={wingPart:'WINGS',tailPart:'TAIL',accessoryPart:'ACCESSORIES',earPart:'EARS / ANTENNA',hairPart:'HAIR',outfitPart:'OUTFIT',headShape:'HEAD / HELMET',facePart:'FACE',bodyShape:'BODY SHAPE',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
+const partLabels={wingPart:'WINGS',tailPart:'TAIL',hairPart:'HAIR STYLE',earPart:'EARS / ANTENNA',headShape:'HEAD / HELMET',facePart:'FACE',bodyShape:'BODY SHAPE',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
 const partState={...partDefaults};
 let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35,workshopPartCounter=0,selectedWorkshopPart=null,hiddenWorkshopParts=new Set(),workshopPointerStart=null;
 function setupRemovalControls(){
@@ -116,7 +114,7 @@ function setupRemovalControls(){
 function updateRemovalControls(){setupRemovalControls();const selected=$('studioSelectedPart'),remove=$('studioRemoveSelected'),restore=$('studioRestoreParts');if(selected)selected.textContent=selectedWorkshopPart===null?'Nothing selected':'Selected: Part '+selectedWorkshopPart;if(remove)remove.disabled=selectedWorkshopPart===null;if(restore)restore.disabled=hiddenWorkshopParts.size===0}
 function refreshPartButtons(){
  const root=$('studioPartControls');if(!root)return;root.innerHTML='';
- for(const key of ['wingPart','tailPart','accessoryPart','earPart','hairPart','outfitPart','headShape','facePart','bodyShape','emblemPart','handPart','legPart','expressionPart']){const choices=partChoices[key];
+ for(const key of ['wingPart','tailPart','hairPart','earPart','headShape','facePart','bodyShape','emblemPart','handPart','legPart','expressionPart']){const choices=partChoices[key];
   const group=document.createElement('div');group.className='studio-part-group';
   const title=document.createElement('span');title.className='studio-part-title';title.textContent=partLabels[key];group.appendChild(title);
   const options=document.createElement('div');options.className='studio-part-options';
@@ -155,18 +153,15 @@ function renderWorkshop(){
  workshopMesh(model,new THREE.BoxGeometry(.22,.18,.5),trim,[0,1.65,.02]);
  for(const x of [-.23,.23]){workshopMesh(model,new THREE.CylinderGeometry(.105,.12,.78,10),body,[x*.0,.55,0],[1,1,1]);workshopMesh(model,new THREE.BoxGeometry(.16,.72,.17),trim,[x*2,.5,.02]);}
  for(const x of [-.53,.53]){workshopMesh(model,new THREE.CylinderGeometry(.105,.13,.78,10),body,[x,1.16,0],[1,1,1]);workshopMesh(model,new THREE.SphereGeometry(.14,12,10),trim,[x,1.55,0]);}
- if(d.outfitPart==='jacket'){workshopMesh(model,new THREE.BoxGeometry(.84,.7,.56),trim,[0,1.18,.02]);workshopMesh(model,new THREE.BoxGeometry(.1,.58,.06),accent,[0,1.18,.31])}
- if(d.outfitPart==='armor'){workshopMesh(model,new THREE.BoxGeometry(.9,.78,.6),trim,[0,1.18,.02]);for(const x of [-.34,.34])workshopMesh(model,new THREE.BoxGeometry(.18,.52,.12),accent,[x,1.18,.34])}
- if(d.outfitPart==='robe'){workshopMesh(model,new THREE.CylinderGeometry(.35,.62,.95,8),trim,[0,1.12,0]);workshopMesh(model,new THREE.BoxGeometry(.12,.72,.05),accent,[0,1.18,.53])}
  const headGeo=d.headShape==='helmet'?new THREE.BoxGeometry(.86,.78,.72):d.headShape==='visor'?new THREE.SphereGeometry(.48,20,16):new THREE.SphereGeometry(.48,20,16);
  workshopMesh(model,headGeo,head,[0,2.05,0],d.headShape==='visor'?[1.12,.86,.92]:[1,1,1]);
  if(d.facePart==='mono'){workshopMesh(model,new THREE.BoxGeometry(.65,.19,.09),eye,[0,2.08,.43])}
  else {const eyeScale=d.facePart==='wide'?[.18,.15,.08]:[.14,.11,.08];for(const x of [-.19,.19])workshopMesh(model,new THREE.SphereGeometry(1,12,10),eye,[x,2.08,.42],eyeScale)}
  if(d.hairPart==='tufts'||d.hairPart==='spikes'){for(const x of [-.25,0,.25])workshopMesh(model,new THREE.ConeGeometry(.17,.42,5),accent,[x,2.52,-.02],[1,1,1])}
- if(d.hairPart==='long'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
+ if(d.hairPart==='long'||d.hairPart==='sideLocks'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
  if(d.hairPart==='tufts')workshopMesh(model,new THREE.SphereGeometry(.4,12,10),accent,[0,2.43,-.08],[1,.28,.9]);
- if(d.accessoryPart==='headphones'){for(const x of [-.49,.49])workshopMesh(model,new THREE.CylinderGeometry(.13,.13,.12,12),accent,[x,2.03,0],[1,1,1]);const arc=workshopMesh(model,new THREE.TorusGeometry(.49,.045,8,24,Math.PI),accent,[0,2.16,0]);arc.rotation.z=Math.PI}
- if(d.accessoryPart==='crown'){for(let i=-1;i<=1;i++)workshopMesh(model,new THREE.ConeGeometry(.09,.3,5),accent,[i*.22,2.65,0])}
+ if(d.hairPart==='fringe'){for(let i=0;i<5;i++){const x=(i-2)*.13;const m=workshopMesh(model,new THREE.ConeGeometry(.105,.48,6),accent,[x,2.27,.3]);m.rotation.z=(i-2)*-.13}}
+ if(d.hairPart==='bob'){workshopMesh(model,new THREE.SphereGeometry(.48,14,12),accent,[0,2.3,-.08],[1,.58,.9]);for(const x of [-.38,.38])workshopMesh(model,new THREE.BoxGeometry(.17,.48,.22),accent,[x,2.04,-.02])}
 
  if(d.earPart==='antenna'){for(const x of [-.3,.3])workshopMesh(model,new THREE.ConeGeometry(.07,.48,8),accent,[x,2.62,-.02])}
  if(d.earPart==='pointed'){for(const x of [-.53,.53])workshopMesh(model,new THREE.ConeGeometry(.17,.55,8),head,[x,2.37,0],[1,1,1])}
