@@ -644,44 +644,11 @@ function applySkin(id,showToast=false){
   const knot=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),bowMat);knot.position.set(0,2.57,.13);u.accessory.add(knot);
   ribbon(0xf8fbff,0,1.48,.31,.34,.055,.045);
  }
- // Optional mix-and-match parts from the private Character Studio.
+ // Private Character Studio designs are applied to every drone.
  const design=window.COPPER9_DESIGNS?.[id]||{};
- const hairStyle=['signature','none','tufts','long','spikes'].includes(design.hairStyle)?design.hairStyle:'signature';
- const outfitStyle=['standard','jacket','armor','robe'].includes(design.outfitStyle)?design.outfitStyle:'standard';
- const headpieceStyle=['none','headphones','visor','crown'].includes(design.headpieceStyle)?design.headpieceStyle:'none';
  const eyeStyle=['glow','narrow','wide'].includes(design.eyeStyle)?design.eyeStyle:'glow';
- (u.eyes||[]).forEach(eye=>{eye.scale.set(.105,.055,.035);if(eyeStyle==='narrow')eye.scale.set(.12,.032,.035);if(eyeStyle==='wide')eye.scale.set(.12,.075,.035)});
- if(hairStyle!=='signature'&&hairStyle!=='none'){
-  const hc=skin.accent;
-  if(hairStyle==='tufts'){for(const side of [-1,1]){puff(hc,side*.24,2.28,.02,.16,.22,.18);spike(hc,side*.16,2.43,.04,.12,.25,.12,0,side*.22)}}
-  if(hairStyle==='long'){for(const side of [-1,1]){puff(hc,side*.37,2.12,-.02,.13,.27,.16);spike(hc,side*.4,1.91,.02,.13,.48,.14,0,side*.12)}}
-  if(hairStyle==='spikes'){for(let n=0;n<5;n++){const x=(n-2)*.15;spike(hc,x,2.39,.02,.11,.36,.12,0,(n-2)*-.13)}}
- }
- if(outfitStyle==='jacket'){
-  add(new THREE.BoxGeometry(.64,.52,.18),skin.accent,0,1.15,.23);
-  for(const side of [-1,1])add(new THREE.BoxGeometry(.12,.38,.2),skin.trim,side*.34,1.22,.12,0,0,side*.12);
-  add(new THREE.BoxGeometry(.12,.32,.035),skin.eye,0,1.16,.34);
- }else if(outfitStyle==='armor'){
-  add(new THREE.BoxGeometry(.62,.48,.2),skin.trim,0,1.16,.24);
-  add(new THREE.BoxGeometry(.38,.12,.045),skin.accent,0,1.25,.36);
-  for(const side of [-1,1])add(new THREE.BoxGeometry(.22,.2,.2),skin.head,side*.37,1.39,.02,0,0,side*.12);
- }else if(outfitStyle==='robe'){
-  add(new THREE.ConeGeometry(.48,.78,4),skin.accent,0,1.02,.02,0,Math.PI/4,0);
-  add(new THREE.BoxGeometry(.42,.1,.05),skin.eye,0,1.35,.3);
- }
- if(headpieceStyle==='headphones'){
-  for(const side of [-1,1]){add(new THREE.CylinderGeometry(.055,.055,.16,10),skin.accent,side*.43,2.03,0,0,0,Math.PI/2);add(new THREE.SphereGeometry(.14,12,10),skin.trim,side*.46,2.03,0)}
-  add(new THREE.TorusGeometry(.39,.055,8,20),skin.accent,0,2.12,-.04,0,0,Math.PI/2);
- }else if(headpieceStyle==='visor'){
-  add(new THREE.BoxGeometry(.78,.12,.12),skin.accent,0,2.02,.29);
-  add(new THREE.BoxGeometry(.68,.035,.035),skin.eye,0,2.02,.36);
- }else if(headpieceStyle==='crown'){
-  add(new THREE.TorusGeometry(.34,.045,8,20),skin.accent,0,2.31,0,0,0,Math.PI/2);
-  for(let n=0;n<5;n++)spike(skin.accent,(n-2)*.14,2.48,.01,.07,.2,.07);
- }
-
- // Mix-and-match workshop parts are carried into the shared character model.
- const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'tufts',facePart=design.facePart||'glow',outfitPart=design.outfitPart||'jacket',accessoryPart=design.accessoryPart||'headphones';
+ (u.eyes||[u.eye]).forEach(eye=>{eye.scale.set(.105,.055,.035);if(eyeStyle==='narrow')eye.scale.set(.12,.032,.035);if(eyeStyle==='wide')eye.scale.set(.12,.075,.035)});
+ const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'none',facePart=design.facePart||'glow';
  u.bodyShell.scale.set(bodyShape==='slim'?.84:bodyShape==='heavy'?1.16:1,1,bodyShape==='heavy'?1.12:1);
  if(facePart==='wide'){(u.eyes||[u.eye]).forEach(e=>e.scale.set(1.25,1.2,1))}
  else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(2.1,.55,1)})}
@@ -690,14 +657,9 @@ function applySkin(id,showToast=false){
  else if(headShape==='helmet'){add(new THREE.BoxGeometry(.96,.2,.76),skin.trim,0,2.43,-.04);add(new THREE.BoxGeometry(.68,.08,.12),skin.accent,0,2.33,.32)}
  if(hairPart==='tufts'){for(const x of [-.3,0,.3])spike(skin.accent,x,2.49,-.02,.14,.34,.13,x*.5)}
  else if(hairPart==='spikes'){for(const x of [-.36,-.18,0,.18,.36])spike(skin.accent,x,2.53,-.02,.11,.52,.12,x*.6)}
- else if(hairPart==='long'){for(const x of [-.42,.42]){const m=add(new THREE.ConeGeometry(.14,.8,7),skin.accent,x,2.0,-.05);m.rotation.z=x<0?-.12:.12}}
- if(outfitPart==='jacket'){add(new THREE.BoxGeometry(.82,.64,.48),skin.trim,0,1.12,.18);add(new THREE.BoxGeometry(.1,.52,.05),skin.accent,0,1.12,.44)}
- else if(outfitPart==='armor'){add(new THREE.BoxGeometry(.94,.76,.58),skin.trim,0,1.15,.16);for(const x of [-.34,.34])add(new THREE.BoxGeometry(.18,.52,.08),skin.accent,x,1.16,.48)}
- else if(outfitPart==='robe'){add(new THREE.ConeGeometry(.62,.9,8),skin.trim,0,.98,.02,Math.PI,0,0);add(new THREE.BoxGeometry(.12,.7,.06),skin.accent,0,1.1,.49)}
- if(accessoryPart==='headphones'){for(const x of [-.49,.49])add(new THREE.SphereGeometry(.14,10,8),skin.accent,x,2.04,0);add(new THREE.TorusGeometry(.46,.045,8,20,Math.PI),skin.trim,0,2.15,0,0,0,Math.PI/2)}
- else if(accessoryPart==='crown'){for(let n=0;n<5;n++)spike(skin.accent,(n-2)*.14,2.52,.01,.07,.2,.07)}
- else
- if(accessoryPart==='antenna'){add(new THREE.CylinderGeometry(.025,.025,.38,8),skin.trim,.27,2.62,0);add(new THREE.SphereGeometry(.09,8,8),skin.accent,.27,2.83,0)}
+ else if(hairPart==='long'||hairPart==='sideLocks'){for(const x of [-.42,.42]){const m=add(new THREE.ConeGeometry(.14,.8,7),skin.accent,x,2.0,-.05);m.rotation.z=x<0?-.12:.12}}
+ else if(hairPart==='fringe'){for(let i=0;i<5;i++){const x=(i-2)*.13;const m=add(new THREE.ConeGeometry(.105,.48,6),skin.accent,x,2.24,.3);m.rotation.z=(i-2)*-.13}}
+ else if(hairPart==='bob'){const cap=add(new THREE.SphereGeometry(.48,14,12),skin.accent,0,2.3,-.08);cap.scale.set(1,.58,.9);for(const x of [-.38,.38])add(new THREE.BoxGeometry(.17,.48,.22),skin.accent,x,2.04,-.02)}
  // Additional modular details selected in the private workshop.
  const earPart=design.earPart||'antenna',tailPart=design.tailPart||'none',wingPart=design.wingPart||'none',emblemPart=design.emblemPart||'core',handPart=design.handPart||'claws',legPart=design.legPart||'standard',expressionPart=design.expressionPart||'neutral';
  if(earPart==='antenna'){for(const x of [-.3,.3])add(new THREE.ConeGeometry(.07,.48,8),skin.accent,x,2.62,-.02)}
