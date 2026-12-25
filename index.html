@@ -98,9 +98,6 @@
         <p id="coopStatus">One player hosts. The other types the room code and joins.</p>
         <button id="coopLeave" class="secondary-btn hidden">LEAVE ROOM</button>
       </details>
-        const codeInput=$('secretMapCode'),codeButton=$('secretMapUnlock'),codeStatus=$('secretMapStatus');
- codeButton?.addEventListener('click',()=>{if((codeInput?.value||'').trim().toUpperCase()==='ELLIOTT'){progress.secretUnlocked=true;progress.unlocked=Math.max(progress.unlocked,MAPS.length);progress.map=MAPS.length-1;saveProgress();if(codeStatus)codeStatus.textContent='SIGNAL ACCEPTED // ELLIOTT ESTATE REVEALED';toast('ELLIOTT ESTATE UNLOCKED');setTimeout(()=>location.reload(),450)}else{if(codeStatus)codeStatus.textContent='ACCESS DENIED // UNKNOWN CODE';toast('INCORRECT TRANSMISSION CODE')}});
- codeInput?.addEventListener('keydown',e=>{if(e.key==='Enter')codeButton.click()});
 <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
       <details class="how-to"><summary>HOW TO PLAY</summary>

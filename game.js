@@ -10,6 +10,7 @@ try {
 import { createAssets } from './assets.js';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
+import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 
 const $ = id => document.getElementById(id);
 
@@ -44,6 +45,7 @@ const MAPS=[
   buildings:[[-24,-28,14,22,18],[24,-28,14,22,18],[-42,8,12,20,15],[42,8,12,20,15],[-22,42,18,14,13],[22,42,18,14,13],[-52,-48,14,14,20],[52,-48,14,14,20]],
   enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30],[0,48]],boss:[0,-72]}
 ];
+MAPS.push(ESTATE_MAP);
 const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false,tessaUnlocked:false,secretUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
 progress.cynUnlocked=progress.cynUnlocked===true;
@@ -52,6 +54,19 @@ progress.tessaUnlocked=progress.tessaUnlocked===true;progress.secretUnlocked=pro
 if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';if(!progress.tessaUnlocked&&progress.skin==='tessa')progress.skin='worker';
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
+// Hidden Estate terminal: handled by the game module, never printed into the page.
+const secretCodeInput=$('secretMapCode'),secretCodeButton=$('secretMapUnlock'),secretCodeStatus=$('secretMapStatus');
+function unlockSecretEstate(){
+ const entered=(secretCodeInput?.value||'').trim().toUpperCase();
+ if(entered===ESTATE_MAP.secretCode||entered==='ELLIOTT'){
+  progress.secretUnlocked=true;progress.unlocked=Math.max(progress.unlocked,MAPS.length);progress.map=MAPS.length-1;saveProgress();
+  if(secretCodeStatus)secretCodeStatus.textContent='SIGNAL ACCEPTED // ELLIOTT ESTATE REVEALED';
+  if(secretCodeButton)secretCodeButton.disabled=true;
+  toast('ELLIOTT ESTATE UNLOCKED');setTimeout(()=>location.reload(),500);
+ }else{if(secretCodeStatus)secretCodeStatus.textContent='ACCESS DENIED // UNKNOWN CODE';toast('INCORRECT TRANSMISSION CODE');}
+}
+secretCodeButton?.addEventListener('click',unlockSecretEstate);
+secretCodeInput?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();unlockSecretEstate()}});
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
 const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
 const MAP=MAPS[mapIndex];
@@ -146,6 +161,9 @@ if(MAP.theme==='city'){
  for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*48,z=Math.sin(a)*48,h=10+Math.random()*13;const spire=box(x,h/2,z,3,h,3,mats.dark,a);box(x,h+.2,z,3.5,.3,3.5,mats.red,a);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,14,6),mats.red);beam.position.set(x/2,h/2,z/2);beam.rotation.z=Math.atan2(x,z);scene.add(beam)}
  for(let i=0;i<7;i++){const r=7+i*3;const arc=new THREE.Mesh(new THREE.TorusGeometry(r,.16,6,48,Math.PI*.72),i%2?mats.red:mats.cyan);arc.rotation.x=Math.PI/2;arc.rotation.z=i*.73;arc.position.set(0,.35+i*.08,-38);scene.add(arc)}
  cylinder(0,8,-78,2,7,16,mats.black);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(4,1),mats.red);core.position.set(0,18,-78);scene.add(core);
+}else if(MAP.theme==='elliott'){
+ // Elliott Estate grounds, mansion, hidden cellar hatch and laboratory yard.
+ buildEstate({THREE,scene,mats,box,cylinder,scatter});
 }else{
  // Glowing circuit floor, cables, sentry pylons and the central mind tower
  for(let k=-72;k<=72;k+=12){box(k,.03,0,.12,.02,150,mats.cyan);box(0,.035,k,150,.02,.12,mats.cyan)}
@@ -805,7 +823,7 @@ function updateWorldEvents(dt){
  worldEventClock-=dt;
  if(worldEventClock<=0){worldEventClock=95+Math.random()*35;startWorldEvent()}
 }
-addPickup(2,-13,'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
+addPickup(...(MAP.theme==='elliott'?ESTATE_MAP.entrance:[2,-13]),'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
 const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
 const BEACON={type:'beacon',title:'RECOVER THE DISTRESS SIGNAL',desc:'Locate the crashed convoy beacon and recover its final transmission.',goal:1,label:'SIGNAL RECOVERED'};
@@ -845,7 +863,8 @@ const QUESTS={
   {type:'use',title:'DISABLE THE SOLVER SEALS',desc:'Break the four anchors holding the Absolute Solver chamber closed.',goal:4,label:'ANCHORS DISABLED',points:[[-30,-42],[30,-42],[-30,30],[30,30]]},
   {type:'hold',title:'WITHSTAND THE NULL RITUAL',desc:'Stay inside the ritual circle for 48 seconds as the chamber destabilizes.',goal:48,label:'SECONDS WITHSTOOD',points:[[0,8]]},
   {type:'kill',title:'SURVIVE CYN’S LAST DEFENSE',desc:'Eliminate 9 elite drones before Cyn fully manifests.',goal:9,label:'ELITES ELIMINATED'},
-  BOSS('CYN — ABSOLUTE SOLVER','Survive Cyn’s three escalating phases and destroy the Absolute Solver manifestation.')]
+  BOSS('CYN — ABSOLUTE SOLVER','Survive Cyn’s three escalating phases and destroy the Absolute Solver manifestation.')],
+ elliott:ESTATE_QUESTS
 };
 const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.
