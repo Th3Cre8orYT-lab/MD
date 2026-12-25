@@ -90,26 +90,35 @@ const partChoices={
 };
 const partLabels={wingPart:'WINGS',tailPart:'TAIL',hairPart:'HAIR STYLE',earPart:'EARS / ANTENNA',headShape:'HEAD / HELMET',facePart:'FACE',bodyShape:'BODY SHAPE',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
 const partState={...partDefaults};
-let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35,wfunction setupRemovalControls(){
- if($('studioRemovalControls'))return;const root=$('studioPartControls');if(!root)return;
+let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35;
+function setupRemovalControls(){
+ if($('studioRemovalControls'))return;
+ const root=$('studioPartControls');if(!root)return;
  const panel=document.createElement('div');panel.id='studioRemovalControls';panel.className='studio-part-group';
  const title=document.createElement('span');title.className='studio-part-title';title.textContent='SELECT AND EDIT INDIVIDUAL PARTS';
- const hint=document.createElement('p');hint.textContent='Tap a part on the 3D character to select it. Use the arrows to move it, drag the model to rotate, or remove it. Changes are saved with your draft.';
+ const hint=document.createElement('p');hint.textContent='Tap a part on the 3D character. The selected part will glow cyan. Use the arrows to move it, or remove it.';
  const selected=document.createElement('div');selected.id='studioSelectedPart';selected.textContent='Nothing selected';
  const move=document.createElement('div');move.className='studio-part-options studio-move-controls';
  const makeButton=(id,label,action)=>{const b=document.createElement('button');b.type='button';b.id=id;b.className='studio-part-choice';b.textContent=label;b.disabled=true;b.addEventListener('click',action);move.appendChild(b)};
- const shift=(axis,amount)=>{if(selectedWorkshopPart===null)return;const key=String(selectedWorkshopPart),offset=workshopPartOffsets[key]||{x:0,y:0,z:0};offset[axis]=Math.max(-3,Math.min(3,(offset[axis]||0)+amount));workshopPartOffsets[key]=offset;renderWorkshop();updateRemovalControls();say('Selected part moved. Save your draft to keep this change.')};
- makeButton('studioMoveUp','↑ UP',()=>shift('y',.08));makeButton('studioMoveDown','↓ DOWN',()=>shift('y',-.08));makeButton('studioMoveLeft','← LEFT',()=>shift('x',-.08));makeButton('studioMoveRight','RIGHT →',()=>shift('x',.08));makeButton('studioMoveForward','FORWARD +',()=>shift('z',.08));makeButton('studioMoveBack','BACK −',()=>shift('z',-.08));
+ const shift=(axis,amount)=>{if(selectedWorkshopPart===null)return;const key=String(selectedWorkshopPart),offset={...(workshopPartOffsets[key]||{x:0,y:0,z:0})};offset[axis]=Math.max(-3,Math.min(3,(offset[axis]||0)+amount));workshopPartOffsets[key]=offset;renderWorkshop();updateRemovalControls();say('Moved selected part. Save your draft to keep this change.')};
+ makeButton('studioMoveUp','↑ UP',()=>shift('y',.08));makeButton('studioMoveDown','↓ DOWN',()=>shift('y',-.08));
+ makeButton('studioMoveLeft','← LEFT',()=>shift('x',-.08));makeButton('studioMoveRight','RIGHT →',()=>shift('x',.08));
+ makeButton('studioMoveForward','FORWARD +',()=>shift('z',.08));makeButton('studioMoveBack','BACK −',()=>shift('z',-.08));
  const remove=document.createElement('button');remove.type='button';remove.id='studioRemoveSelected';remove.className='studio-part-choice';remove.textContent='REMOVE SELECTED PART';remove.disabled=true;
  const restore=document.createElement('button');restore.type='button';restore.id='studioRestoreParts';restore.className='studio-part-choice';restore.textContent='RESTORE ALL REMOVED PARTS';
  remove.addEventListener('click',()=>{if(selectedWorkshopPart===null)return;hiddenWorkshopParts.add(selectedWorkshopPart);selectedWorkshopPart=null;renderWorkshop();updateRemovalControls();say('Selected detail removed. Save your draft to keep this change.')});
  restore.addEventListener('click',()=>{hiddenWorkshopParts.clear();selectedWorkshopPart=null;renderWorkshop();updateRemovalControls();say('All removed details restored. Save your draft to keep this change.')});
  panel.append(title,hint,selected,move,remove,restore);root.parentNode.insertBefore(panel,root);
 }
- draft to keep this change.')});
- panel.append(title,hint,selected,remove,restore);root.parentNode.insertBefore(panel,root);
+function updateRemovalControls(){
+ setupRemovalControls();
+ const selected=$('studioSelectedPart'),remove=$('studioRemoveSelected'),restore=$('studioRestoreParts');
+ if(selected)selected.textContent=selectedWorkshopPart===null?'Nothing selected':'SELECTED PART #'+(selectedWorkshopPart+1)+' — glowing cyan';
+ if(remove)remove.disabled=selectedWorkshopPart===null;
+ if(restore)restore.disabled=hiddenWorkshopParts.size===0;
+ for(const id of ['studioMoveUp','studioMoveDown','studioMoveLeft','studioMoveRight','studioMoveForward','studioMoveBack'])if($(id))$(id).disabled=selectedWorkshopPart===null;
+ if(workshopModel)workshopModel.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(!m.emissive)continue;if(o.userData.workshopPartId===selectedWorkshopPart){m.emissive.set('#00eaff');m.emissiveIntensity=1.8}else{m.emissive.set('#000000');m.emissiveIntensity=0}}});
 }
-function updateRemovalControls(){setupRemovalControls();const selected=$('studioSelectedPart'),remove=$('studioRemoveSelected'),restore=$('studioRestoreParts');if(selected)selected.textContent=selectedWorkshopPart===null?'Nothing selected':'Selected: Part '+selectedWorkshopPart;if(remove)remove.disabled=selectedWorkshopPart===null;if(restore)restore.disabled=hiddenWorkshopParts.size===0;for(const id of ['studioMoveUp','studioMoveDown','studioMoveLeft','studioMoveRight','studioMoveForward','studioMoveBack'])if($(id))$(id).disabled=selectedWorkshopPart===null}
 function refreshPartButtons(){
  const root=$('studioPartControls');if(!root)return;root.innerHTML='';
  for(const key of ['wingPart','tailPart','hairPart','earPart','headShape','facePart','bodyShape','emblemPart','handPart','legPart','expressionPart']){const choices=partChoices[key];
