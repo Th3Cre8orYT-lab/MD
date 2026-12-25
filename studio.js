@@ -18,8 +18,19 @@ let isAdmin=false;
 const draftKey=id=>'copper9-studio-draft-'+id;
 async function loadDraftCloud(id){const {data:{user}}=await supabase.auth.getUser();if(!user)return null;const {data,error}=await supabase.from('character_design_drafts').select('design').eq('character_id',id).maybeSingle();if(error){say('Could not load private draft: '+error.message);return null}const d=data?.design;return d&&ids.every(k=>typeof d[k]==='string'&&/^#[0-9a-f]{6}$/i.test(d[k]))?d:null}
 function say(s){if(status)status.textContent=s}
-function applyFields(design){for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k]}
-function readFields(){return Object.fromEntries(ids.map(k=>[k,fields[k].value]))}
+const appearanceIds=['hairStyle','outfitStyle','headpieceStyle','eyeStyle'];
+const appearance=Object.fromEntries(appearanceIds.map(k=>[k,$('studio'+k[0].toUpperCase()+k.slice(1))]));
+const defaults={hairStyle:'signature',outfitStyle:'standard',headpieceStyle:'none',eyeStyle:'glow'};
+const presets={
+ classic:{hairStyle:'signature',outfitStyle:'standard',headpieceStyle:'none',eyeStyle:'glow'},
+ street:{body:'#8b849c',head:'#211c2c',eye:'#d98cff',trim:'#51445f',accent:'#bd83f2',hairStyle:'tufts',outfitStyle:'jacket',headpieceStyle:'headphones',eyeStyle:'wide'},
+ tactical:{body:'#9da9b1',head:'#202b37',eye:'#72e9ff',trim:'#4b5c69',accent:'#72e9ff',hairStyle:'spikes',outfitStyle:'armor',headpieceStyle:'visor',eyeStyle:'narrow'},
+ royal:{body:'#d8c6a1',head:'#292235',eye:'#ffe28a',trim:'#8e6c46',accent:'#e9c36d',hairStyle:'long',outfitStyle:'robe',headpieceStyle:'crown',eyeStyle:'glow'},
+ stealth:{body:'#343943',head:'#10141d',eye:'#ff536d',trim:'#59616c',accent:'#ff536d',hairStyle:'none',outfitStyle:'armor',headpieceStyle:'none',eyeStyle:'narrow'}
+};
+function applyFields(design){for(const k of ids)if(fields[k])fields[k].value=design?.[k]||base[character.value][k];for(const k of appearanceIds)if(appearance[k])appearance[k].value=design?.[k]||defaults[k]}
+function readFields(){return {...Object.fromEntries(ids.map(k=>[k,fields[k].value])),...Object.fromEntries(appearanceIds.map(k=>[k,appearance[k]?.value||defaults[k]]))}}
+$('studioPreset')?.addEventListener('change',()=>{const p=presets[$('studioPreset').value];if(!p)return;applyFields({...base[character.value],...p});say('Preset loaded. Adjust any part, then preview or save.');});
 async function loadPublished(){
  const {data,error}=await supabase.from('character_designs').select('character_id,design').eq('is_published',true);
  if(error){say('Could not load published designs: '+error.message);return}
