@@ -620,8 +620,8 @@ function applySkin(id,showToast=false){
  if(id==='cyn'){
   // Oversized black bow and stitched-looking dark dress trim.
   // Distinct glowing Solver X eyes layered over the visor.
-  const xmat=new THREE.MeshStandardMaterial({color:0xffd34f,emissive:0xff8a36,emissiveIntensity:1.8,metalness:.15,roughness:.2});
-  for(const ex of [-.16,.16]){const a=new THREE.Mesh(new THREE.BoxGeometry(.19,.045,.035),xmat);a.position.set(ex,2.035,.385);a.rotation.z=Math.PI/4;u.accessory.add(a);const b=a.clone();b.rotation.z=-Math.PI/4;u.accessory.add(b);}
+  const xmat=new THREE.MeshStandardMaterial({color:0xffdf58,emissive:0xff9b22,emissiveIntensity:2.8,metalness:.08,roughness:.18});
+  for(const ex of [-.16,.16]){const a=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.045),xmat);a.position.set(ex,2.035,.405);a.rotation.z=Math.PI/4;u.accessory.add(a);const b=a.clone();b.position.z=.406;b.rotation.z=-Math.PI/4;u.accessory.add(b);}
  }
  if(id==='tessa'){
   // Tessa's black Cyn-inspired silhouette with a large, bright white bow.
@@ -635,11 +635,11 @@ function applySkin(id,showToast=false){
  // Private Character Studio designs are applied to every drone.
  const design=window.COPPER9_DESIGNS?.[id]||{};
  const eyeStyle=['glow','narrow','wide'].includes(design.eyeStyle)?design.eyeStyle:'glow';
- (u.eyes||[u.eye]).forEach(eye=>{eye.scale.set(.105,.055,.035);if(eyeStyle==='narrow')eye.scale.set(.12,.032,.035);if(eyeStyle==='wide')eye.scale.set(.12,.075,.035)});
+ (u.eyes||[u.eye]).forEach(eye=>{eye.visible=true;eye.scale.set(.12,.07,.045);if(eyeStyle==='narrow')eye.scale.set(.13,.04,.045);if(eyeStyle==='wide')eye.scale.set(.135,.085,.045)});
  const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'signature',facePart=design.facePart||'glow';
  u.bodyShell.scale.set(bodyShape==='slim'?.84:bodyShape==='heavy'?1.16:1,1,bodyShape==='heavy'?1.12:1);
  if(facePart==='wide'){(u.eyes||[u.eye]).forEach(e=>e.scale.set(e.scale.x*1.25,e.scale.y*1.2,e.scale.z))}
- else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(.22,.03025,.035)})}
+ else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(.25,.04,.045)})}
  else{(u.eyes||[u.eye]).forEach(e=>{e.visible=true})}
  if(headShape==='visor')add(new THREE.BoxGeometry(.82,.14,.12),skin.accent,0,2.02,.34);
  else if(headShape==='helmet'){add(new THREE.BoxGeometry(.96,.2,.76),skin.trim,0,2.43,-.04);add(new THREE.BoxGeometry(.68,.08,.12),skin.accent,0,2.33,.32)}
