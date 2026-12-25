@@ -37,14 +37,29 @@ async function checkAdmin(){
  say('Studio Owner verified. Pick a character and customize its colors.');
 }
 async function save(publish){
- if(!isAdmin){say('Only the Studio Owner can save designs.');return}
- const id=character.value,design=readFields();
- if(!publish){const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user){say('Draft save failed: sign in again.');return}const {error}=await supabase.from('character_design_drafts').upsert({character_id:id,design,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'character_id'});if(error){say('CLOUD DRAFT SAVE FAILED: '+error.message);return}say(id.toUpperCase()+' private draft saved to your account.');return}
- const {error}=await supabase.from('character_designs').upsert({character_id:id,design,is_published:true,updated_at:new Date().toISOString()},{onConflict:'character_id'});
- if(error){say('Publish failed: '+error.message);return}
- try{localStorage.removeItem(draftKey(id))}catch{}
- await loadPublished();
- say(id.toUpperCase()+' published. Everyone will see this design after loading the game.');
+ try{
+  say('Saving '+character.value.toUpperCase()+'…');
+  const {data:{user},error:authError}=await supabase.auth.getUser();
+  if(authError)throw new Error('Login check failed: '+authError.message);
+  if(!user)throw new Error('Your Studio login is not active in this page. Sign out and sign in again.');
+  const {data:admin,error:adminError}=await supabase.from('studio_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+  if(adminError)throw new Error('Owner check failed: '+adminError.message);
+  if(!admin)throw new Error('This account is not listed as Studio Owner.');
+  isAdmin=true;
+  const id=character.value,design=readFields();
+  if(!publish){
+   const {data,error}=await supabase.from('character_design_drafts').upsert({character_id:id,design,updated_by:user.id,updated_at:new Date().toISOString()},{onConflict:'character_id'}).select('character_id').single();
+   if(error)throw new Error('Cloud draft save failed: '+error.message);
+   if(!data)throw new Error('Supabase did not confirm the draft row.');
+   say(id.toUpperCase()+' PRIVATE CLOUD DRAFT SAVED. Refresh and select Tessa to test it.');
+   return;
+  }
+  const {error}=await supabase.from('character_designs').upsert({character_id:id,design,is_published:true,updated_at:new Date().toISOString()},{onConflict:'character_id'});
+  if(error)throw new Error('Publish failed: '+error.message);
+  try{localStorage.removeItem(draftKey(id))}catch{}
+  await loadPublished();
+  say(id.toUpperCase()+' published. Everyone will see this design after loading the game.');
+ }catch(error){say('SAVE ERROR: '+(error?.message||String(error)));console.error(error);}
 }
 character?.addEventListener('change',async()=>{const id=character.value;say('Loading '+id.toUpperCase()+' private draft…');const draft=await loadDraftCloud(id);if(character.value!==id)return;applyFields(draft||window.COPPER9_DESIGNS?.[id]||base[id]);say(draft?id.toUpperCase()+' private cloud draft restored.':id.toUpperCase()+' published/default colors loaded.');});
 $('studioPreview')?.addEventListener('click',()=>{window.COPPER9_DESIGNS={...(window.COPPER9_DESIGNS||{}),[character.value]:readFields()};window.dispatchEvent(new CustomEvent('copper9:designs-updated'));say('Preview applied in this browser. Save it to keep the draft.')});
