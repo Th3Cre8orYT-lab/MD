@@ -1001,9 +1001,9 @@ document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener
 $('startBtn').addEventListener('click', startGame);
 if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progress.skin!=='tessa'||progress.tessaUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
 renderWeaponShop();
-MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';if(isSecret&&!progress.secretUnlocked)return;const b=document.createElement('button'),locked=!isSecret&&i>=progress.unlocked;b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=locked;
- b.innerHTML=`<b>${m.name}</b><small>${locked?'🔒 Beat the map before':m.info}</small>`;
- b.onclick=()=>{if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
+MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
+ b.innerHTML=`<b>${m.name}</b><small>${isSecret?(locked?'🔒 CLASSIFIED SIGNAL':m.info):(locked?'🔒 Beat the map before':m.info)}</small>`;
+ b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
 $('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};$('menuBtn').onclick=()=>location.reload();
 function togglePause(){if(!gameStarted)return;paused=!paused;if(paused){renderUpgrades();saveRun()}$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>{if(confirm('Quit to menu? Your level, scrap, upgrades and current objective are saved.')){saveRun();location.reload()}};
 // Esc releases the mouse without sending a key press, so pause when the lock is lost.
