@@ -984,7 +984,7 @@ function startGame(){
   toast('SURVIVAL PROTOCOL ONLINE');
 }
 const cynChoice=document.querySelector('[data-skin=\"cyn\"]');if(cynChoice)cynChoice.hidden=!progress.cynUnlocked;
-const tessaChoice=document.querySelector('[data-skin=\"tessa\"]');if(tessaChoice)tessaChoice.hidden=!progress.tessaUnlocked;
+const tessaChoice=document.querySelector('[data-skin="tessa"]');if(tessaChoice){tessaChoice.hidden=false;tessaChoice.classList.toggle('locked',!progress.tessaUnlocked);tessaChoice.setAttribute('aria-disabled',String(!progress.tessaUnlocked));}
 function renderWeaponShop(){
  const root=$('weaponShopList');if(!root)return;root.innerHTML='';
  const color=WEAPON_TINT[selectedSkin]||WEAPON_TINT.worker;root.style.setProperty('--weapon-tint',color);
