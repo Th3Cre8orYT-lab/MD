@@ -154,7 +154,7 @@ function renderWorkshop(){
  if(previewHair==='long'||previewHair==='sideLocks'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
  if(previewHair==='tufts'){for(let i=0;i<5;i++){const x=(i-2)*.13;const strand=workshopMesh(model,new THREE.ConeGeometry(.12,.25,6),accent,[x,2.4,-.06]);strand.rotation.z=-x*.3}}
  if(previewHair==='fringe'){for(let i=0;i<5;i++){const x=(i-2)*.13;const m=workshopMesh(model,new THREE.ConeGeometry(.105,.48,6),accent,[x,2.27,.3]);m.rotation.z=(i-2)*-.13}}
- if(previewHair==='bob'){workshopMesh(model,new THREE.SphereGeometry(.48,14,12),accent,[0,2.3,-.08],[1,.58,.9]);for(const x of [-.38,.38])workshopMesh(model,new THREE.BoxGeometry(.17,.48,.22),accent,[x,2.04,-.02])}
+ if(previewHair==='bob'){for(let i=0;i<5;i++){const x=(i-2)*.13;const strand=workshopMesh(model,new THREE.ConeGeometry(.105,.32,6),accent,[x,2.38,-.06]);strand.rotation.z=-x*.25;}for(const x of [-.38,.38])workshopMesh(model,new THREE.BoxGeometry(.17,.48,.22),accent,[x,2.04,-.02])}
 
  if(d.earPart==='antenna'){for(const x of [-.3,.3])workshopMesh(model,new THREE.ConeGeometry(.07,.48,8),accent,[x,2.62,-.02])}
  if(d.earPart==='pointed'){for(const x of [-.53,.53])workshopMesh(model,new THREE.ConeGeometry(.17,.55,8),head,[x,2.37,0],[1,1,1])}
