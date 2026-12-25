@@ -98,6 +98,19 @@
         <p id="coopStatus">One player hosts. The other types the room code and joins.</p>
         <button id="coopLeave" class="secondary-btn hidden">LEAVE ROOM</button>
       </details>
+      <section id="accountPanel" class="account-panel">
+        <div class="skin-heading">PLAYER ACCOUNT // ADMIN ACCESS</div>
+        <p id="accountStatus" aria-live="polite">Sign in or create an account to access your saved profile.</p>
+        <label class="account-label" for="accountEmail">EMAIL</label>
+        <input id="accountEmail" type="email" autocomplete="email" placeholder="you@example.com">
+        <label class="account-label" for="accountPassword">PASSWORD</label>
+        <input id="accountPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+        <div class="account-actions">
+          <button id="accountSignIn" class="secondary-btn" type="button">SIGN IN</button>
+          <button id="accountSignUp" class="secondary-btn" type="button">CREATE ACCOUNT</button>
+        </div>
+        <button id="accountSignOut" class="secondary-btn hidden" type="button">SIGN OUT</button>
+      </section>
 <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
       <details class="how-to"><summary>HOW TO PLAY</summary>
@@ -211,6 +224,74 @@
       });
     })();
   </script>
-  <script type="module" src="game.js"></script>
+    <script type="module">
+    // Supabase browser authentication. The publishable key is intended for client-side use.
+    import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+    const SUPABASE_URL = 'https://ebrsrniiwlusgpxrjzyx.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak';
+    const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+    const byId = id => document.getElementById(id);
+    const status = byId('accountStatus');
+    const email = byId('accountEmail');
+    const password = byId('accountPassword');
+    const signIn = byId('accountSignIn');
+    const signUp = byId('accountSignUp');
+    const signOut = byId('accountSignOut');
+    function showStatus(message) { if (status) status.textContent = message; }
+    function friendlyError(error) {
+      const message = error?.message || 'Something went wrong. Please try again.';
+      if (/email not confirmed/i.test(message)) return 'Check your email and confirm your account, then sign in.';
+      if (/invalid login credentials/i.test(message)) return 'Email or password is incorrect.';
+      if (/password/i.test(message) && /length|short/i.test(message)) return 'Use a longer password (at least 6 characters).';
+      return message;
+    }
+    async function refreshAccount(user) {
+      if (!user) {
+        showStatus('Not signed in. You can still play; sign in to access your account.');
+        signIn?.classList.remove('hidden');
+        signUp?.classList.remove('hidden');
+        signOut?.classList.add('hidden');
+        return;
+      }
+      signIn?.classList.add('hidden');
+      signUp?.classList.add('hidden');
+      signOut?.classList.remove('hidden');
+      showStatus('Signed in as ' + user.email + '. Checking administrator access…');
+      const { data, error } = await supabase.from('studio_admins').select('user_id').eq('user_id', user.id).maybeSingle();
+      if (error) showStatus('Signed in as ' + user.email + '. Admin access check could not finish: ' + error.message);
+      else if (data) showStatus('STUDIO OWNER VERIFIED — ' + user.email + '.');
+      else showStatus('Signed in as ' + user.email + '. Administrator access has not been granted yet.');
+    }
+    signUp?.addEventListener('click', async () => {
+      const e = email.value.trim(), p = password.value;
+      if (!e || !p) return showStatus('Enter your email and password first.');
+      signUp.disabled = true; showStatus('Creating your account…');
+      const { data, error } = await supabase.auth.signUp({ email: e, password: p });
+      signUp.disabled = false;
+      if (error) return showStatus(friendlyError(error));
+      if (data.session && data.user) await refreshAccount(data.user);
+      else showStatus('Account created. Check your email for a confirmation link, then return here and sign in.');
+    });
+    signIn?.addEventListener('click', async () => {
+      const e = email.value.trim(), p = password.value;
+      if (!e || !p) return showStatus('Enter your email and password first.');
+      signIn.disabled = true; showStatus('Signing in…');
+      const { data, error } = await supabase.auth.signInWithPassword({ email: e, password: p });
+      signIn.disabled = false;
+      if (error) return showStatus(friendlyError(error));
+      await refreshAccount(data.user);
+    });
+    signOut?.addEventListener('click', async () => {
+      const { error } = await supabase.auth.signOut();
+      if (error) return showStatus(friendlyError(error));
+      await refreshAccount(null);
+    });
+    supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) refreshAccount(session.user);
+    });
+    const { data: { user } } = await supabase.auth.getUser();
+    await refreshAccount(user);
+  </script>
+<script type="module" src="game.js"></script>
 </body>
 </html>
