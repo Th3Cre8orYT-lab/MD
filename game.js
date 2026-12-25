@@ -648,18 +648,30 @@ function applySkin(id,showToast=false){
  const design=window.COPPER9_DESIGNS?.[id]||{};
  const eyeStyle=['glow','narrow','wide'].includes(design.eyeStyle)?design.eyeStyle:'glow';
  (u.eyes||[u.eye]).forEach(eye=>{eye.scale.set(.105,.055,.035);if(eyeStyle==='narrow')eye.scale.set(.12,.032,.035);if(eyeStyle==='wide')eye.scale.set(.12,.075,.035)});
- const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'none',facePart=design.facePart||'glow';
+ const bodyShape=design.bodyShape||'standard',headShape=design.headShape||'round',hairPart=design.hairPart||'signature',facePart=design.facePart||'glow';
  u.bodyShell.scale.set(bodyShape==='slim'?.84:bodyShape==='heavy'?1.16:1,1,bodyShape==='heavy'?1.12:1);
  if(facePart==='wide'){(u.eyes||[u.eye]).forEach(e=>e.scale.set(1.25,1.2,1))}
  else if(facePart==='mono'){(u.eyes||[u.eye]).forEach((e,i)=>{e.visible=i===0;e.scale.set(2.1,.55,1)})}
  else{(u.eyes||[u.eye]).forEach(e=>{e.visible=true;e.scale.set(1,1,1)})}
  if(headShape==='visor')add(new THREE.BoxGeometry(.82,.14,.12),skin.accent,0,2.02,.34);
  else if(headShape==='helmet'){add(new THREE.BoxGeometry(.96,.2,.76),skin.trim,0,2.43,-.04);add(new THREE.BoxGeometry(.68,.08,.12),skin.accent,0,2.33,.32)}
- if(hairPart==='tufts'){for(const x of [-.3,0,.3])spike(skin.accent,x,2.49,-.02,.14,.34,.13,x*.5)}
- else if(hairPart==='spikes'){for(const x of [-.36,-.18,0,.18,.36])spike(skin.accent,x,2.53,-.02,.11,.52,.12,x*.6)}
- else if(hairPart==='long'||hairPart==='sideLocks'){for(const x of [-.42,.42]){const m=add(new THREE.ConeGeometry(.14,.8,7),skin.accent,x,2.0,-.05);m.rotation.z=x<0?-.12:.12}}
- else if(hairPart==='fringe'){for(let i=0;i<5;i++){const x=(i-2)*.13;const m=add(new THREE.ConeGeometry(.105,.48,6),skin.accent,x,2.24,.3);m.rotation.z=(i-2)*-.13}}
- else if(hairPart==='bob'){const cap=add(new THREE.SphereGeometry(.48,14,12),skin.accent,0,2.3,-.08);cap.scale.set(1,.58,.9);for(const x of [-.38,.38])add(new THREE.BoxGeometry(.17,.48,.22),skin.accent,x,2.04,-.02)}
+ // "signature" keeps each drone's hand-built hairstyle. Other choices replace it cleanly.
+ if(hairPart!=='signature'){
+  u.accessory.children.forEach(part=>{if(part.position.y>1.78)part.visible=false});
+  const hairColor=skin.accent;
+  if(hairPart==='tufts'||hairPart==='spikes'){
+   const count=hairPart==='spikes'?5:3;
+   for(let i=0;i<count;i++){const x=(i-(count-1)/2)*.18;const m=add(new THREE.ConeGeometry(.13,hairPart==='spikes'?.52:.34,7),hairColor,x,2.48,-.015);m.rotation.z=-x*.65}
+  }else if(hairPart==='long'||hairPart==='sideLocks'){
+   for(const side of [-1,1]){const m=add(new THREE.ConeGeometry(.15,.92,8),hairColor,side*.4,2.02,-.04);m.rotation.z=side*.13}
+  }else if(hairPart==='fringe'){
+   for(let i=0;i<7;i++){const x=(i-3)*.105;const m=add(new THREE.ConeGeometry(.095,.43,7),hairColor,x,2.24,.31);m.rotation.z=-x*.7}
+   const cap=add(new THREE.SphereGeometry(.46,16,12),hairColor,0,2.43,-.08);cap.scale.set(1,.32,.9);
+  }else if(hairPart==='bob'){
+   const cap=add(new THREE.SphereGeometry(.48,16,12),hairColor,0,2.32,-.07);cap.scale.set(1,.58,.92);
+   for(const side of [-1,1])add(new THREE.BoxGeometry(.18,.52,.22),hairColor,side*.39,2.02,-.02,0,0,side*.08);
+  }
+ }
  // Additional modular details selected in the private workshop.
  const earPart=design.earPart||'antenna',tailPart=design.tailPart||'none',wingPart=design.wingPart||'none',emblemPart=design.emblemPart||'core',handPart=design.handPart||'claws',legPart=design.legPart||'standard',expressionPart=design.expressionPart||'neutral';
  if(earPart==='antenna'){for(const x of [-.3,.3])add(new THREE.ConeGeometry(.07,.48,8),skin.accent,x,2.62,-.02)}
