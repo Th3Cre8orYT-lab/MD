@@ -720,7 +720,23 @@ function applySkin(id,showToast=false){
     for(let i=-1;i<=1;i++)add(new THREE.ConeGeometry(.055,.2,6),skin.accent,-.3+i*.1,.37,-1.2);
    }
   }
- if(wingPart!=='none'){const w=wingPart==='small'?.34:wingPart==='large'?.78:.55;for(const x of [-1,1])add(new THREE.BoxGeometry(w,.62,.12),skin.trim,x*(.48+w/2),1.45,-.2)}
+  if(wingPart==='disassembly'){
+   for(const side of [-1,1]){
+    const wing=add(new THREE.BoxGeometry(.82,.16,.12),0x343b48,side*.83,1.62,-.24);wing.rotation.z=side*-.48;
+    const outer=add(new THREE.ConeGeometry(.19,.52,4),0x202632,side*1.19,1.93,-.24);outer.rotation.z=side*-.78;
+    for(let n=0;n<3;n++){const blade=add(new THREE.BoxGeometry(.34,.075,.08),0x596575,side*(.67+n*.2),1.38-n*.16,-.3);blade.rotation.z=side*-.42}
+    const stripe=add(new THREE.BoxGeometry(.52,.045,.035),0xf3d34a,side*.86,1.68,-.16);stripe.rotation.z=side*-.48;
+   }
+  }else if(wingPart==='zombie'){
+   for(const side of [-1,1]){
+    const membrane=add(new THREE.BoxGeometry(.78,.48,.055),0x394b45,side*.82,1.55,-.24);membrane.rotation.z=side*-.38;
+    for(let n=0;n<4;n++){const tear=add(new THREE.ConeGeometry(.095,.38,4),0x263b35,side*(.55+n*.2),1.22-(n%2)*.12,-.25);tear.rotation.z=side*(Math.PI+.15)}
+    const vein=add(new THREE.BoxGeometry(.58,.035,.04),0x86a66d,side*.83,1.58,-.17);vein.rotation.z=side*-.38;
+   }
+  }else if(wingPart!=='none'){
+   const w=wingPart==='small'?.34:wingPart==='large'?.78:.55;
+   for(const x of [-1,1])add(new THREE.BoxGeometry(w,.62,.12),skin.trim,x*(.48+w/2),1.45,-.2)
+  }
  if(emblemPart!=='none'){const geo=emblemPart==='heart'?new THREE.SphereGeometry(.13,12,10):emblemPart==='star'?new THREE.OctahedronGeometry(.16):new THREE.CylinderGeometry(.13,.13,.055,emblemPart==='skull'?8:12);add(geo,skin.accent,0,1.18,.33)}
  if(handPart!=='normal'){for(const x of [-.53,.53])add(handPart==='paws'?new THREE.SphereGeometry(.17,12,10):new THREE.ConeGeometry(.13,.22,5),skin.accent,x,1.54,.02)}
  if(legPart==='boots'){for(const x of [-.23,.23])add(new THREE.BoxGeometry(.24,.22,.34),skin.trim,x,.12,.12)}
