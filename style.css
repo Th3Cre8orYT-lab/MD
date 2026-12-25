@@ -197,3 +197,13 @@ input#secretMapCode{display:block;box-sizing:border-box;flex:1 1 auto;width:100%
  input#secretMapCode{flex:none;width:100%;height:76px;min-height:76px;font-size:26px!important;letter-spacing:4px}
  .secret-code-row button#secretMapUnlock{flex:none;width:100%;min-width:0;min-height:52px}
 }
+
+/* Supabase account panel */
+.account-panel{margin:14px 0 18px;padding:13px;background:#071421cc;border:1px solid #75e8f255;text-align:left}
+.account-panel p{margin:7px 0 10px;color:#b7cad8;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.account-label{display:block;margin:9px 0 4px;color:#9fb8c9;font:8px Orbitron,sans-serif;letter-spacing:1px}
+.account-panel input{display:block;width:100%;min-width:0;height:42px;padding:9px 11px;background:#08111d;border:1px solid #7896ad88;border-radius:2px;color:#f1f8ff;font:14px Rajdhani,sans-serif;touch-action:manipulation;user-select:text;-webkit-user-select:text}
+.account-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.account-actions .secondary-btn{margin:0;min-width:0;padding:10px 5px;font-size:8px}
+.account-panel>button.secondary-btn{margin-top:8px}
+@media(max-width:700px){.account-panel{padding:9px;margin:10px 0}.account-panel input{height:40px}.account-panel p{font-size:11px}}
