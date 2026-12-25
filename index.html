@@ -156,15 +156,19 @@
        Leave blank to try direct WebRTC only. Never publish an account secret key. -->
   <script>window.COPPER9_TURN_URL = window.COPPER9_TURN_URL || ''; window.COPPER9_ICE_SERVERS = window.COPPER9_ICE_SERVERS || null;</script>
   <script>
-    // Secret terminal v3. Normalize mobile keyboard input before checking it.
+    // Secret terminal v4. Unlock on a valid typed code as well as button/Enter,
+    // so mobile browsers cannot leave the player stuck on an unresponsive button.
     (() => {
       const input = document.getElementById('secretMapCode');
       const button = document.getElementById('secretMapUnlock');
       const status = document.getElementById('secretMapStatus');
       if (!input || !button) return;
+      let completed = false;
       if (status) status.textContent = 'TERMINAL ONLINE // ENTER ELLIOTT';
+      const readCode = () => (input.value || '').normalize('NFKC').toUpperCase().replace(/[^A-Z]/g, '');
       const unlock = () => {
-        const code = (input.value || '').normalize('NFKC').toUpperCase().replace(/[^A-Z]/g, '');
+        if (completed) return;
+        const code = readCode();
         if (code !== 'ELLIOTT') {
           if (status) status.textContent = 'ACCESS DENIED // CHECK CODE: ELLIOTT';
           return;
@@ -175,13 +179,19 @@
           progress.unlocked = Math.max(Number(progress.unlocked) || 1, 8);
           progress.map = 7;
           localStorage.setItem('copper9-progress', JSON.stringify(progress));
-          if (status) status.textContent = 'SIGNAL ACCEPTED // ELLIOTT ESTATE REVEALED';
+          completed = true;
+          if (status) status.textContent = 'SIGNAL ACCEPTED // ESTATE UNLOCKED';
+          button.textContent = 'UNLOCKED';
           button.disabled = true;
-          setTimeout(() => location.reload(), 500);
+          setTimeout(() => location.reload(), 900);
         } catch (error) {
           if (status) status.textContent = 'SAVE ERROR // BROWSER STORAGE BLOCKED';
         }
       };
+      input.addEventListener('input', () => {
+        if (readCode() === 'ELLIOTT') unlock();
+        else if (status) status.textContent = 'CODE INPUT // ' + readCode().length + '/7 LETTERS';
+      });
       button.addEventListener('click', unlock);
       input.addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); unlock(); }
