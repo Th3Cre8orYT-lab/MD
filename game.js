@@ -187,6 +187,8 @@ function makeDrone(kind='worker',color=0xe7edf1){
  const neck=capsule(g,jointMat,[0,1.65,0],.105,.13);
  const head=new THREE.Group();head.position.set(0,2.02,0);g.add(head);
  const headShell=sphere(head,darkShell,[0,0,0],[.33,.27,.27]);
+  // Keep the oversized solid head dome hidden; the face visor and character hair define the head silhouette.
+  headShell.visible=false;
  // Wide glossy face visor and two separate illuminated eyes.
  const visorMat=new THREE.MeshStandardMaterial({color:0x080d18,metalness:.72,roughness:.16});
  add(head,new THREE.SphereGeometry(1,20,12),visorMat,[0,-.015,.19],[.315,.205,.155]);
