@@ -114,7 +114,9 @@
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER STUDIO</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
-        <p>Customize a character's colors. Save a private draft, then publish it so every player sees the same design.</p>
+        <p>Build a character piece by piece. Choose parts, change colors, drag the preview to rotate it, then save a private draft.</p>
+        <div class="workshop-preview"><canvas id="studio3dPreview" aria-label="Rotatable 3D character preview"></canvas><div class="preview-caption">3D PREVIEW · DRAG TO ROTATE</div></div>
+        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><div id="studioPartControls"></div></div>
         <label class="account-label" for="studioCharacter">CHARACTER</label>
         <select id="studioCharacter" class="studio-select">
           <option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option>
