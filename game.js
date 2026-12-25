@@ -652,9 +652,9 @@ function applySkin(id,showToast=false){
    for(const side of [-1,1]){const m=add(new THREE.ConeGeometry(.15,.92,8),hairColor,side*.4,2.02,-.04);m.rotation.z=side*.13}
   }else if(hairPart==='fringe'){
    for(let i=0;i<7;i++){const x=(i-3)*.105;const m=add(new THREE.ConeGeometry(.095,.43,7),hairColor,x,2.24,.31);m.rotation.z=-x*.7}
-   const cap=add(new THREE.SphereGeometry(.46,16,12),hairColor,0,2.43,-.08);cap.scale.set(1,.32,.9);
+   for(let i=0;i<3;i++){const x=(i-1)*.18;const capStrand=add(new THREE.ConeGeometry(.11,.22,6),hairColor,x,2.39,-.05);capStrand.rotation.z=-x*.35;}
   }else if(hairPart==='bob'){
-   const cap=add(new THREE.SphereGeometry(.48,16,12),hairColor,0,2.32,-.07);cap.scale.set(1,.58,.92);
+   for(let i=0;i<3;i++){const x=(i-1)*.2;const capStrand=add(new THREE.ConeGeometry(.12,.3,7),hairColor,x,2.35,-.06);capStrand.rotation.z=-x*.25;}
    for(const side of [-1,1])add(new THREE.BoxGeometry(.18,.52,.22),hairColor,side*.39,2.02,-.02,0,0,side*.08);
   }
  }
