@@ -52,3 +52,12 @@ Original menu, gameplay and boss tracks generated in `game.js` (no audio files).
 
 ## Menu song
 Add `knife-dance.mp3` next to `index.html` (used with permission from Glitch, per the project owner). Without the file, the built-in menu music plays.
+
+
+## Optional world events (added in this update)
+
+While a single-player sector is active, a distress signal can periodically appear.
+It creates a glowing supply cache at a location away from the player. In offline
+play, two additional hostiles guard the cache. Interact with the cache to earn
+8–12 scrap and 65 XP. The event is optional and does not replace or block the
+main sector objectives. The existing two-player co-op flow is left unchanged.
