@@ -207,3 +207,6 @@ input#secretMapCode{display:block;box-sizing:border-box;flex:1 1 auto;width:100%
 .account-actions .secondary-btn{margin:0;min-width:0;padding:10px 5px;font-size:8px}
 .account-panel>button.secondary-btn{margin-top:8px}
 @media(max-width:700px){.account-panel{padding:9px;margin:10px 0}.account-panel input{height:40px}.account-panel p{font-size:11px}}
+
+/* Character Studio editor */
+.studio-select{display:block;width:100%;margin:6px 0 12px;padding:10px;background:#101d2b;color:#f1f8ff;border:1px solid #75e8f2aa;font:14px Rajdhani,sans-serif}.studio-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0}.studio-colors label{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#cfe2ed;font:11px Orbitron,sans-serif}.studio-colors input{width:54px;height:38px;padding:2px;background:#08111d;border:1px solid #7896ad88}.studio-actions{display:grid;gap:6px}.studio-actions button{margin:0}.studio-actions button:disabled{opacity:.45}.studio-actions .primary-btn{width:100%;margin-top:4px}
