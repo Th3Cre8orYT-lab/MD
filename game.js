@@ -299,6 +299,15 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
   part(new THREE.BoxGeometry(.12,.07,.12),dark,[0,.14,.04]);
   for(let k=0;k<4;k++)part(new THREE.ConeGeometry(.075,.22,6),glow,[0,.15,.2+k*.16],[Math.PI/2,0,0]);
   part(new THREE.TorusGeometry(.12,.025,6,12),glow,[0,.15,.08],[Math.PI/2,0,0]);
+ }else if(id==='tessa'){
+  // Tessa's signature white raygun: compact white casing, luminous barrel and sight.
+  part(new THREE.BoxGeometry(.2,.17,.62),dark,[0,.16,.28]);
+  part(new THREE.BoxGeometry(.22,.13,.48),glow,[0,.27,.31]);
+  part(new THREE.BoxGeometry(.1,.1,.72),metal,[0,.2,.35]);
+  part(new THREE.CylinderGeometry(.075,.075,.18,12),glow,[0,.2,.7],[Math.PI/2,0,0]);
+  part(new THREE.BoxGeometry(.1,.22,.16),dark,[0,-.08,.08]);
+  part(new THREE.BoxGeometry(.28,.055,.16),glow,[0,.38,.18]);
+  part(new THREE.SphereGeometry(.055,10,8),glow,[0,.2,.79]);
  }else{
   // Uzi gets a long purple railgun; J a precise red-accent sidearm; worker a cyan blaster.
   const isUzi=id==='uzi', isJ=id==='j';
@@ -337,7 +346,7 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  group.scale.setScalar(id==='uzi'?1.08:1);
  return group;
 }
-const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade',tessa:'White Solver Blade'};
+const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:'Solver Sword',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade',tessa:'White Raygun'};
 // Starting-weapon locker. Each drone has its own color-coded unlock tree.
 const WEAPON_SHOP={
  worker:[{id:'worker-blaster',name:'Colony Blaster',cost:0,type:'ranged',range:14,damage:25,visual:'default'},{id:'worker-arc',name:'Arc Carbine',cost:30,type:'ranged',range:19,damage:34,visual:'rifle'},{id:'worker-cryo',name:'Cryo Cannon',cost:55,type:'ranged',range:12,damage:43,visual:'cannon'}],
@@ -347,7 +356,7 @@ const WEAPON_SHOP={
  j:[{id:'j-sidearm',name:'Precision Sidearm',cost:0,type:'ranged',range:17,damage:27,visual:'default'},{id:'j-burst',name:'Corporate Burst Rifle',cost:40,type:'ranged',range:21,damage:35,visual:'rifle'},{id:'j-sniper',name:'Longshot Rifle',cost:75,type:'ranged',range:29,damage:48,visual:'sniper'}],
  doll:[{id:'doll-dagger',name:'Crimson Dagger',cost:0,type:'melee',range:3.2,damage:33,visual:'default'},{id:'doll-scythe',name:'Crimson Scythe',cost:45,type:'melee',range:5.2,damage:45,visual:'scythe'},{id:'doll-orb',name:'Solver Orb',cost:80,type:'ranged',range:17,damage:48,visual:'orb'}],
  cyn:[{id:'cyn-blade',name:'Solver Blade',cost:0,type:'melee',range:3.4,damage:40,visual:'default'},{id:'cyn-null',name:'Null Scythe',cost:65,type:'melee',range:5.6,damage:55,visual:'scythe'},{id:'cyn-core',name:'Absolute Core',cost:110,type:'ranged',range:20,damage:62,visual:'orb'}],
-  tessa:[{id:'tessa-white-blade',name:'White Solver Blade',cost:0,type:'melee',range:4.2,damage:48,visual:'default'},{id:'tessa-bow-pulse',name:'Bowlight Pulse',cost:70,type:'ranged',range:18,damage:58,visual:'orb'},{id:'tessa-null-edge',name:'Null Edge',cost:105,type:'melee',range:5.8,damage:66,visual:'greatblade'}]
+  tessa:[{id:'tessa-white-blade',name:'White Raygun',cost:0,type:'ranged',range:20,damage:34,visual:'default'},{id:'tessa-bow-pulse',name:'Bowlight Pulse',cost:70,type:'ranged',range:18,damage:58,visual:'orb'},{id:'tessa-null-edge',name:'Null Edge',cost:105,type:'melee',range:5.8,damage:66,visual:'greatblade'}]
 };
 const WEAPON_TINT={worker:'#75e8f2',uzi:'#a56cff',n:'#ffd34f',v:'#ff5d9a',j:'#ff526d',doll:'#ff343f',cyn:'#ff8a36',tessa:'#f8fbff'};
 progress.weaponUnlocks=Array.isArray(progress.weaponUnlocks)?progress.weaponUnlocks:[];
@@ -371,7 +380,7 @@ const SPECIALS={
  doll:{slot:'HEX',name:'Crimson Hex',icon:'⬢',cooldown:9,color:0xff1f35,info:'Traps the 3 closest enemies in red crystal'},
  cyn:{slot:'NULL',name:'Null',icon:'∅',cooldown:12,color:0xd9c8ff,info:'Halves the HP of every nearby enemy'},tessa:{slot:'BOWLIGHT',name:'Bowlight Burst',icon:'✧',cooldown:10,color:0xf8fbff,info:'Releases a white Solver pulse around Tessa'}
 };
-const BASIC_LABELS={worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE',tessa:'WHITE BLADE'};
+const BASIC_LABELS={worker:'BLASTER',uzi:'RAILGUN',n:'SWORD',v:'KNIFE',j:'SIDEARM',doll:'DAGGER',cyn:'BLADE',tessa:'WHITE RAYGUN'};
 let specialCooldown=0;const effects=[];
 function updateSlots(){
  const k=SPECIALS[selectedSkin],slots=document.querySelectorAll('.slot');
@@ -480,7 +489,16 @@ function useSpecial(){
  else if(selectedSkin==='v'){hits=alive.filter(e=>dist(e)<4.5);ringEffect(here.clone().setY(1),4.5,k.color);ringEffect(here.clone().setY(1.6),3.5,k.color);player.userData.attackTimer=.34;hits.forEach(e=>hurt(e,42))}
  else if(selectedSkin==='j'){hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here).setY(0),along=to.dot(fwd);return along>0&&along<30&&to.addScaledVector(fwd,-along).length()<1.6});beamEffect(chest,chest.clone().addScaledVector(fwd,30),k.color);hits.forEach(e=>hurt(e,48))}
  else if(selectedSkin==='doll'){hits=alive.filter(e=>dist(e)<15).slice(0,3);hits.forEach(e=>{e.attack=3;beamEffect(chest,mid(e),k.color);for(let i=0;i<6;i++){const a=i/6*Math.PI*2,c=effect(new THREE.OctahedronGeometry(.3),k.color,e.mesh.position.clone().add(new THREE.Vector3(Math.cos(a)*1.3,.9,Math.sin(a)*1.3)),{life:3});c.scale.y=2.6}hurt(e,30)})}
- else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
+ else if(selectedSkin==='tessa'){
+  const target=alive.find(e=>dist(e)<22&&facing(e)>.82);
+  const spot=target?target.mesh.position.clone():here.clone().addScaledVector(fwd,15);
+  const end=spot.clone().setY(1.05);
+  beamEffect(chest,end,0xffffff);
+  effect(new THREE.SphereGeometry(.72,18,14),0xffffff,end,{life:.55,grow:3.5});
+  effect(new THREE.TorusGeometry(1.05,.055,8,24),0xf8fbff,end,{life:.6,grow:2.4,spin:2});
+  hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here);const along=to.x*fwd.x+to.z*fwd.z;const side=Math.abs(to.x*fwd.z-to.z*fwd.x);return along>0&&along<22&&side<2.8});
+  hits.forEach(e=>hurt(e,62,'skill'));
+ }else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
  specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();sfx('special',selectedSkin);assets.setState(player,'attack');
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
 }
