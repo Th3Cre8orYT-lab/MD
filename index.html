@@ -114,7 +114,24 @@
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER STUDIO</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
-        <p>Studio Owner access verified. This area is private to your administrator account. The character editor and global publishing controls are the next build step.</p>
+        <p>Customize a character's colors. Save a private draft, then publish it so every player sees the same design.</p>
+        <label class="account-label" for="studioCharacter">CHARACTER</label>
+        <select id="studioCharacter" class="studio-select">
+          <option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option>
+        </select>
+        <div class="studio-colors">
+          <label>Body <input type="color" id="studioBody" value="#e3e9ed"></label>
+          <label>Head <input type="color" id="studioHead" value="#182534"></label>
+          <label>Eyes <input type="color" id="studioEye" value="#ffc75d"></label>
+          <label>Trim <input type="color" id="studioTrim" value="#788c9a"></label>
+          <label>Accent <input type="color" id="studioAccent" value="#75e8f2"></label>
+        </div>
+        <div class="studio-actions">
+          <button id="studioPreview" class="secondary-btn" type="button">PREVIEW COLORS</button>
+          <button id="studioSave" class="secondary-btn" type="button">SAVE PRIVATE DRAFT</button>
+          <button id="studioPublish" class="primary-btn" type="button">PUBLISH FOR EVERYONE</button>
+        </div>
+        <p id="studioStatus" aria-live="polite">Loading published character designs…</p>
         <button id="closeCharacterStudio" class="secondary-btn" type="button">CLOSE STUDIO</button>
       </section>
 <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
@@ -315,6 +332,7 @@
     const { data: { user } } = await supabase.auth.getUser();
     await refreshAccount(user);
   </script>
+<script type="module" src="studio.js"></script>
 <script type="module" src="game.js"></script>
 </body>
 </html>
