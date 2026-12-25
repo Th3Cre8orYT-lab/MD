@@ -1006,7 +1006,20 @@ renderWeaponShop();
 MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
  b.innerHTML=`<b>${m.name}</b><small>${isSecret?(locked?'🔒 CLASSIFIED SIGNAL':m.info):(locked?'🔒 Beat the map before':m.info)}</small>`;
  b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
-$('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};$('menuBtn').onclick=()=>location.reload();
+$('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};
+window.addEventListener('copper9:estate-unlocked',()=>{
+ progress.secretUnlocked=true;
+ progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);
+ try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}
+ const estateIndex=MAPS.findIndex(m=>m.secret===true||m.theme==='elliott');
+ const card=$('mapGrid')?.children[estateIndex];
+ if(card){
+  card.classList.remove('locked');
+  card.innerHTML='<b>'+MAPS[estateIndex].name+'</b><small>'+MAPS[estateIndex].info+'</small>';
+  card.onclick=()=>{progress.map=estateIndex;saveProgress();location.reload()};
+ }
+});
+$('menuBtn').onclick=()=>location.reload();
 function togglePause(){if(!gameStarted)return;paused=!paused;if(paused){renderUpgrades();saveRun()}$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>{if(confirm('Quit to menu? Your level, scrap, upgrades and current objective are saved.')){saveRun();location.reload()}};
 // Esc releases the mouse without sending a key press, so pause when the lock is lost.
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&gameStarted&&!paused&&!dialogueOpen)togglePause()});
