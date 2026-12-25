@@ -186,10 +186,10 @@ function makeDrone(kind='worker',color=0xe7edf1){
  // Neck and rounded head.
  const neck=capsule(g,jointMat,[0,1.65,0],.105,.13);
  const head=new THREE.Group();head.position.set(0,2.02,0);g.add(head);
- const headShell=sphere(head,darkShell,[0,0,0],[.39,.32,.32]);
+ const headShell=sphere(head,darkShell,[0,0,0],[.33,.27,.27]);
  // Wide glossy face visor and two separate illuminated eyes.
  const visorMat=new THREE.MeshStandardMaterial({color:0x080d18,metalness:.72,roughness:.16});
- add(head,new THREE.SphereGeometry(1,20,12),visorMat,[0,-.015,.205],[.345,.225,.17]);
+ add(head,new THREE.SphereGeometry(1,20,12),visorMat,[0,-.015,.19],[.315,.205,.155]);
  const eyeL=sphere(head,glowMat,[-.16,.015,.337],[.105,.055,.035]);
  const eyeR=sphere(head,glowMat,[.16,.015,.337],[.105,.055,.035]);
  add(head,new THREE.BoxGeometry(.14,.035,.035),jointMat,[0,-.22,.32]);
