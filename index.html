@@ -111,6 +111,12 @@
         </div>
         <button id="accountSignOut" class="secondary-btn hidden" type="button">SIGN OUT</button>
       </section>
+      <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER STUDIO</button>
+      <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
+        <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
+        <p>Studio Owner access verified. This area is private to your administrator account. The character editor and global publishing controls are the next build step.</p>
+        <button id="closeCharacterStudio" class="secondary-btn" type="button">CLOSE STUDIO</button>
+      </section>
 <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
       <details class="how-to"><summary>HOW TO PLAY</summary>
@@ -237,6 +243,22 @@
     const signIn = byId('accountSignIn');
     const signUp = byId('accountSignUp');
     const signOut = byId('accountSignOut');
+    const studioButton = byId('characterStudioBtn');
+    const studioPanel = byId('characterStudioPanel');
+    const closeStudio = byId('closeCharacterStudio');
+    function setStudioAccess(allowed) {
+      if (studioButton) { studioButton.hidden = !allowed; studioButton.classList.toggle('hidden', !allowed); }
+      if (!allowed && studioPanel) { studioPanel.hidden = true; studioPanel.classList.add('hidden'); }
+    }
+    studioButton?.addEventListener('click', () => {
+      if (!studioPanel) return;
+      studioPanel.hidden = false;
+      studioPanel.classList.remove('hidden');
+      studioPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+    closeStudio?.addEventListener('click', () => {
+      if (studioPanel) { studioPanel.hidden = true; studioPanel.classList.add('hidden'); }
+    });
     function showStatus(message) { if (status) status.textContent = message; }
     function friendlyError(error) {
       const message = error?.message || 'Something went wrong. Please try again.';
@@ -247,6 +269,7 @@
     }
     async function refreshAccount(user) {
       if (!user) {
+        setStudioAccess(false);
         showStatus('Not signed in. You can still play; sign in to access your account.');
         signIn?.classList.remove('hidden');
         signUp?.classList.remove('hidden');
@@ -258,9 +281,9 @@
       signOut?.classList.remove('hidden');
       showStatus('Signed in as ' + user.email + '. Checking administrator access…');
       const { data, error } = await supabase.from('studio_admins').select('user_id').eq('user_id', user.id).maybeSingle();
-      if (error) showStatus('Signed in as ' + user.email + '. Admin access check could not finish: ' + error.message);
-      else if (data) showStatus('STUDIO OWNER VERIFIED — ' + user.email + '.');
-      else showStatus('Signed in as ' + user.email + '. Administrator access has not been granted yet.');
+      if (error) { setStudioAccess(false); showStatus('Signed in as ' + user.email + '. Admin access check could not finish: ' + error.message); }
+      else if (data) { setStudioAccess(true); showStatus('STUDIO OWNER VERIFIED — ' + user.email + '.'); }
+      else { setStudioAccess(false); showStatus('Signed in as ' + user.email + '. Administrator access has not been granted yet.'); }
     }
     signUp?.addEventListener('click', async () => {
       const e = email.value.trim(), p = password.value;
