@@ -82,6 +82,7 @@ for(const id of ['studioPreview','studioSave','studioPublish'])$(id).disabled=tr
 /* Real part-by-part workshop preview. This is a separate rotatable Three.js model,
    so editing a draft never changes the live game until it is published. */
 const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'tufts',facePart:'glow',outfitPart:'jacket',accessoryPart:'headphones',earPart:'antenna',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
+// Put the requested external parts first so they are immediately visible in the mobile editor.
 const partChoices={
  bodyShape:[['slim','Slim'],['standard','Standard'],['heavy','Heavy']],
  headShape:[['round','Round'],['visor','Visor'],['helmet','Helmet']],
@@ -97,14 +98,14 @@ const partChoices={
  legPart:[['standard','Standard'],['digitigrade','Digitigrade'],['boots','Boots']],
  expressionPart:[['neutral','Neutral'],['happy','Happy'],['angry','Angry'],['surprised','Surprised']]
 };
-const partLabels={bodyShape:'BODY SHAPE',headShape:'HEAD / HELMET',hairPart:'HAIR',facePart:'FACE',outfitPart:'OUTFIT',accessoryPart:'ACCESSORIES',earPart:'EARS / ANTENNA',tailPart:'TAIL',wingPart:'WINGS',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
+const partLabels={wingPart:'WINGS',tailPart:'TAIL',accessoryPart:'ACCESSORIES',earPart:'EARS / ANTENNA',hairPart:'HAIR',outfitPart:'OUTFIT',headShape:'HEAD / HELMET',facePart:'FACE',bodyShape:'BODY SHAPE',emblemPart:'CHEST EMBLEM',handPart:'HANDS',legPart:'LEGS / FEET',expressionPart:'EXPRESSION'};
 const partState={...partDefaults};
 let workshopScene=null,workshopCamera=null,workshopRenderer=null,workshopModel=null,workshopYaw=-.35,workshopPartCounter=0,selectedWorkshopPart=null,hiddenWorkshopParts=new Set(),workshopPointerStart=null;
 function setupRemovalControls(){
  if($('studioRemovalControls'))return;const root=$('studioPartControls');if(!root)return;
  const panel=document.createElement('div');panel.id='studioRemovalControls';panel.className='studio-part-group';
  const title=document.createElement('span');title.className='studio-part-title';title.textContent='REMOVE INDIVIDUAL DETAILS';
- const hint=document.createElement('p');hint.textContent='Tap a part on the 3D character to select it, then remove it. Drag to rotate.';
+ const hint=document.createElement('p');hint.textContent='Tap a detail on the 3D character to select it, then remove it. Drag to rotate. Use RESTORE if you change your mind.';
  const selected=document.createElement('div');selected.id='studioSelectedPart';selected.textContent='Nothing selected';
  const remove=document.createElement('button');remove.type='button';remove.id='studioRemoveSelected';remove.className='studio-part-choice';remove.textContent='REMOVE SELECTED PART';remove.disabled=true;
  const restore=document.createElement('button');restore.type='button';restore.id='studioRestoreParts';restore.className='studio-part-choice';restore.textContent='RESTORE ALL REMOVED PARTS';
@@ -115,7 +116,7 @@ function setupRemovalControls(){
 function updateRemovalControls(){setupRemovalControls();const selected=$('studioSelectedPart'),remove=$('studioRemoveSelected'),restore=$('studioRestoreParts');if(selected)selected.textContent=selectedWorkshopPart===null?'Nothing selected':'Selected: Part '+selectedWorkshopPart;if(remove)remove.disabled=selectedWorkshopPart===null;if(restore)restore.disabled=hiddenWorkshopParts.size===0}
 function refreshPartButtons(){
  const root=$('studioPartControls');if(!root)return;root.innerHTML='';
- for(const [key,choices] of Object.entries(partChoices)){
+ for(const key of ['wingPart','tailPart','accessoryPart','earPart','hairPart','outfitPart','headShape','facePart','bodyShape','emblemPart','handPart','legPart','expressionPart']){const choices=partChoices[key];
   const group=document.createElement('div');group.className='studio-part-group';
   const title=document.createElement('span');title.className='studio-part-title';title.textContent=partLabels[key];group.appendChild(title);
   const options=document.createElement('div');options.className='studio-part-options';
