@@ -174,9 +174,13 @@
           return;
         }
         try {
-          const progress = JSON.parse(localStorage.getItem('copper9-progress') || '{}');
+          // Store a dedicated flag as well as the normal save, so older save data
+          // cannot accidentally hide the bonus map again on the next game load.
+          localStorage.setItem('copper9-estate-unlocked', 'true');
+          let progress = {};
+          try { progress = JSON.parse(localStorage.getItem('copper9-progress') || '{}'); } catch (_) {}
           progress.secretUnlocked = true;
-          progress.unlocked = Math.max(Number(progress.unlocked) || 1, 8);
+          progress.unlocked = 8;
           progress.map = 7;
           localStorage.setItem('copper9-progress', JSON.stringify(progress));
           completed = true;
