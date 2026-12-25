@@ -1,7 +1,7 @@
 // The secret sector: ELLIOTT ESTATE — THE FINAL TRANSMISSION.
 // The mansion, guardian and messages here are original fan-made work.
 export const SECRET_CODE='ELLIOTT';
-export const ESTATE_MAP={secretCode:SECRET_CODE,name:'ELLIOTT ESTATE',info:'The final transmission',sky:0x131a2c,fog:.017,ground:0x9fb0bd,patch:0x5f7890,peak:0x1d2739,building:0x3b3444,flake:0xeef6ff,drift:1.1,theme:'estate',secret:true,bossHp:430,power:1.7,
+export const ESTATE_MAP={secretCode:SECRET_CODE,name:'ELLIOTT ESTATE',info:'The final transmission',sky:0x131a2c,fog:.017,ground:0x9fb0bd,patch:0x5f7890,peak:0x1d2739,building:0x3b3444,flake:0xeef6ff,drift:1.1,theme:'elliott',secret:true,bossHp:430,power:1.7,
  find:'The front doors are sealed. Search the grounds for another way in. No arrow this time.',
  buildings:[[0,-34,26,10,11],[-20,-32,8,14,8],[20,-32,8,14,8],[-40,8,10,12,6],[40,12,10,12,6]],
  enemies:[[14,-4],[-14,12],[30,-14],[-30,-14],[10,-56],[-10,-58],[34,34]],boss:[0,-66],
