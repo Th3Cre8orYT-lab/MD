@@ -114,16 +114,12 @@
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER STUDIO</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
-        <p>Build a character piece by piece. Choose parts, change colors, drag the preview to rotate it, then save a private draft.</p>
+        <p>Build a character piece by piece. Choose hair, wings, tails, and other body parts. Head accessories and outfit controls have been removed.</p>
         <div class="workshop-preview"><canvas id="studio3dPreview" aria-label="Rotatable 3D character preview"></canvas><div class="preview-caption">3D PREVIEW · DRAG TO ROTATE</div></div>
-        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><p class="preview-caption">WINGS, TAILS, AND HAIR ARE AT THE TOP. Tap a model detail to select and remove it.</p><div id="studioPartControls"><p>Loading character parts…</p></div></div>
+        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><p class="preview-caption">WINGS, TAILS, AND HAIR ARE AT THE TOP. Select a hair style for each drone, or tap a model detail to remove it.</p><div id="studioPartControls"><p>Loading character parts…</p></div></div>
         <label class="account-label" for="studioCharacter">CHARACTER</label>
         <select id="studioCharacter" class="studio-select">
           <option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option>
-        </select>
-        <label class="account-label" for="studioPreset">START WITH A PRESET</label>
-        <select id="studioPreset" class="studio-select">
-          <option value="classic">Classic</option><option value="street">Street style</option><option value="tactical">Tactical</option><option value="royal">Royal</option><option value="stealth">Stealth</option>
         </select>
         <div class="studio-colors">
           <label>Body <input type="color" id="studioBody" value="#e3e9ed"></label>
@@ -338,7 +334,7 @@
     const { data: { user } } = await supabase.auth.getUser();
     await refreshAccount(user);
   </script>
-<script type="module" src="studio.js?v=8"></script>
+<script type="module" src="studio.js?v=9"></script>
 <script type="module" src="game.js"></script>
 </body>
 </html>
