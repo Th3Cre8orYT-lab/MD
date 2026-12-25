@@ -483,7 +483,7 @@ function useSpecial(){
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
 }
 function applySkin(id,showToast=false){
- const skin=SKINS[id]||SKINS.worker;selectedSkin=id;const u=player.userData;
+ const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};selectedSkin=id;const u=player.userData;
  u.bodyShell.material=new THREE.MeshStandardMaterial({color:skin.body,metalness:.62,roughness:.34});
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
  const eyeMaterial=new THREE.MeshStandardMaterial({color:skin.eye,emissive:skin.eye,emissiveIntensity:1.1,metalness:.2,roughness:.2});
@@ -1012,6 +1012,7 @@ function renderWeaponShop(){
 }
 document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}if(button.dataset.skin==='tessa'&&!progress.tessaUnlocked){toast('CLEAR ELLIOTT ESTATE FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;renderWeaponShop();}));
 $('startBtn').addEventListener('click', startGame);
+window.addEventListener('copper9:designs-updated',()=>{if(SKINS[selectedSkin])applySkin(selectedSkin)});
 if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progress.skin!=='tessa'||progress.tessaUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
 renderWeaponShop();
 MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
