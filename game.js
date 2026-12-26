@@ -20,6 +20,8 @@ const UZI_MODEL_DB='copper9-character-models',UZI_MODEL_STORE='models';
 function openCharacterModelDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(UZI_MODEL_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(UZI_MODEL_STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
 async function saveUziModelFile(file){const buffer=await file.arrayBuffer();const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readwrite');tx.objectStore(UZI_MODEL_STORE).put(buffer,'uzi');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
 async function readUziModelFile(){const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readonly'),req=tx.objectStore(UZI_MODEL_STORE).get('uzi');req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)};});}
+async function saveNModelFile(file){const buffer=await file.arrayBuffer();const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readwrite');tx.objectStore(UZI_MODEL_STORE).put(buffer,'n');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
+async function readNModelFile(){const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readonly'),req=tx.objectStore(UZI_MODEL_STORE).get('n');req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)};});}
 
 
 // ---- Maps. Add another entry here to make a new one. ----
@@ -221,8 +223,9 @@ function makeDrone(kind='worker',color=0xe7edf1){
 function animateDrone(mesh,time,moveAmount=0,dt=0){
  const u=mesh.userData;if(!u)return;
  // Meshy Uzi is a single, unrigged mesh, so animate the complete model procedurally.
- if(u.importedUziModel){
-  const model=u.importedUziModel,base=model.userData.animBase||{y:1.28,rx:0,ry:0,rz:0};
+ const importedModel=selectedSkin==='n'?u.importedNModel:selectedSkin==='uzi'?u.importedUziModel:null;
+ if(importedModel){
+  const model=importedModel,base=model.userData.animBase||{y:1.28,rx:0,ry:0,rz:0};
   const phase=time*(moveAmount>0?10:2.1)+(model.userData.animPhase||0),stride=Math.max(0,Math.min(1,moveAmount));
   const step=Math.sin(phase),importedIdleMotion=Math.sin(phase);
   model.position.y=base.y+Math.abs(step)*.075*stride+importedIdleMotion*.018*(1-stride);
@@ -500,10 +503,11 @@ function useSpecial(){
  specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();sfx('special',selectedSkin);assets.setState(player,'attack');
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
 }
-function setImportedUziVisibility(id){
- const u=player.userData;if(!u.importedUziModel)return;
- const useImported=id==='uzi';
- u.importedUziModel.visible=useImported;
+function setImportedCharacterVisibility(id){
+ const u=player.userData;const useUzi=id==='uzi',useN=id==='n';
+ if(u.importedUziModel)u.importedUziModel.visible=useUzi;
+ if(u.importedNModel)u.importedNModel.visible=useN;
+ const useImported=useUzi||useN;
  ['body','head','accessory'].forEach(k=>{if(u[k])u[k].visible=!useImported});
  (u.limbs||[]).forEach(p=>p.visible=!useImported);
  (u.wings||[]).forEach(p=>p.visible=!useImported);
@@ -511,7 +515,7 @@ function setImportedUziVisibility(id){
 }
 // Best-effort procedural rig for a single-piece Meshy GLB: split triangles into
 // head, torso, arms and legs while keeping UVs/materials, then rotate each pivot.
-function buildImportedUziParts(model){
+function buildImportedCharacterParts(model){
  const parts={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[]};
  const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
  for(const source of meshes){
@@ -542,7 +546,7 @@ function buildImportedUziParts(model){
    const partGeo=new THREE.BufferGeometry();partGeo.setAttribute('position',new THREE.Float32BufferAttribute(attrs.position,3));
    if(attrs.normal.length)partGeo.setAttribute('normal',new THREE.Float32BufferAttribute(attrs.normal,3));else partGeo.computeVertexNormals();
    if(attrs.uv.length)partGeo.setAttribute('uv',new THREE.Float32BufferAttribute(attrs.uv,2));
-   const pivotGroup=new THREE.Group();pivotGroup.name='Uzi '+key;pivotGroup.position.copy(pivot);
+   const pivotGroup=new THREE.Group();pivotGroup.name='Imported '+key;pivotGroup.position.copy(pivot);
    const partMesh=new THREE.Mesh(partGeo,source.material);partMesh.castShadow=true;partMesh.receiveShadow=true;pivotGroup.add(partMesh);model.add(pivotGroup);parts[key].push(pivotGroup);
   }
   source.visible=false;
@@ -554,7 +558,7 @@ async function installImportedUziModel(buffer){
  const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
  const model=gltf.scene;
  model.name='Imported Meshy Uzi';
- buildImportedUziParts(model);
+ buildImportedCharacterParts(model);
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const maxDim=Math.max(size.x,size.y,size.z)||1;
@@ -566,13 +570,26 @@ async function installImportedUziModel(buffer){
  model.userData.animBase={y:model.position.y,rx:model.rotation.x,ry:model.rotation.y,rz:model.rotation.z};
  model.userData.animPhase=Math.random()*Math.PI*2;
  u.importedUziModel=model;player.add(model);
- setImportedUziVisibility(selectedSkin);
+ setImportedCharacterVisibility(selectedSkin);
  const status=$('uziModelStatus');if(status)status.textContent='UZI MODEL INSTALLED IN THIS BROWSER ✓';
 }
 async function restoreImportedUziModel(){
  try{const buffer=await readUziModelFile();if(buffer)await installImportedUziModel(buffer);}
  catch(err){console.warn('Could not restore imported Uzi model',err);const status=$('uziModelStatus');if(status)status.textContent='MODEL RESTORE FAILED — IMPORT THE GLB AGAIN';}
 }
+async function installImportedNModel(buffer){
+ const loader=new GLTFLoader(),gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject)),model=gltf.scene;
+ model.name='Imported Meshy N';buildImportedCharacterParts(model);model.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),maxDim=Math.max(size.x,size.y,size.z)||1;
+ model.scale.setScalar(2.55/maxDim);model.position.set(-center.x*model.scale.x,1.28-center.y*model.scale.y,-center.z*model.scale.z);
+ model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.side=THREE.DoubleSide;if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;});}}});
+ const u=player.userData;if(u.importedNModel)player.remove(u.importedNModel);
+ model.userData.animBase={y:model.position.y,rx:model.rotation.x,ry:model.rotation.y,rz:model.rotation.z};model.userData.animPhase=Math.random()*Math.PI*2;
+ u.importedNModel=model;player.add(model);setImportedCharacterVisibility(selectedSkin);
+ const status=$('nModelStatus');if(status)status.textContent='N MODEL INSTALLED IN THIS BROWSER ✓';
+}
+async function restoreImportedNModel(){try{const b=await readNModelFile();if(b)await installImportedNModel(b);}catch(err){console.warn('Could not restore imported N model',err);const status=$('nModelStatus');if(status)status.textContent='MODEL RESTORE FAILED — IMPORT THE GLB AGAIN';}}
+
 function applySkin(id,showToast=false){
  const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};selectedSkin=id;const u=player.userData;
  const previousBodyMaterial=u.bodyShell.material,bodyMaterial=new THREE.MeshStandardMaterial({color:skin.body,metalness:.58,roughness:.36});u.body.traverse(child=>{if(child.isMesh&&child.material===previousBodyMaterial)child.material=bodyMaterial});
@@ -583,7 +600,7 @@ function applySkin(id,showToast=false){
  u.wings.forEach(w=>w.traverse(child=>{if(child.isMesh)child.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.68,roughness:.3})}));
  const showWings=['n','v','j','tessa'].includes(id);u.wings.forEach(w=>w.visible=showWings);
  u.accessory.clear();
- setImportedUziVisibility(id);
+ setImportedCharacterVisibility(id);
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
  u.heldWeapon=buildHeldWeapon(u.limbs[3],id,equippedWeaponId(id));
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
@@ -1051,7 +1068,10 @@ const MAX_UPGRADE=5;
 const maxHp=()=>100+progress.upgrades.armor*20,maxStamina=()=>100+progress.upgrades.stamina*25,powerBonus=()=>1+progress.upgrades.power*.1;
 const player=makeDrone('worker',0xe3e9ed);player.position.set(0,0,7);scene.add(player);applySkin('worker');
 restoreImportedUziModel();
-const uziModelInput=$('uziModelFile');if(uziModelInput)uziModelInput.addEventListener('change',async()=>{const file=uziModelInput.files?.[0];if(!file)return;const status=$('uziModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING UZI MODEL…';await saveUziModelFile(file);await installImportedUziModel(await file.arrayBuffer());if(selectedSkin!=='uzi'){document.querySelector('.skin-choice[data-skin="uzi"]')?.click();}}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{uziModelInput.value='';}});let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=maxHp(),xp=progress.run.xp,level=progress.run.level,scrap=progress.run.scrap,kills=saved.kills,stamina=maxStamina(),sprinting=false,stepTimer=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
+const uziModelInput=$('uziModelFile');if(uziModelInput)uziModelInput.addEventListener('change',async()=>{const file=uziModelInput.files?.[0];if(!file)return;const status=$('uziModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING UZI MODEL…';await saveUziModelFile(file);await installImportedUziModel(await file.arrayBuffer());if(selectedSkin!=='uzi')document.querySelector('.skin-choice[data-skin="uzi"]')?.click();}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{uziModelInput.value='';}});
+restoreImportedNModel();
+const nModelInput=$('nModelFile');if(nModelInput)nModelInput.addEventListener('change',async()=>{const file=nModelInput.files?.[0];if(!file)return;const status=$('nModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING N MODEL…';await saveNModelFile(file);await installImportedNModel(await file.arrayBuffer());if(selectedSkin!=='n')document.querySelector('.skin-choice[data-skin="n"]')?.click();}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{nModelInput.value='';}});
+let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=maxHp(),xp=progress.run.xp,level=progress.run.level,scrap=progress.run.scrap,kills=saved.kills,stamina=maxStamina(),sprinting=false,stepTimer=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
 const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||'{}'))}catch(e){}
