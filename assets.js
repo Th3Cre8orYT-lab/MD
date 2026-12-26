@@ -84,16 +84,21 @@ export async function createAssets(THREE, scene, onError) {
   // Gives a one-piece model with no skeleton a pair of legs that can step.
   // Settings are in the model's own units: hip height, knee height, how far out
   // the legs reach, and how far back (so a tail behind them is left alone).
-  function rigLegs(scene, { hip, knee, width, back, center = 0, spread = .12 }) {
+  function rigLegs(scene, { hip, knee, width, back, center = 0, spread = .12, leftX, rightX }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const ramp = (y, at) => THREE.MathUtils.clamp((at + .05 - y) / .1, 0, 1);
+    const separateHipCenters = Number.isFinite(leftX) && Number.isFinite(rightX);
     for (const mesh of meshes) {
       const pos = mesh.geometry.attributes.position, index = [], weight = [];
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const thighBone = x < center ? 1 : 3;
-        const leg = Math.abs(x - center) < width && z > back ? ramp(y, hip) : 0, shin = leg ? ramp(y, knee) : 0;
+        const leftDistance = separateHipCenters ? Math.abs(x - leftX) : Math.abs(x - center);
+        const rightDistance = separateHipCenters ? Math.abs(x - rightX) : Math.abs(x - center);
+        const leftSide = separateHipCenters ? leftDistance <= rightDistance : x < center;
+        const thighBone = leftSide ? 1 : 3;
+        const distance = separateHipCenters ? Math.min(leftDistance, rightDistance) : Math.abs(x - center);
+        const leg = distance < width && z > back ? ramp(y, hip) : 0, shin = leg ? ramp(y, knee) : 0;
         index.push(0, thighBone, thighBone + 1, 0);
         weight.push(1 - leg, leg * (1 - shin), leg * shin, 0);
       }
@@ -101,8 +106,8 @@ export async function createAssets(THREE, scene, onError) {
       mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
       const bone = (name, px, py, parent) => { const b = new THREE.Bone(); b.name = name; b.position.set(px, py, 0); parent?.add(b); return b; };
       const base = bone('base', 0, 0);
-      const hipL = bone('hipL', center - spread, hip, base), kneeL = bone('kneeL', 0, knee - hip, hipL);
-      const hipR = bone('hipR', center + spread, hip, base), kneeR = bone('kneeR', 0, knee - hip, hipR);
+      const hipL = bone('hipL', separateHipCenters ? leftX : center - spread, hip, base), kneeL = bone('kneeL', 0, knee - hip, hipL);
+      const hipR = bone('hipR', separateHipCenters ? rightX : center + spread, hip, base), kneeR = bone('kneeR', 0, knee - hip, hipR);
       const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
       skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
       skinned.add(base);
