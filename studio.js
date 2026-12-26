@@ -73,14 +73,14 @@ for(const id of ['studioPreview','studioSave','studioPublish'])$(id).disabled=tr
 
 /* Real part-by-part workshop preview. This is a separate rotatable Three.js model,
    so editing a draft never changes the live game until it is published. */
-const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'signature',facePart:'glow',earPart:'antenna',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
+const partDefaults={bodyShape:'standard',headShape:'round',hairPart:'signature',facePart:'glow',earPart:'none',tailPart:'none',wingPart:'none',emblemPart:'core',handPart:'claws',legPart:'standard',expressionPart:'neutral'};
 // Put the requested external parts first so they are immediately visible in the mobile editor.
 const partChoices={
  bodyShape:[['slim','Slim'],['standard','Standard'],['heavy','Heavy']],
  headShape:[['round','Round'],['visor','Visor'],['helmet','Helmet']],
  hairPart:[['signature','Character original'],['none','Remove hair'],['fringe','Layered fringe'],['bob','Short bob'],['sideLocks','Long side locks'],['tufts','Soft tufts'],['long','Long locks'],['spikes','Spikes']],
  facePart:[['glow','Glow eyes'],['wide','Wide eyes'],['mono','Mono visor']],
- earPart:[['none','No ears'],['antenna','Antenna'],['pointed','Pointed'],['round','Round']],
+ earPart:[['none','No ears'],['antenna','Rounded antenna'],['pointed','Pointed'],['round','Round']],
  tailPart:[['none','No tail'],['cable','Cable'],['spike','Spiked tail'],['fluffy','Fluffy'],['disassembly','Murder Drone stinger'],['zombie','Zombie Drone tendril']],
  wingPart:[['none','No wings'],['small','Small'],['standard','Standard'],['large','Large'],['disassembly','Murder Drone wings'],['zombie','Zombie Drone wings']],
  emblemPart:[['none','No emblem'],['core','Core'],['star','Star'],['heart','Heart'],['skull','Skull']],
