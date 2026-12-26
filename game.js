@@ -525,7 +525,6 @@ function applySkin(id,showToast=false){
  if(id==='doll'){
   // Red bob haircut with fringe and a dark collar.
   add(new THREE.BoxGeometry(.96,.35,.78),0x8f303d,0,2.27,-.07);
-  for(const x of [-.36,-.18,0,.18,.36])spike(0xb94b55,x,2.31,.23,.13,.3,.12,0,x*.4);
   for(const x of [-.4,.4])add(new THREE.BoxGeometry(.2,.48,.24),0x9d3543,x,2.02,-.03,0,0,x<0?-.08:.08);
   add(new THREE.BoxGeometry(.72,.14,.38),0x291b27,0,1.73,-.02);
   add(new THREE.BoxGeometry(.18,.28,.1),0xff5967,0,1.08,.29);
@@ -572,7 +571,6 @@ function applySkin(id,showToast=false){
   add(new THREE.BoxGeometry(.62,.5,.16),0x742b36,0,1.17,.25);
   add(new THREE.BoxGeometry(.5,.12,.18),0x20151d,0,1.48,.18);
   for(const side of [-1,1]){
-   add(new THREE.SphereGeometry(1,16,12),0x8f303d,side*.42,1.91,-.08,0,0,side*.1).scale.set(.14,.3,.16);
    add(new THREE.BoxGeometry(.12,.32,.08),0xc34c58,side*.22,1.13,.34,0,0,side*.15);
   }
  }
@@ -605,7 +603,6 @@ function applySkin(id,showToast=false){
   ribbon(0x273449,0,2.52,-.08,.72,.055,.08);
  }
  if(id==='doll'){
-  for(let i=0;i<5;i++){const x=(i-2)*.16;lock(0xb94350,x,2.17,.27,.11,.34,.12,(i-2)*-.1);}
   // Traditional Russian ushanka: soft dark fur band and ear flaps with a crimson crown.
   const fur=0x25242b, redCloth=0x842b39;
   const crown=add(new THREE.SphereGeometry(1,20,14),redCloth,0,2.66,-.075);
