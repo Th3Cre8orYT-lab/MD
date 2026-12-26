@@ -452,7 +452,7 @@ function useSpecial(){
 }
 function applySkin(id,showToast=false){
  const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};selectedSkin=id;const u=player.userData;
- u.bodyShell.material=new THREE.MeshStandardMaterial({color:skin.body,metalness:.62,roughness:.34});
+ const previousBodyMaterial=u.bodyShell.material,bodyMaterial=new THREE.MeshStandardMaterial({color:skin.body,metalness:.58,roughness:.36});u.body.traverse(child=>{if(child.isMesh&&child.material===previousBodyMaterial)child.material=bodyMaterial});
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
  const eyeMaterial=new THREE.MeshStandardMaterial({color:skin.eye,emissive:skin.eye,emissiveIntensity:1.1,metalness:.2,roughness:.2});
  (u.eyes||[u.eye]).forEach(eye=>eye.material=eyeMaterial);
