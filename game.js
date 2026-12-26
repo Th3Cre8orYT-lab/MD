@@ -554,6 +554,7 @@ async function installImportedUziModel(buffer){
  const gltf=await new Promise((resolve,reject)=>loader.parse(buffer,'',resolve,reject));
  const model=gltf.scene;
  model.name='Imported Meshy Uzi';
+ buildImportedUziParts(model);
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const maxDim=Math.max(size.x,size.y,size.z)||1;
