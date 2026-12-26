@@ -65,7 +65,7 @@ async function save(publish){
   say(id.toUpperCase()+' published. Everyone will see this design after loading the game.');
  }catch(error){say('SAVE ERROR: '+(error?.message||String(error)));console.error(error);}
 }
-character?.addEventListener('change',async()=>{const id=character.value;say('Loading '+id.toUpperCase()+' private draft…');const draft=await loadDraftCloud(id);if(character.value!==id)return;applyFields(draft||window.COPPER9_DESIGNS?.[id]||base[id]);say(draft?id.toUpperCase()+' private cloud draft restored.':id.toUpperCase()+' published/default colors loaded.');});
+character?.addEventListener('change',async()=>{const id=character.value;say('Loading '+id.toUpperCase()+' private draft…');const draft=await loadDraftCloud(id);if(character.value!==id)return;history.length=0;applyFields(draft||window.COPPER9_DESIGNS?.[id]||base[id]);say(draft?id.toUpperCase()+' private cloud draft restored.':id.toUpperCase()+' published/default colors loaded.');});
 $('studioPreview')?.addEventListener('click',()=>{window.COPPER9_DESIGNS={...(window.COPPER9_DESIGNS||{}),[character.value]:readFields()};window.dispatchEvent(new CustomEvent('copper9:designs-updated'));say('Preview applied in this browser. Save it to keep the draft.')});
 $('studioSave')?.addEventListener('click',()=>save(false));
 $('studioPublish')?.addEventListener('click',()=>save(true));
@@ -125,11 +125,19 @@ function updateRemovalControls(){
  for(const id of ['studioMoveUp','studioMoveDown','studioMoveLeft','studioMoveRight','studioMoveForward','studioMoveBack'])if($(id))$(id).disabled=selectedWorkshopPart===null;
  if(workshopModel)workshopModel.traverse(o=>{if(!o.isMesh||!o.material)return;const mats=Array.isArray(o.material)?o.material:[o.material];for(const m of mats){if(!m.emissive)continue;if(o.userData.workshopPartId===selectedWorkshopPart){m.emissive.set('#00eaff');m.emissiveIntensity=1.8}else{m.emissive.set('#000000');m.emissiveIntensity=0}}});
 }
+const openGroups=new Set();
+const history=[];let recordTimer=0;
+function record(){clearTimeout(recordTimer);recordTimer=0;const now=JSON.stringify(readFields());if(history[history.length-1]!==now){history.push(now);if(history.length>60)history.shift()}const b=$('studioUndo');if(b)b.disabled=history.length<2}
+function recordSoon(){clearTimeout(recordTimer);recordTimer=setTimeout(record,350)}
+$('studioUndo')?.addEventListener('click',()=>{if(recordTimer)record();if(history.length<2)return;history.pop();applyFields(JSON.parse(history[history.length-1]));say('Undid the last change.')});
+$('studioReset')?.addEventListener('click',()=>{if(recordTimer)record();applyFields(base[character.value]);say('Reset to the default look. Tap UNDO to go back.')});
+$('studioRandom')?.addEventListener('click',()=>{if(recordTimer)record();for(const k of ids)fields[k].value='#'+Math.floor(Math.random()*0x1000000).toString(16).padStart(6,'0');renderWorkshop();say('New random colors. Tap UNDO to go back.')});
+for(const b of document.querySelectorAll('[data-view]'))b.addEventListener('click',()=>{workshopYaw=Number(b.dataset.view)});
 function refreshPartButtons(){
  const root=$('studioPartControls');if(!root)return;root.innerHTML='';
  for(const key of ['wingPart','tailPart','hairPart','earPart','headShape','facePart','bodyShape','emblemPart','handPart','legPart','expressionPart']){const choices=partChoices[key];
-  const group=document.createElement('div');group.className='studio-part-group';
-  const title=document.createElement('span');title.className='studio-part-title';title.textContent=partLabels[key];group.appendChild(title);
+  const group=document.createElement('details');group.className='studio-part-group';group.open=openGroups.has(key);group.addEventListener('toggle',()=>group.open?openGroups.add(key):openGroups.delete(key));
+  const title=document.createElement('summary');title.className='studio-part-title';title.textContent=partLabels[key]+': '+(choices.find(c=>c[0]===partState[key])?.[1]||'');group.appendChild(title);
   const options=document.createElement('div');options.className='studio-part-options';
   for(const [value,label] of choices){const b=document.createElement('button');b.type='button';b.className='studio-part-choice'+(partState[key]===value?' selected':'');b.textContent=label;b.setAttribute('aria-pressed',String(partState[key]===value));b.addEventListener('click',()=>{partState[key]=value;refreshPartButtons();renderWorkshop()});options.appendChild(b)}
   group.appendChild(options);root.appendChild(group);
@@ -140,7 +148,7 @@ function workshopMesh(parent,geo,mat,pos,scale){const m=new THREE.Mesh(geo,mat);
 function setupWorkshop(){
  const canvas=$('studio3dPreview');if(!canvas||workshopRenderer)return;
  workshopScene=new THREE.Scene();workshopScene.background=new THREE.Color('#0b1725');
- workshopCamera=new THREE.PerspectiveCamera(34,1,.1,100);workshopCamera.position.set(4.4,3.2,7.2);workshopCamera.lookAt(0,1.45,0);
+ workshopCamera=new THREE.PerspectiveCamera(34,1,.1,100);workshopCamera.position.set(0,1.9,5.8);workshopCamera.lookAt(0,1.4,0);
  workshopRenderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false});workshopRenderer.setPixelRatio(Math.min(devicePixelRatio||1,1.5));workshopRenderer.shadowMap.enabled=true;
  workshopScene.add(new THREE.HemisphereLight(0xcceeff,0x17202c,2));
  const key=new THREE.DirectionalLight(0xffffff,2.4);key.position.set(4,7,5);key.castShadow=true;workshopScene.add(key);
@@ -162,13 +170,14 @@ function renderWorkshop(){
  const d=readFields(),model=new THREE.Group();workshopPartCounter=0;workshopModel=model;workshopScene.add(model);
  const body=workshopMat(d.body),head=workshopMat(d.head),trim=workshopMat(d.trim,.7),eye=workshopMat(d.eye,.2,.2),accent=workshopMat(d.accent,.45);
  const torsoScale=d.bodyShape==='slim'?[.25,.48,.19]:d.bodyShape==='heavy'?[.34,.56,.25]:[.29,.52,.21];
-  workshopMesh(model,new THREE.CapsuleGeometry(1,.55,6,12),body,[0,1.2,0],torsoScale);
-  workshopMesh(model,new THREE.SphereGeometry(1,18,12),body,[0,1.34,.12],[.27,.24,.19]);
-  workshopMesh(model,new THREE.BoxGeometry(.34,.2,.045),trim,[0,1.32,.29]);
-  workshopMesh(model,new THREE.BoxGeometry(.22,.045,.035),accent,[0,1.48,.29]);
-  workshopMesh(model,new THREE.CylinderGeometry(.25,.28,.12,16),head,[0,.88,0]);
-  for(const x of [-.23,.23]){workshopMesh(model,new THREE.CapsuleGeometry(.105,.28,5,10),body,[x,.53,0]);workshopMesh(model,new THREE.CapsuleGeometry(.07,.48,5,10),trim,[x,.22,-.06]);workshopMesh(model,new THREE.BoxGeometry(.15,.08,.27),head,[x,.045,.12]);}
-  for(const x of [-.53,.53]){workshopMesh(model,new THREE.SphereGeometry(.14,14,10),body,[x,1.54,0]);workshopMesh(model,new THREE.CapsuleGeometry(.085,.34,5,10),trim,[x,1.25,0]);workshopMesh(model,new THREE.SphereGeometry(.11,12,10),body,[x,1.03,.02]);for(let f=-1;f<=1;f++)workshopMesh(model,new THREE.ConeGeometry(.035,.13,6),head,[x+f*.055,.92,.1]);}
+  const wide=torsoScale[0]/.29,cyl=(top,bottom,h)=>new THREE.CylinderGeometry(top,bottom,h,20),ball=r=>new THREE.SphereGeometry(r,18,12);
+  workshopMesh(model,cyl(.27,.19,.44),body,[0,1.38,0],[wide,1,.7*wide]);
+  workshopMesh(model,ball(1),body,[0,1.6,0],[.27*wide,.1,.19*wide]);
+  workshopMesh(model,new THREE.BoxGeometry(.3,.18,.045),trim,[0,1.42,.18*wide]);
+  workshopMesh(model,new THREE.BoxGeometry(.2,.04,.035),accent,[0,1.55,.19*wide]);
+  workshopMesh(model,cyl(.11,.11,.22),head,[0,1.08,0]);
+  for(const x of [-.16,.16]){workshopMesh(model,cyl(.11,.08,.5),body,[x,.75,0]);workshopMesh(model,cyl(.085,.06,.45),trim,[x,.3,0]);workshopMesh(model,ball(1),head,[x,.07,.07],[.11,.07,.19]);}
+  for(const x of [-.4,.4]){workshopMesh(model,ball(.12),body,[x*wide,1.54,0]);workshopMesh(model,cyl(.075,.055,.46),trim,[x*wide*1.05,1.27,0]);workshopMesh(model,ball(.09),body,[x*wide*1.08,.98,.02]);for(let f=-1;f<=1;f++)workshopMesh(model,new THREE.ConeGeometry(.028,.12,6),head,[x*wide*1.08+f*.045,.88,.05]).rotation.z=Math.PI;}
   const headGeo=d.headShape==='helmet'?new THREE.BoxGeometry(.86,.78,.72):new THREE.SphereGeometry(.48,24,16);
   workshopMesh(model,headGeo,head,[0,2.05,0],d.headShape==='visor'?[1.12,.86,.92]:[1,.9,.85]);
   workshopMesh(model,new THREE.SphereGeometry(1,24,16),workshopMat('#080d18',.65,.18),[0,2.035,.19],[.32,.215,.16]);
@@ -231,10 +240,10 @@ function renderWorkshop(){
    if(d.emblemPart==='core')detail(new THREE.SphereGeometry(.055,10,8),workshopMat('#ffffff'),[0,1.18,.405]);
    if(d.emblemPart==='skull'){for(const x of [-.055,.055])detail(new THREE.SphereGeometry(.025,8,6),workshopMat('#ffd34f'),[x,1.2,.46])}
   }
-  if(d.handPart!=='normal'){for(const x of [-.53,.53]){
-   detail(new THREE.BoxGeometry(.2,.16,.18),trim,[x,1.54,.02]);
-   if(d.handPart==='paws'){detail(new THREE.SphereGeometry(.14,12,10),accent,[x,1.48,.12]);for(let n=-1;n<=1;n++)detail(new THREE.SphereGeometry(.045,8,6),trim,[x+n*.075,1.42,.2])}
-   else for(let n=-1;n<=1;n++){const claw=detail(new THREE.ConeGeometry(.055,.2,6),accent,[x+n*.075,1.39,.12]);claw.rotation.z=Math.PI}
+  if(d.handPart!=='normal'){for(const x of [-.432,.432]){
+   detail(new THREE.BoxGeometry(.2,.16,.18),trim,[x,.98,.02]);
+   if(d.handPart==='paws'){detail(new THREE.SphereGeometry(.14,12,10),accent,[x,.92,.12]);for(let n=-1;n<=1;n++)detail(new THREE.SphereGeometry(.045,8,6),trim,[x+n*.075,.86,.2])}
+   else for(let n=-1;n<=1;n++){const claw=detail(new THREE.ConeGeometry(.055,.2,6),accent,[x+n*.075,.83,.12]);claw.rotation.z=Math.PI}
   }}
   if(d.legPart==='boots'){for(const x of [-.23,.23]){
    detail(new THREE.BoxGeometry(.29,.24,.38),trim,[x,.12,.12]);
@@ -250,7 +259,7 @@ function renderWorkshop(){
  if(d.expressionPart==='angry'){for(const x of [-.19,.19])workshopMesh(model,new THREE.BoxGeometry(.2,.045,.06),accent,[x,2.22,.44],[1,1,1])}
  if(d.expressionPart==='surprised')workshopMesh(model,new THREE.SphereGeometry(.09,10,8),accent,[0,1.88,.44]);
  for(const part of customWorkshopParts){const geo=part.type==='cube'?new THREE.BoxGeometry(1,1,1):part.type==='sphere'?new THREE.SphereGeometry(.5,16,12):part.type==='cylinder'?new THREE.CylinderGeometry(.5,.5,1,16):part.type==='cone'?new THREE.ConeGeometry(.5,1,16):new THREE.TorusGeometry(.5,.12,8,20);const mat=workshopMat(part.color||d.accent,.45);const p=workshopMesh(model,geo,mat,[part.position.x,part.position.y,part.position.z],[part.scale.x,part.scale.y,part.scale.z]);part._id=p.userData.workshopPartId}
-  model.rotation.y=workshopYaw;updateRemovalControls();
+  model.rotation.y=workshopYaw;updateRemovalControls();recordSoon();
 }
 for(const key of ids){fields[key]?.addEventListener('input',renderWorkshop)}
 for(const key of appearanceIds){appearance[key]?.addEventListener('change',renderWorkshop)}

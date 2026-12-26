@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d18" />
   <meta name="description" content="Copper-9 Survival — a 3D mobile-friendly sci-fi adventure." />
   <title>Murder Drones: Copper-9 Survival</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=16" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body class="in-menu">
@@ -116,7 +116,7 @@
         <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
         <p>Build a character piece by piece. Choose hair, wings, tails, and other body parts. Head accessories and outfit controls have been removed.</p>
         <div class="workshop-preview"><canvas id="studio3dPreview" aria-label="Rotatable 3D character preview"></canvas><div class="preview-caption">3D PREVIEW · DRAG TO ROTATE</div></div>
-        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><p class="preview-caption">WINGS, TAILS, AND HAIR ARE AT THE TOP. Select a hair style for each drone, or tap a model detail to remove it.</p><div id="studioPartControls"><p>Loading character parts…</p></div></div>
+        <div class="studio-tools"><button type="button" class="studio-part-choice" data-view="0">FRONT</button><button type="button" class="studio-part-choice" data-view="-1.5708">SIDE</button><button type="button" class="studio-part-choice" data-view="3.1416">BACK</button><button type="button" class="studio-part-choice" id="studioUndo" disabled>UNDO</button><button type="button" class="studio-part-choice" id="studioReset">RESET</button><button type="button" class="studio-part-choice" id="studioRandom">RANDOM COLORS</button></div>
         <label class="account-label" for="studioCharacter">CHARACTER</label>
         <select id="studioCharacter" class="studio-select">
           <option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option>
@@ -128,6 +128,7 @@
           <label>Trim <input type="color" id="studioTrim" value="#788c9a"></label>
           <label>Accent <input type="color" id="studioAccent" value="#75e8f2"></label>
         </div>
+        <div class="workshop-parts"><div class="skin-heading">BUILD YOUR DRONE</div><p class="preview-caption">Tap a heading to open it. Tap a part on the model to move or remove it.</p><div id="studioPartControls"><p>Loading character parts…</p></div></div>
         <div class="studio-actions">
           <button id="studioPreview" class="secondary-btn" type="button">PREVIEW BUILD</button>
           <button id="studioSave" class="secondary-btn" type="button">SAVE PRIVATE DRAFT</button>
@@ -334,7 +335,7 @@
     const { data: { user } } = await supabase.auth.getUser();
     await refreshAccount(user);
   </script>
-<script type="module" src="studio.js?v=15"></script>
+<script type="module" src="studio.js?v=16"></script>
 <script type="module" src="game.js?v=15"></script>
 </body>
 </html>
