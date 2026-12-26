@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+ <radialGradient id="space"><stop stop-color="#182447"/><stop offset=".58" stop-color="#080e20"/><stop offset="1" stop-color="#01030a"/></radialGradient>
+ <linearGradient id="planet" x2=".15" y2="1"><stop stop-color="#9da9d6"/><stop offset=".22" stop-color="#53638e"/><stop offset=".58" stop-color="#1c2948"/><stop offset="1" stop-color="#090f20"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#d9e9ff" stop-opacity=".95"/><stop offset=".2" stop-color="#9ab9ff" stop-opacity=".4"/><stop offset="1" stop-color="#819bff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="suit" x2="0" y2="1"><stop stop-color="#34365b"/><stop offset="1" stop-color="#080d1c"/></linearGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="24"/></filter>
+</defs>
+<rect width="1600" height="900" fill="url(#space)"/>
+<g fill="#dbe8ff" opacity=".75"><circle cx="92" cy="108" r="2"/><circle cx="210" cy="270" r="1.5"/><circle cx="380" cy="90" r="2"/><circle cx="520" cy="220" r="1"/><circle cx="690" cy="130" r="2"/><circle cx="830" cy="70" r="1"/><circle cx="1010" cy="190" r="1.5"/><circle cx="1240" cy="95" r="2"/><circle cx="1450" cy="220" r="1.5"/><circle cx="1500" cy="520" r="1"/><circle cx="900" cy="710" r="1.5"/><circle cx="180" cy="670" r="1.5"/></g>
+<circle cx="1280" cy="490" r="610" fill="#8baaff" opacity=".13" filter="url(#blur)"/>
+<circle cx="1320" cy="540" r="570" fill="url(#planet)" stroke="#a9c4ff" stroke-opacity=".8" stroke-width="5"/>
+<path d="M790 280 Q1040 130 1320 110 Q1570 110 1770 250" fill="none" stroke="#d7e7ff" stroke-opacity=".35" stroke-width="16" filter="url(#blur)"/>
+<g fill="#c4d2ef" opacity=".13"><path d="M920 390l150-75 80 45-120 50zM1180 590l170-80 130 42-190 75zM1020 740l120-55 90 28-140 70zM1390 350l130-45 65 35-120 55z"/></g>
+<g fill="#f8dca8" opacity=".75"><circle cx="1170" cy="480" r="3"/><circle cx="1260" cy="600" r="2"/><circle cx="1400" cy="430" r="3"/><circle cx="1480" cy="650" r="2"/><circle cx="1080" cy="660" r="2"/></g>
+<g transform="translate(180 210) rotate(-13)">
+ <path d="M-80 20l-15-90 145-45 90 70-10 100-170 30z" fill="#111a30" stroke="#8199c9" stroke-width="5"/>
+ <path d="M-60-35l115-34 55 40-120 35z" fill="#53688d" opacity=".65"/>
+ <path d="M-90 24l220 0" stroke="#b5d9ff" stroke-width="5" opacity=".7"/>
+ <circle cx="0" cy="0" r="12" fill="#a7eaff"/>
+</g>
+<!-- Uzi floating, seen from behind -->
+<g transform="translate(500 520) rotate(-18)">
+ <path d="M-25 80Q-110 110-185 205L-140 250Q-45 200 30 155" fill="url(#suit)" stroke="#6f70b0" stroke-width="8"/>
+ <path d="M35 90Q110 120 155 220L115 252Q55 200-10 160" fill="url(#suit)" stroke="#6f70b0" stroke-width="8"/>
+ <path d="M-48 15Q-100 80-70 170L75 170Q110 75 45 15Z" fill="url(#suit)" stroke="#8c8fc9" stroke-width="7"/>
+ <path d="M-58 55Q-135 20-180 60L-160 100Q-105 100-58 100M55 55Q130 5 170 45L150 90Q100 92 55 105" fill="#202642" stroke="#8c8fc9" stroke-width="7"/>
+ <path d="M-75 150l-40 120 35 22 75-110M65 150l50 115-35 28-75-110" fill="#151b32" stroke="#7779b5" stroke-width="8"/>
+ <path d="M-70-25Q-100-115-10-140Q80-145 93-60L70 10Q5 55-62 0Z" fill="#242447" stroke="#aaa5eb" stroke-width="8"/>
+ <path d="M-80-65Q-145-135-65-190L-20-125Q-5-180 55-177L80-110Q20-125-5-60Z" fill="#7f70c8" stroke="#b9aaff" stroke-width="7"/>
+ <path d="M-45-10Q-85 40-120 15" fill="none" stroke="#8b7ad7" stroke-width="10"/>
+ <path d="M65-10Q95 30 125 0" fill="none" stroke="#8b7ad7" stroke-width="10"/>
+</g>
+<g fill="#c5d8ff" opacity=".55"><path d="M280 170l25-6-12 22zM720 380l22-8-8 24zM830 720l30-10-12 28zM300 760l18-8-8 20z"/></g>
+<rect width="1600" height="900" fill="#05091b" opacity=".18"/>
+</svg>
