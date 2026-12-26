@@ -1,0 +1,6 @@
+{
+  "models": {
+    "v": { "file": "v-robot-girl.glb", "scale": 1.18, "turn": 0, "lift": 1.17, "hand": [0.62, 1.12, 0.05] }
+  },
+  "sounds": {}
+}

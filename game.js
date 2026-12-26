@@ -8,7 +8,7 @@ try {
 }
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAssets } from './assets.js';
+import { createAssets } from './assets.js?v=51';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
@@ -609,6 +609,8 @@ async function restoreImportedNModel(){try{const b=await readNModelFile();if(b)a
 
 function applySkin(id,showToast=false){
  const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};selectedSkin=id;const u=player.userData;
+ // Take off any custom model first, and clear its weapon holder.
+ assets.detach(player);if(u.handHolder){player.remove(u.handHolder);u.handHolder=null}
  const previousBodyMaterial=u.bodyShell.material,bodyMaterial=new THREE.MeshStandardMaterial({color:skin.body,metalness:.58,roughness:.36});u.body.traverse(child=>{if(child.isMesh&&child.material===previousBodyMaterial)child.material=bodyMaterial});
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
  const eyeMaterial=new THREE.MeshStandardMaterial({color:skin.eye,emissive:skin.eye,emissiveIntensity:1.1,metalness:.2,roughness:.2});
@@ -1065,7 +1067,7 @@ function applySkin(id,showToast=false){
   add(new THREE.ConeGeometry(.035,.2,10),0xcbd4dc,.9,.12,-.58,0,0,Math.PI,.85);
  }
 
- specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
+ specialCooldown=0;updateSlots();if(assets.attach(player,id)){const hand=player.userData.custom.hand;if(hand){u.heldWeapon?.parent?.remove(u.heldWeapon);u.handHolder=new THREE.Group();u.handHolder.position.set(hand[0],hand[1]+.62,hand[2]-.16);player.add(u.handHolder);u.heldWeapon=buildHeldWeapon(u.handHolder,id,equippedWeaponId(id))}}$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
 // co-op state
