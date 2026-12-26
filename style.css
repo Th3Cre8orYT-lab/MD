@@ -260,8 +260,8 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
 
 
 /* Cinematic animated Copper-9 opening sequence */
-#introScreen.intro-screen{isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#25465b 0%,#0b1a2a 43%,#02050c 100%)}
-#introScreen.intro-screen::before{content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none;opacity:.5;background-image:radial-gradient(2px 2px at 12% 18%,#e8fbff 45%,transparent 60%),radial-gradient(1px 1px at 28% 72%,#b9efff 45%,transparent 60%),radial-gradient(2px 2px at 63% 31%,#fff 45%,transparent 60%),radial-gradient(1px 1px at 82% 84%,#b9efff 45%,transparent 60%),radial-gradient(1px 1px at 91% 12%,#fff 45%,transparent 60%);background-size:190px 190px,240px 240px,280px 280px,210px 210px,320px 320px;animation:intro-snow-drift 18s linear infinite}
+#introScreen.intro-screen{isolation:isolate;background:#02050c url("assets/episode8-space-intro.svg") center center / cover no-repeat}
+#introScreen.intro-screen::before{content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none;opacity:.24;background-image:radial-gradient(2px 2px at 12% 18%,#e8fbff 45%,transparent 60%),radial-gradient(1px 1px at 28% 72%,#b9efff 45%,transparent 60%),radial-gradient(2px 2px at 63% 31%,#fff 45%,transparent 60%),radial-gradient(1px 1px at 82% 84%,#b9efff 45%,transparent 60%),radial-gradient(1px 1px at 91% 12%,#fff 45%,transparent 60%);background-size:190px 190px,240px 240px,280px 280px,210px 210px,320px 320px;animation:intro-snow-drift 18s linear infinite}
 #introScreen.intro-screen::after{content:"";position:absolute;inset:-30% 0 auto;height:24%;z-index:3;pointer-events:none;background:linear-gradient(180deg,transparent,#75e8f233 48%,#d8fbff88 50%,#75e8f222 54%,transparent);filter:blur(2px);animation:intro-scan-sweep 5.5s ease-in-out infinite}
 #introScreen .intro-scanline{z-index:2;animation:intro-flicker 7s steps(1,end) infinite}
 #introScreen .intro-content{animation:intro-cinematic-arrive 1.25s cubic-bezier(.16,.8,.25,1) both;overflow:hidden}
