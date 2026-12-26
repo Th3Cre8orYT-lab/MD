@@ -12,7 +12,7 @@ export async function createAssets(THREE, scene, onError) {
   // Gives a one-piece model with no skeleton a pair of legs that can step.
   // Settings are in the model's own units: hip height, knee height, how far out
   // the legs reach, and how far back (so a tail behind them is left alone).
-  function rigLegs(scene, { hip, knee, width, back }) {
+  function rigLegs(scene, { hip, knee, width, back, center = 0, spread = .12 }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const ramp = (y, at) => THREE.MathUtils.clamp((at + .05 - y) / .1, 0, 1);
@@ -20,8 +20,8 @@ export async function createAssets(THREE, scene, onError) {
       const pos = mesh.geometry.attributes.position, index = [], weight = [];
       for (let i = 0; i < pos.count; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const thighBone = x < 0 ? 1 : 3;
-        const leg = Math.abs(x) < width && z > back ? ramp(y, hip) : 0, shin = leg ? ramp(y, knee) : 0;
+        const thighBone = x < center ? 1 : 3;
+        const leg = Math.abs(x - center) < width && z > back ? ramp(y, hip) : 0, shin = leg ? ramp(y, knee) : 0;
         index.push(0, thighBone, thighBone + 1, 0);
         weight.push(1 - leg, leg * (1 - shin), leg * shin, 0);
       }
@@ -29,8 +29,8 @@ export async function createAssets(THREE, scene, onError) {
       mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
       const bone = (name, px, py, parent) => { const b = new THREE.Bone(); b.name = name; b.position.set(px, py, 0); parent?.add(b); return b; };
       const base = bone('base', 0, 0);
-      const hipL = bone('hipL', -.12, hip, base), kneeL = bone('kneeL', 0, knee - hip, hipL);
-      const hipR = bone('hipR', .12, hip, base), kneeR = bone('kneeR', 0, knee - hip, hipR);
+      const hipL = bone('hipL', center - spread, hip, base), kneeL = bone('kneeL', 0, knee - hip, hipL);
+      const hipR = bone('hipR', center + spread, hip, base), kneeR = bone('kneeR', 0, knee - hip, hipR);
       const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
       skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
       skinned.add(base);
@@ -75,6 +75,7 @@ export async function createAssets(THREE, scene, onError) {
     root.scale.setScalar(cfg.scale ?? 1);
     root.rotation.y = THREE.MathUtils.degToRad(cfg.turn ?? 0);
     root.position.y = cfg.lift ?? 0;
+    root.position.x = cfg.shift ?? 0;
     root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
     const shown = group.children.map(c => [c, c.visible]);
     group.children.forEach(c => c.visible = false);

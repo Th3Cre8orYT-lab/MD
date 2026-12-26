@@ -8,7 +8,7 @@ try {
 }
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAssets } from './assets.js?v=52';
+import { createAssets } from './assets.js?v=53';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
@@ -281,7 +281,32 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  // The grip sits in the drone's palm; the business end points forward (+Z).
  part(new THREE.CylinderGeometry(.045,.055,.28,8),dark,[0,-.02,0],[0,0,0]);
  part(new THREE.BoxGeometry(.13,.07,.09),metal,[0,.13,0]);
- if(id==='n'){
+ if((id==='n'||id==='uzi')&&visual==='default'){
+  group.clear();
+  const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.2,emissive:0x1a2028});
+  const flat=(points,depth,bevel)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const p of points.slice(1))s.lineTo(...p);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return geo;};
+  const rod=(r,len,mat,y,z,x=0)=>part(new THREE.CylinderGeometry(r,r,len,14),mat,[x,y,z],[Math.PI/2,0,0]);
+  // Shape points are [forward, up].
+  if(id==='n'){
+   // Sword: wrapped grip, swept guard and a long split blade with a glowing core.
+   rod(.032,.26,dark,0,-.02);
+   for(let i=0;i<6;i++)part(new THREE.TorusGeometry(.035,.007,8,18),metal,[0,0,-.12+i*.04]);
+   part(new THREE.OctahedronGeometry(.055),glow,[0,0,-.18]);
+   part(flat([[.11,-.13],[.19,-.1],[.15,0],[.19,.1],[.11,.13],[.09,0]],.05,.008),metal,[0,0,0]);
+   for(const k of [-1,1])part(flat([[.16,k*.022],[.19,k*.066],[.68,k*.05],[.9,0],[.66,k*.018]],.016,.008),steel,[0,0,0]);
+   part(flat([[.16,-.014],[.68,-.01],[.76,0],[.68,.01],[.16,.014]],.012,.003),glow,[0,0,0]);
+  }else{
+   // Rail rifle: angled body, twin rails, charge coils, scope and grip.
+   part(flat([[-.2,-.02],[-.16,.12],[.2,.13],[.32,.08],[.3,-.01],[.06,-.02],[.02,-.06],[-.08,-.02]],.11,.012),dark,[0,0,0]);
+   part(flat([[-.06,0],[.02,0],[-.01,-.17],[-.09,-.16]],.06,.01),metal,[0,0,0]);
+   part(flat([[.1,-.02],[.2,-.02],[.21,-.13],[.11,-.13]],.07,.01),metal,[0,0,0]);
+   for(const y of [.025,.1])part(new THREE.BoxGeometry(.05,.026,.56),steel,[0,y,.56]);
+   rod(.014,.54,glow,.062,.56);
+   for(let i=0;i<5;i++)part(new THREE.TorusGeometry(.062,.012,8,20),metal,[0,.062,.37+i*.1]);
+   rod(.035,.22,metal,.18,.02);rod(.026,.008,glow,.18,.134);
+   for(const x of [-.064,.064])part(new THREE.BoxGeometry(.006,.022,.22),glow,[x,.06,.02]);
+  }
+ }else if(id==='n'){
   // N carries a bright, compact worker-sword with a guarded hilt.
   part(new THREE.BoxGeometry(.055,.08,.12),metal,[0,.15,.02]);
   part(new THREE.CylinderGeometry(.018,.045,.58,7),glow,[0,.18,.43],[Math.PI/2,0,0]);
@@ -514,7 +539,7 @@ function useSpecial(){
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
 }
 function setImportedCharacterVisibility(id){
- const u=player.userData;const useUzi=id==='uzi',useN=id==='n';
+ const u=player.userData;const useUzi=false,useN=false; // N and Uzi models now ship with the game
  if(u.importedUziModel)u.importedUziModel.visible=useUzi;
  if(u.importedNModel)u.importedNModel.visible=useN;
  const useImported=useUzi||useN;
@@ -1094,9 +1119,9 @@ const UPGRADES={armor:{name:'Armor plating',info:'+20 max HP'},power:{name:'Weap
 const MAX_UPGRADE=5;
 const maxHp=()=>100+progress.upgrades.armor*20,maxStamina=()=>100+progress.upgrades.stamina*25,powerBonus=()=>1+progress.upgrades.power*.1;
 const player=makeDrone('worker',0xe3e9ed);player.position.set(0,0,7);scene.add(player);applySkin('worker');
-restoreImportedUziModel();
+
 const uziModelInput=$('uziModelFile');if(uziModelInput)uziModelInput.addEventListener('change',async()=>{const file=uziModelInput.files?.[0];if(!file)return;const status=$('uziModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING UZI MODEL…';await saveUziModelFile(file);await installImportedUziModel(await file.arrayBuffer());if(selectedSkin!=='uzi')document.querySelector('.skin-choice[data-skin="uzi"]')?.click();}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{uziModelInput.value='';}});
-restoreImportedNModel();
+
 const nModelInput=$('nModelFile');if(nModelInput)nModelInput.addEventListener('change',async()=>{const file=nModelInput.files?.[0];if(!file)return;const status=$('nModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING N MODEL…';await saveNModelFile(file);await installImportedNModel(await file.arrayBuffer());if(selectedSkin!=='n')document.querySelector('.skin-choice[data-skin="n"]')?.click();}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{nModelInput.value='';}});
 let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=maxHp(),xp=progress.run.xp,level=progress.run.level,scrap=progress.run.scrap,kills=saved.kills,stamina=maxStamina(),sprinting=false,stepTimer=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
