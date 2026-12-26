@@ -519,6 +519,8 @@ function setImportedCharacterVisibility(id){
 // head, torso, arms and legs while keeping UVs/materials, then rotate each pivot.
 function buildImportedCharacterParts(model){
  const parts={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[],tail:[],coat:[]};
+ // N's uploaded GLB is one continuous, unrigged surface. Spatially cutting its triangles creates visible seams and detached body areas. Keep the original mesh intact until a real rig or connectivity-based split is available.
+ if(model.name==='Imported Meshy N'){model.userData.rigParts=parts;return;}
  const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
  for(const source of meshes){
   const g=source.geometry;if(!g?.attributes?.position)continue;
