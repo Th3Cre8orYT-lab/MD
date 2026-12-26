@@ -37,7 +37,7 @@ export async function createAssets(THREE, scene, onError) {
         // Keep vertices at the tail base attached to the body; only weight the actual tail farther from its root.
         const loose = tail && best < .5 ? smooth((tail.behind + .12 - p.z) / .3) * smooth((tailDistance - .06) / .10) : 0;
         if (loose > 0) {
-          const far = smooth((tailDistance - .22) / .35) * .65, first = limbs.length * 2 + 1;
+          const far = smooth((tailDistance - .22) / .35) * .65, first = limbs.length * 3 + 1;
           index.push(0, first, first + 1, 0);
           weight.push(1 - loose, loose * (1 - far), loose * far, 0);
         } else {
