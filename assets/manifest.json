@@ -1,6 +1,6 @@
 {
   "models": {
-    "v": { "file": "v-robot-girl.glb", "scale": 1.18, "turn": 0, "lift": 1.17, "hand": [0.62, 1.12, 0.05] }
+    "v": { "file": "v-robot-girl.glb", "scale": 1.18, "turn": 0, "lift": 1.17, "hand": [0.49, 1.09, 0.09], "legs": { "hip": -0.03, "knee": -0.4, "width": 0.28, "back": -0.11 } }
   },
   "sounds": {}
 }

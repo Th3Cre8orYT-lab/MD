@@ -8,6 +8,37 @@ export async function createAssets(THREE, scene, onError) {
   } catch (e) { onError('assets/manifest.json could not be read. Check for a missing comma or quote.'); }
 
   const loaded = {}, instances = new Set();
+
+  // Gives a one-piece model with no skeleton a pair of legs that can step.
+  // Settings are in the model's own units: hip height, knee height, how far out
+  // the legs reach, and how far back (so a tail behind them is left alone).
+  function rigLegs(scene, { hip, knee, width, back }) {
+    const meshes = [];
+    scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
+    const ramp = (y, at) => THREE.MathUtils.clamp((at + .05 - y) / .1, 0, 1);
+    for (const mesh of meshes) {
+      const pos = mesh.geometry.attributes.position, index = [], weight = [];
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        const thighBone = x < 0 ? 1 : 3;
+        const leg = Math.abs(x) < width && z > back ? ramp(y, hip) : 0, shin = leg ? ramp(y, knee) : 0;
+        index.push(0, thighBone, thighBone + 1, 0);
+        weight.push(1 - leg, leg * (1 - shin), leg * shin, 0);
+      }
+      mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+      mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+      const bone = (name, px, py, parent) => { const b = new THREE.Bone(); b.name = name; b.position.set(px, py, 0); parent?.add(b); return b; };
+      const base = bone('base', 0, 0);
+      const hipL = bone('hipL', -.12, hip, base), kneeL = bone('kneeL', 0, knee - hip, hipL);
+      const hipR = bone('hipR', .12, hip, base), kneeR = bone('kneeR', 0, knee - hip, hipR);
+      const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
+      skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
+      skinned.add(base);
+      mesh.parent.add(skinned); mesh.parent.remove(mesh);
+      skinned.updateMatrixWorld(true);
+      skinned.bind(new THREE.Skeleton([base, hipL, kneeL, hipR, kneeR]));
+    }
+  }
   const entries = Object.entries(manifest.models || {});
   let cloneScene = s => s.clone();
   if (entries.length) {
@@ -16,7 +47,11 @@ export async function createAssets(THREE, scene, onError) {
       cloneScene = (await import('three/addons/utils/SkeletonUtils.js')).clone;
       const loader = new GLTFLoader();
       await Promise.all(entries.map(async ([id, cfg]) => {
-        try { loaded[id] = { gltf: await loader.loadAsync('assets/' + cfg.file), cfg }; }
+        try {
+          const gltf = await loader.loadAsync('assets/' + cfg.file);
+          if (cfg.legs) rigLegs(gltf.scene, cfg.legs);
+          loaded[id] = { gltf, cfg };
+        }
         catch (e) { onError(`Model for "${id}" failed to load: assets/${cfg.file}`); }
       }));
     } catch (e) { onError('The model loader could not be downloaded. Using built-in shapes.'); }
@@ -50,7 +85,8 @@ export async function createAssets(THREE, scene, onError) {
       const clip = gltf.animations.find(c => c.name.toLowerCase() === wanted);
       if (clip) actions[state] = mixer.clipAction(clip);
     }
-    const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0 };
+    const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
+      legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
     inst.shown = shown;
     group.userData.custom = inst;
     instances.add(inst);
@@ -82,8 +118,17 @@ export async function createAssets(THREE, scene, onError) {
       if (Object.keys(inst.actions).length) continue;
       inst.time += dt;
       const walking = inst.state === 'walk';
-      inst.root.position.y = inst.lift + (walking ? Math.abs(Math.sin(inst.time * 10)) * .07 : Math.sin(inst.time * 2) * .012);
-      inst.root.rotation.z = walking ? Math.sin(inst.time * 10) * .035 : 0;
+      // Ease in and out of the walk so the legs don't snap.
+      inst.stride += ((walking ? 1 : 0) - inst.stride) * Math.min(1, dt * 10);
+      const step = inst.time * 9;
+      if (inst.legs) {
+        const [hipL, kneeL, hipR, kneeR] = inst.legs;
+        hipL.rotation.x = Math.sin(step) * .5 * inst.stride;
+        hipR.rotation.x = -Math.sin(step) * .5 * inst.stride;
+        kneeL.rotation.x = Math.max(0, Math.cos(step + Math.PI)) * .9 * inst.stride;
+        kneeR.rotation.x = Math.max(0, Math.cos(step)) * .9 * inst.stride;
+      }
+      inst.root.position.y = inst.lift + Math.abs(Math.cos(step)) * .04 * inst.stride + Math.sin(inst.time * 2) * .008;
       inst.root.rotation.x = inst.hold > 0 ? .18 * inst.hold / .45 : 0;
     }
   }

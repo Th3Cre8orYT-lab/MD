@@ -8,7 +8,7 @@ try {
 }
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAssets } from './assets.js?v=51';
+import { createAssets } from './assets.js?v=52';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
@@ -287,11 +287,19 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
   part(new THREE.CylinderGeometry(.018,.045,.58,7),glow,[0,.18,.43],[Math.PI/2,0,0]);
   part(new THREE.ConeGeometry(.045,.2,7),metal,[0,.18,.82],[Math.PI/2,0,0]);
   part(new THREE.BoxGeometry(.32,.055,.08),glow,[0,.15,.02]);
- }else if(id==='v'){
-  // V's pink-edged combat knife.
-  part(new THREE.BoxGeometry(.07,.055,.1),metal,[0,.13,.03]);
-  part(new THREE.BoxGeometry(.095,.055,.48),glow,[0,.15,.34]);
-  part(new THREE.ConeGeometry(.065,.22,5),metal,[0,.15,.69],[Math.PI/2,0,0]);
+ }else if(id==='v'&&visual==='default'){
+  // Combat knife: wrapped grip, curved crossguard and a bevelled blade with a glowing edge.
+  group.clear();
+  const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.2,emissive:0x1a2028});
+  const flat=(points,depth,bevel)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const p of points.slice(1))p.length===4?s.quadraticCurveTo(...p):s.lineTo(...p);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:16});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return geo;};
+  // Shape points are [along the blade, up].
+  part(new THREE.CylinderGeometry(.032,.036,.22,16),dark,[0,0,-.01],[Math.PI/2,0,0]);
+  for(let i=0;i<5;i++)part(new THREE.TorusGeometry(.036,.007,8,20),metal,[0,0,-.09+i*.04]);
+  part(new THREE.SphereGeometry(.042,16,12),metal,[0,0,-.14]);
+  part(flat([[.1,-.09],[.14,-.09],[.13,0,.16,.09],[.12,.09],[.09,0,.1,-.09]],.045,.008),metal,[0,0,0]);
+  part(flat([[.13,-.045],[.46,-.05],[.58,-.04,.66,.035],[.5,.045],[.13,.045]],.014,.01),steel,[0,0,0]);
+  part(flat([[.16,-.062],[.46,-.067],[.58,-.057,.66,.035],[.55,-.035,.46,-.047],[.16,-.042]],.01,.003),glow,[0,0,0]);
+  for(const side of [-1,1])part(new THREE.BoxGeometry(.004,.012,.3),dark,[side*.019,.012,.3]);
  }else if(id==='doll'){
   // Doll's crimson ritual dagger.
   part(new THREE.BoxGeometry(.24,.045,.07),glow,[0,.14,.04]);
