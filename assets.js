@@ -45,9 +45,11 @@ export async function createAssets(THREE, scene, onError) {
           if (lowerSegment) {
             // Keep most of the shin attached to the knee bone; blend into the ankle
             // only close to the actual ankle pivot to prevent the back of the ankle stretching.
-            const ankleBlend = THREE.MathUtils.smoothstep(segmentT, .78, 1);
-            index.push(0, first + 1, first + 2, 0);
-            weight.push(1 - best, best * (1 - ankleBlend), best * ankleBlend, 0);
+            // Keep the foot and ankle on the shin bone for now. The
+            // generated ankle pivot was pulling the foot sideways and stretching
+            // the ankle because this single-mesh model has no original joint data.
+            index.push(0, first + 1, first + 1, 0);
+            weight.push(1 - best, best, 0, 0);
           } else {
             const kneeBlend = THREE.MathUtils.smoothstep(segmentT, .68, 1);
             index.push(0, first, first + 1, 0);
@@ -249,18 +251,17 @@ export async function createAssets(THREE, scene, onError) {
       if (inst.limbs) {
         const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
         const rotate = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
-        // V's model is upright on the Y axis, so its legs must swing around Z.
-        // Rotating around X only moves them through depth, which looks like gliding.
-        // Drive a clear alternating stride at the hip and knee.
-        rotate(legL.top, 'z', s * .9);
-        rotate(legR.top, 'z', -s * .9);
+        // The model faces along Z: swing the legs around X so they move
+        // forward/back rather than sweeping sideways across the body.
+        rotate(legL.top, 'x', s * .48);
+        rotate(legR.top, 'x', -s * .48);
         const liftL = Math.max(0, -Math.cos(step));
         const liftR = Math.max(0, Math.cos(step));
-        rotate(legL.mid, 'z', liftL * 1.05 * inst.stride);
-        rotate(legR.mid, 'z', liftR * 1.05 * inst.stride);
-        // The feet extend along the model's X/Y plane; flex around Z so the toe rises.
-        rotate(legL.end, 'z', -liftL * .42 * inst.stride);
-        rotate(legR.end, 'z', -liftR * .42 * inst.stride);
+        rotate(legL.mid, 'x', liftL * .62 * inst.stride);
+        rotate(legR.mid, 'x', liftR * .62 * inst.stride);
+        // Keep the ankle rigid until the foot's actual pivot can be identified.
+        rotate(legL.end, 'x', 0);
+        rotate(legR.end, 'x', 0);
         // Arms counter-swing while walking, gently settle while idle, and move on attacks.
         const sway = Math.sin(inst.time * 2) * .045;
         const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
