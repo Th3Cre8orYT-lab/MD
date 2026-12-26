@@ -770,24 +770,26 @@ function applySkin(id,showToast=false){
   const knot=new THREE.Mesh(new THREE.SphereGeometry(.085,16,12),bowMat);knot.position.set(0,2.61,.19);u.accessory.add(knot);
  }
  if(id==='tessa'){
-  // Rounded white astronaut helmet: opaque rear shell, clear spherical front visor.
-  const whiteMat=new THREE.MeshStandardMaterial({color:0xf4f6f8,metalness:.28,roughness:.3});
-  const shell=new THREE.Mesh(new THREE.SphereGeometry(.66,40,28,Math.PI,Math.PI,0,Math.PI),whiteMat);
-  shell.position.set(0,2.08,-.015);shell.scale.set(1,1.08,1);u.accessory.add(shell);
-  const visorMat=new THREE.MeshPhysicalMaterial({color:0xc9f0ff,metalness:.08,roughness:.08,transparent:true,opacity:.2,transmission:.65,side:THREE.DoubleSide,depthWrite:false});
-  const visor=new THREE.Mesh(new THREE.SphereGeometry(.665,40,28,0,Math.PI,0,Math.PI),visorMat);
-  visor.position.set(0,2.08,-.015);visor.scale.set(1,1.08,1);u.accessory.add(visor);
-  const rimMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.42,roughness:.3});
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.59,.075,14,40),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.82,-.015);u.accessory.add(rim);
+  // Fully spherical white astronaut helmet with a solid glossy-black front faceplate.
+  const helmetCenter=new THREE.Vector3(0,2.08,-.015);
+  const helmetScale=new THREE.Vector3(1,1,1);
+  const whiteMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.24,roughness:.32,side:THREE.DoubleSide});
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(.67,48,32,Math.PI,Math.PI,0,Math.PI),whiteMat);
+  shell.position.copy(helmetCenter);shell.scale.copy(helmetScale);u.accessory.add(shell);
+  const visorMat=new THREE.MeshPhysicalMaterial({color:0x080a10,metalness:.62,roughness:.16,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide});
+  const visor=new THREE.Mesh(new THREE.SphereGeometry(.674,48,32,0,Math.PI,0,Math.PI),visorMat);
+  visor.position.copy(helmetCenter);visor.scale.copy(helmetScale);u.accessory.add(visor);
+  const rimMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.32,roughness:.28});
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.615,.055,16,48),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.82,-.015);u.accessory.add(rim);
   for(const side of [-1,1]){
-   const pod=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),rimMat);pod.position.set(side*.61,2.1,-.02);pod.scale.set(1,1,.8);u.accessory.add(pod);
-   const light=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfefff,emissiveIntensity:.8}));light.position.set(side*.68,2.1,.06);u.accessory.add(light);
+   const pod=new THREE.Mesh(new THREE.SphereGeometry(.125,24,18),rimMat);pod.position.set(side*.625,2.08,-.02);pod.scale.set(1,1,.9);u.accessory.add(pod);
+   const light=new THREE.Mesh(new THREE.SphereGeometry(.04,16,12),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xffffff,emissiveIntensity:.35}));light.position.set(side*.69,2.08,.045);u.accessory.add(light);
   }
-  // Tessa's white bow sits on the upper front of the helmet.
-  const bowMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.12,roughness:.28,emissive:0xffffff,emissiveIntensity:.12});
-  const leftBow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),bowMat);leftBow.position.set(-.2,2.55,.36);leftBow.scale.set(.2,.13,.075);leftBow.rotation.z=-.42;u.accessory.add(leftBow);
+  // Keep Tessa's signature white bow on the upper front of the helmet.
+  const bowMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.12,roughness:.28});
+  const leftBow=new THREE.Mesh(new THREE.SphereGeometry(1,24,18),bowMat);leftBow.position.set(-.2,2.55,.36);leftBow.scale.set(.2,.13,.075);leftBow.rotation.z=-.42;u.accessory.add(leftBow);
   const rightBow=leftBow.clone();rightBow.position.x=.2;rightBow.rotation.z=.42;u.accessory.add(rightBow);
-  const knot=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),bowMat);knot.position.set(0,2.55,.43);u.accessory.add(knot);
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.075,18,14),bowMat);knot.position.set(0,2.55,.43);u.accessory.add(knot);
  }
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
