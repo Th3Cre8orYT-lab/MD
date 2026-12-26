@@ -34,9 +34,9 @@ export async function createAssets(THREE, scene, onError) {
         // Tail: everything behind the body below the given height, looser further out.
         const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
         // Keep vertices at the tail base attached to the body; only weight the actual tail farther from its root.
-        const loose = tail && best < .5 && p.y < tail.below ? smooth((tail.behind - p.z) / .15) * smooth((tailDistance - .10) / .16) : 0;
+        const loose = tail && best < .5 ? smooth((tail.behind + .12 - p.z) / .3) * smooth((tailDistance - .06) / .10) : 0;
         if (loose > 0) {
-          const far = smooth((p.distanceTo(V(tail.root)) - .3) / .4), first = limbs.length * 2 + 1;
+          const far = smooth((tailDistance - .22) / .35) * .65, first = limbs.length * 2 + 1;
           index.push(0, first, first + 1, 0);
           weight.push(1 - loose, loose * (1 - far), loose * far, 0);
         } else {
@@ -228,11 +228,11 @@ export async function createAssets(THREE, scene, onError) {
       if (inst.tail) {
         // Slow swish when standing, quicker and wider when walking.
         const [tops, tips] = inst.tail, t = inst.time, w = inst.stride;
-        inst.swish = (inst.swish || 0) + dt * (2.2 + 4 * w);
-        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.035 + .018 * w); });
+        inst.swish = (inst.swish || 0) + dt * (1.1 + .65 * w);
+        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.025 + .01 * w); });
         tips.forEach(tip => {
-          tip.rotation.y = Math.sin(inst.swish - 1.1) * (.012 + .008 * w);
-          tip.rotation.x = Math.sin(t * 1.7) * .008;
+          tip.rotation.y = Math.sin(inst.swish - .65) * (.008 + .004 * w);
+          tip.rotation.x = Math.sin(t * 1.1) * .004;
         });
       }
       if (inst.limbs) {
@@ -248,7 +248,7 @@ export async function createAssets(THREE, scene, onError) {
         rotate(armL.top, 'x', -s * armL.swing + sway);
         rotate(armR.top, 'x', s * armR.swing - sway - .38 * strike);
         rotate(armL.mid, 'x', .08 + Math.max(0, s) * .22);
-        rotate(armR.mid, 'x', .08 + .09 * strike + Math.max(0, -s) * .12);
+        rotate(armR.mid, 'x', .08 + Math.max(0, -s) * .08);
       }
       // Keep the body level while walking; only a tiny idle sway remains.
       inst.root.position.y = inst.lift + Math.sin(inst.time * 2) * .004;
