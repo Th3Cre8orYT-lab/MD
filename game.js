@@ -229,6 +229,13 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
   model.rotation.x=base.rx-.08*stride+Math.sin(phase*2)*.025*stride;
   model.rotation.y=base.ry+Math.sin(time*.8+(model.userData.animPhase||0))*.035;
   model.rotation.z=base.rz+Math.sin(phase)*.055*stride+Math.sin(time*1.1)*.018*(1-stride);
+  const p=model.userData.rigParts||{},swing=Math.sin(phase)*stride,idle=Math.sin(time*1.7+(model.userData.animPhase||0));
+  (p.leftArm||[]).forEach(part=>{part.rotation.x=-swing*.48+idle*.025;part.rotation.z=-.035+Math.sin(time*1.3)*.018});
+  (p.rightArm||[]).forEach(part=>{part.rotation.x=swing*.48-idle*.025;part.rotation.z=.035-Math.sin(time*1.3)*.018});
+  (p.leftLeg||[]).forEach(part=>{part.rotation.x=swing*.68});
+  (p.rightLeg||[]).forEach(part=>{part.rotation.x=-swing*.68});
+  (p.head||[]).forEach(part=>{part.rotation.x=Math.sin(time*1.4)*.025;part.rotation.z=Math.sin(time*1.1)*.03});
+  (p.torso||[]).forEach(part=>{part.rotation.x=Math.sin(phase*2)*.018*stride;part.rotation.z=Math.sin(time*1.2)*.012});
   return;
  }
  if(!u.limbs)return;
@@ -501,6 +508,46 @@ function setImportedUziVisibility(id){
  (u.limbs||[]).forEach(p=>p.visible=!useImported);
  (u.wings||[]).forEach(p=>p.visible=!useImported);
  if(u.heldWeapon)u.heldWeapon.visible=!useImported;
+}
+// Best-effort procedural rig for a single-piece Meshy GLB: split triangles into
+// head, torso, arms and legs while keeping UVs/materials, then rotate each pivot.
+function buildImportedUziParts(model){
+ const parts={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[]};
+ const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
+ for(const source of meshes){
+  const g=source.geometry;if(!g?.attributes?.position)continue;
+  const pos=g.attributes.position,normal=g.attributes.normal,uv=g.attributes.uv,idx=g.index;
+  const box3=new THREE.Box3().setFromBufferAttribute(pos),size=box3.getSize(new THREE.Vector3());
+  const min=box3.min,max=box3.max,w=Math.max(size.x,.001),h=Math.max(size.y,.001);
+  const buckets={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[]};
+  const count=idx?idx.count:pos.count,triCount=Math.floor(count/3);
+  for(let t=0;t<triCount;t++){
+   const ids=[0,1,2].map(k=>idx?idx.getX(t*3+k):t*3+k);
+   const cx=ids.reduce((a,i)=>a+pos.getX(i),0)/3,cy=ids.reduce((a,i)=>a+pos.getY(i),0)/3;
+   const nx=(cx-min.x)/w,ny=(cy-min.y)/h;let key='torso';
+   if(ny>.79)key='head';
+   else if(ny<.39){key=cx<0?'leftLeg':'rightLeg'}
+   else if(ny>.38&&ny<.78&&Math.abs(nx-.5)>.22)key=cx<0?'leftArm':'rightArm';
+   buckets[key].push(...ids);
+  }
+  for(const [key,ids] of Object.entries(buckets)){
+   if(!ids.length)continue;
+   let pivot;
+   if(key==='head')pivot=new THREE.Vector3((min.x+max.x)/2,min.y+h*.84,(min.z+max.z)/2);
+   else if(key==='leftArm'||key==='rightArm')pivot=new THREE.Vector3((key==='leftArm'?min.x+w*.25:max.x-w*.25),min.y+h*.68,(min.z+max.z)/2);
+   else if(key==='leftLeg'||key==='rightLeg')pivot=new THREE.Vector3((key==='leftLeg'?min.x+w*.36:max.x-w*.36),min.y+h*.38,(min.z+max.z)/2);
+   else pivot=new THREE.Vector3((min.x+max.x)/2,min.y+h*.55,(min.z+max.z)/2);
+   const attrs={position:[],normal:[],uv:[]};
+   for(const i of ids){attrs.position.push(pos.getX(i)-pivot.x,pos.getY(i)-pivot.y,pos.getZ(i)-pivot.z);if(normal)attrs.normal.push(normal.getX(i),normal.getY(i),normal.getZ(i));if(uv)attrs.uv.push(uv.getX(i),uv.getY(i));}
+   const partGeo=new THREE.BufferGeometry();partGeo.setAttribute('position',new THREE.Float32BufferAttribute(attrs.position,3));
+   if(attrs.normal.length)partGeo.setAttribute('normal',new THREE.Float32BufferAttribute(attrs.normal,3));else partGeo.computeVertexNormals();
+   if(attrs.uv.length)partGeo.setAttribute('uv',new THREE.Float32BufferAttribute(attrs.uv,2));
+   const pivotGroup=new THREE.Group();pivotGroup.name='Uzi '+key;pivotGroup.position.copy(pivot);
+   const partMesh=new THREE.Mesh(partGeo,source.material);partMesh.castShadow=true;partMesh.receiveShadow=true;pivotGroup.add(partMesh);model.add(pivotGroup);parts[key].push(pivotGroup);
+  }
+  source.visible=false;
+ }
+ model.userData.rigParts=parts;
 }
 async function installImportedUziModel(buffer){
  const loader=new GLTFLoader();
