@@ -588,6 +588,103 @@ function applySkin(id,showToast=false){
  if(id==='j'){
   ribbon(0x273449,0,2.52,-.08,.72,.055,.08);
  }
+ if(id==='n'){
+  // Meshy-inspired N: long black pilot coat, plush collar, layered silver hair,
+  // illuminated aviator band, precision silver limbs and a segmented stinger tail.
+  const coatMat=new THREE.MeshStandardMaterial({color:0x11141a,metalness:.28,roughness:.78});
+  const coatEdge=new THREE.MeshStandardMaterial({color:0x303640,metalness:.62,roughness:.36});
+  const furMat=new THREE.MeshStandardMaterial({color:0xe5e1d7,roughness:.96});
+  const furLight=new THREE.MeshStandardMaterial({color:0xf4f0e8,roughness:.94});
+  const silverMat=new THREE.MeshStandardMaterial({color:0xcbd3d9,metalness:.82,roughness:.24});
+  const yellowMat=new THREE.MeshStandardMaterial({color:0xffd34f,emissive:0x9a650e,emissiveIntensity:.8,metalness:.35,roughness:.24});
+  const blackMat=new THREE.MeshStandardMaterial({color:0x080b11,metalness:.72,roughness:.28});
+  const detailPart=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m;};
+  // Tailored long coat: back, front skirts, lapels, seams and belt.
+  detailPart(new THREE.BoxGeometry(.57,.67,.13),coatMat,[0,1.17,-.015]);
+  for(const side of [-1,1]){
+   const skirt=detailPart(new THREE.BoxGeometry(.29,.76,.12),coatMat,[side*.16,.73,.025],[0,0,side*-.055]);
+   skirt.scale.x=1.04;
+   detailPart(new THREE.BoxGeometry(.075,.58,.035),coatEdge,[side*.285,.78,.09],[0,0,side*-.06]);
+   detailPart(new THREE.BoxGeometry(.13,.12,.19),coatMat,[side*.29,1.43,0],[0,0,side*-.12]);
+   detailPart(new THREE.BoxGeometry(.12,.12,.045),furLight,[side*.34,1.12,.09],[0,0,side*-.12]);
+   detailPart(new THREE.BoxGeometry(.035,.49,.035),coatEdge,[side*.19,.92,.105],[0,0,side*-.08]);
+   detailPart(new THREE.BoxGeometry(.055,.08,.035),yellowMat,[side*.21,1.12,.13]);
+  }
+  detailPart(new THREE.BoxGeometry(.055,.62,.035),silverMat,[0,1.08,.105]);
+  detailPart(new THREE.BoxGeometry(.18,.075,.035),coatEdge,[0,1.05,.13]);
+  detailPart(new THREE.BoxGeometry(.13,.1,.04),silverMat,[0,1.05,.16]);
+  // Plush high collar with many separate soft tufts, wrapping both shoulders.
+  for(let i=0;i<19;i++){
+   const t=i/18, angle=Math.PI*.12+t*Math.PI*.76;
+   const x=Math.cos(angle)*.34, z=.12+Math.sin(angle)*.13;
+   const y=1.48+Math.sin(t*Math.PI)*.045;
+   const tuft=detailPart(new THREE.SphereGeometry(1,10,8),i%3===0?furLight:furMat,[x,y,z]);
+   tuft.scale.set(.095,.12,.105);
+  }
+  for(const side of [-1,1])for(let i=0;i<4;i++){
+   const tuft=detailPart(new THREE.SphereGeometry(1,10,8),i%2?furMat:furLight,[side*(.34+i*.012),1.48-i*.045,.035]);
+   tuft.scale.set(.105,.095,.11);
+  }
+  // Cuffs and tapered metallic forearm armor, matching the model's polished silver.
+  for(const side of [-1,1]){
+   detailPart(new THREE.TorusGeometry(.082,.025,8,16),furLight,[side*.42,.82,.02],[0,0,Math.PI/2]);
+   const forearm=detailPart(new THREE.CylinderGeometry(.085,.115,.36,12),silverMat,[side*.43,.57,.015],[0,0,side*-.12]);
+   detailPart(new THREE.TorusGeometry(.09,.018,8,16),yellowMat,[side*.43,.39,.015],[0,0,Math.PI/2]);
+   // articulated finger plates
+   for(let f=-1;f<=1;f++)detailPart(new THREE.BoxGeometry(.035,.12,.035),silverMat,[side*.43+f*.045,.25,.075],[0,0,f*.12]);
+  }
+  // Silver shin guards, black knee pivots and yellow boot-toe markers.
+  for(const side of [-1,1]){
+   detailPart(new THREE.SphereGeometry(.105,14,10),blackMat,[side*.14,.56,.025]);
+   const shin=detailPart(new THREE.CylinderGeometry(.07,.105,.38,12),silverMat,[side*.145,.31,.035],[0,0,side*-.04]);
+   detailPart(new THREE.BoxGeometry(.12,.055,.2),blackMat,[side*.145,.085,.09]);
+   for(let k=-1;k<=1;k++)detailPart(new THREE.BoxGeometry(.035,.045,.025),yellowMat,[side*.145+k*.045,.08,.195]);
+  }
+  // Soft layered silver hair around the crown and nape, with swept fringe locks.
+  const hairBase=0xd7d9d8, hairHi=0xf0eee8, hairShade=0xaeb6bc;
+  const crown=detailPart(new THREE.SphereGeometry(1,22,16),hairBase,[0,2.26,-.025]);crown.scale.set(.37,.25,.31);
+  for(let i=0;i<13;i++){
+   const a=i/13*Math.PI*2;
+   const lock=detailPart(new THREE.SphereGeometry(1,12,10),i%3===0?hairHi:hairBase,[Math.cos(a)*.27,2.18+(i%4)*.045,Math.sin(a)*.22-.025],[0,0,Math.cos(a)*-.25]);
+   lock.scale.set(.16,.13,.19);
+  }
+  for(let i=0;i<6;i++){
+   const x=-.25+i*.1;
+   const fringe=detailPart(new THREE.SphereGeometry(1,12,10),i%2?hairBase:hairHi,[x,2.14+Math.abs(x)*.14,.255],[0,0,-.28-x*.5]);
+   fringe.scale.set(.13,.19,.105);
+  }
+  for(const side of [-1,1])for(let i=0;i<3;i++){
+   const sideLock=detailPart(new THREE.SphereGeometry(1,12,10),i===1?hairHi:hairShade,[side*(.31+i*.018),2.02-i*.09,.035]);
+   sideLock.scale.set(.105,.18,.13);
+  }
+  // Aviator headband with separate glowing yellow lenses around the crown.
+  const band=detailPart(new THREE.TorusGeometry(.355,.045,8,32),blackMat,[0,2.29,-.01],[Math.PI/2,0,0]);
+  band.scale.set(1,1,.92);
+  for(let i=0;i<7;i++){
+   const a=Math.PI*.12+i/6*Math.PI*.76;
+   const lamp=detailPart(new THREE.SphereGeometry(1,12,8),yellowMat,[Math.cos(a)*.34,2.31+Math.sin(a)*.19,.17]);
+   lamp.scale.set(.052,.042,.025);
+  }
+  // Long curved segmented black cable tail, yellow segment markers and bright stinger.
+  const tailCurve=new THREE.CatmullRomCurve3([
+   new THREE.Vector3(.12,1.04,-.12),new THREE.Vector3(.34,.92,-.34),
+   new THREE.Vector3(.58,.67,-.48),new THREE.Vector3(.72,.48,-.25),
+   new THREE.Vector3(.78,.64,.02),new THREE.Vector3(.86,.88,.13)
+  ]);
+  detailPart(new THREE.TubeGeometry(tailCurve,42,.052,10,false),blackMat,[0,0,0]);
+  for(let i=0;i<=17;i++){
+   const t=i/18, p=tailCurve.getPoint(t);
+   const joint=detailPart(new THREE.SphereGeometry(1,10,8),i%3===0?coatEdge:blackMat,[p.x,p.y,p.z]);
+   joint.scale.set(.064,.064,.064);
+   if(i%2===0){const mark=detailPart(new THREE.SphereGeometry(1,8,6),yellowMat,[p.x,p.y,p.z+.025]);mark.scale.set(.018,.018,.018);}
+  }
+  const tip=tailCurve.getPoint(1);
+  const canister=detailPart(new THREE.CylinderGeometry(.085,.085,.22,12),yellowMat,[tip.x,tip.y-.11,tip.z],[0,0,Math.PI/2]);
+  detailPart(new THREE.CylinderGeometry(.035,.055,.16,8),blackMat,[tip.x,tip.y-.28,tip.z],[0,0,Math.PI/2]);
+  detailPart(new THREE.ConeGeometry(.045,.2,8),yellowMat,[tip.x,tip.y-.44,tip.z],[0,0,Math.PI/2]);
+  // Distinctive yellow upper-arm identification patch.
+  detailPart(new THREE.BoxGeometry(.16,.19,.025),yellowMat,[-.39,1.42,.085],[0,0,-.12]);
+ }
  if(id==='doll'){
   // Traditional Russian ushanka: soft dark fur band and ear flaps.
   const fur=0x25242b;
