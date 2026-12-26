@@ -12,7 +12,7 @@ export async function createAssets(THREE, scene, onError) {
   // Rigs a one-piece model from measured joint positions (model units). Each limb is
   // [top, middle, end, radius, swing]; only vertices close to those lines move, so
   // coats and tails that pass nearby are not dragged along.
-  function rigLimbs(scene, { legs, arms, tail, legWeighting }) {
+  function rigLimbs(scene, { legs, arms, tail }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const V = p => new THREE.Vector3(...p), smooth = v => THREE.MathUtils.smoothstep(v, 0, 1);
@@ -24,26 +24,11 @@ export async function createAssets(THREE, scene, onError) {
       for (let i = 0; i < pos.count; i++) {
         p.fromBufferAttribute(pos, i);
         let best = 0, limb = 0, segmentT = 0, lowerSegment = false;
-        let sideLeg = null;
-        if (legWeighting) {
-          const leftDistance = Math.abs(p.x - legWeighting.leftX);
-          const rightDistance = Math.abs(p.x - legWeighting.rightX);
-          const leftSide = leftDistance <= rightDistance;
-          const distance = Math.min(leftDistance, rightDistance);
-          const leg = distance < legWeighting.width && p.z > legWeighting.back
-            ? THREE.MathUtils.clamp((legWeighting.hip + .05 - p.y) / .1, 0, 1) : 0;
-          if (leg > 0) {
-            const shin = THREE.MathUtils.clamp((legWeighting.knee + .05 - p.y) / .1, 0, 1);
-            sideLeg = { leftSide, leg, shin };
-            best = leg;
-            limb = leftSide ? 0 : 1;
-          }
-        }
         limbs.forEach((l, k) => {
-          if (legWeighting && k < 2) return;
           const up = measure(l.top, l.mid), down = measure(l.mid, l.end);
           const useLower = down.d < up.d, chosen = useLower ? down : up;
-          let w = smooth(1 - (chosen.d - l.radius) / .045);
+          const falloff = k < 2 ? .10 : .045;
+          let w = smooth(1 - (chosen.d - l.radius) / falloff);
           // Keep the shoulder/hip firmly attached, then blend smoothly through each joint.
           if (!useLower) w *= smooth(chosen.t / .5);
           if (w > best && !sideLeg) { best = w; limb = k; segmentT = chosen.t; lowerSegment = useLower; }
@@ -52,11 +37,7 @@ export async function createAssets(THREE, scene, onError) {
         const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
         // Keep vertices at the tail base attached to the body; only weight the actual tail farther from its root.
         const loose = tail && best < .5 ? smooth((tail.behind + .12 - p.z) / .3) * smooth((tailDistance - .06) / .10) : 0;
-        if (sideLeg) {
-          const first = (sideLeg.leftSide ? 0 : 1) * 3 + 1;
-          index.push(0, first, first + 1, 0);
-          weight.push(1 - sideLeg.leg, sideLeg.leg * (1 - sideLeg.shin), sideLeg.leg * sideLeg.shin, 0);
-        } else if (loose > 0) {
+        if (loose > 0) {
           const far = smooth((tailDistance - .22) / .35) * .65, first = limbs.length * 3 + 1;
           index.push(0, first, first + 1, 0);
           weight.push(1 - loose, loose * (1 - far), loose * far, 0);
