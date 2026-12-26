@@ -106,6 +106,14 @@
           ],
           "behind": -0.1,
           "below": 0.25
+        },
+        "legWeighting": {
+          "leftX": -0.56,
+          "rightX": 0.25,
+          "hip": -0.34,
+          "knee": -0.65,
+          "width": 0.28,
+          "back": -0.11
         }
       }
     },
