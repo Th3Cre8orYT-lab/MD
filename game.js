@@ -602,6 +602,35 @@ function applySkin(id,showToast=false){
   add(new THREE.CylinderGeometry(.105,.105,.035,5),0xff5967,0,2.49,.414,Math.PI/2,0,0);
  }
  if(id==='cyn'){
+  // Cyn's recognizable pale silver-white hairstyle: rounded crown, forehead fringe and long side locks.
+  const hairWhite=0xd8d8d2, hairShade=0xb9b9b4;
+  const crown=puff(hairWhite,0,2.43,-.075,.49,.22,.43);
+  lock(hairWhite,-.34,2.17,.13,.17,.3,.19,-.12);
+  lock(hairWhite,.34,2.17,.13,.17,.3,.19,.12);
+  for(let i=0;i<5;i++){
+   const x=(i-2)*.145;
+   const bang=lock(i%2?hairWhite:hairShade,x,2.23,.365,.105,.22,.09,-x*.38,.05);
+   bang.rotation.z=-x*.38;
+  }
+  // Longer locks fall beside the face and down toward the shoulders.
+  for(const side of [-1,1]){
+   lock(hairWhite,side*.43,1.83,.02,.15,.47,.17,side*.1);
+   lock(hairShade,side*.46,1.55,-.005,.12,.28,.15,side*.08);
+  }
+ }
+ if(id==='tessa'){
+  // Clear astronaut bubble helmet with a visible face, padded rim and side fittings.
+  const glass=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshPhysicalMaterial({color:0xbfeeff,metalness:.08,roughness:.08,transmission:.72,transparent:true,opacity:.24,thickness:.08,depthWrite:false}));
+  glass.position.set(0,2.08,-.015);glass.scale.set(.59,.67,.57);u.accessory.add(glass);
+  const rimMat=new THREE.MeshStandardMaterial({color:0xbfcbd4,metalness:.78,roughness:.24});
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.54,.065,12,32),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.83,-.015);rim.scale.set(1,1,.98);u.accessory.add(rim);
+  const topRing=new THREE.Mesh(new THREE.TorusGeometry(.23,.035,10,24),rimMat);topRing.position.set(0,2.68,-.015);topRing.rotation.x=Math.PI/2;u.accessory.add(topRing);
+  for(const side of [-1,1]){
+   const pod=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.13,16),rimMat);pod.rotation.z=Math.PI/2;pod.position.set(side*.57,2.12,-.015);u.accessory.add(pod);
+   const light=new THREE.Mesh(new THREE.SphereGeometry(.045,12,10),new THREE.MeshStandardMaterial({color:0x9ff5ff,emissive:0x48cfff,emissiveIntensity:1.4}));light.position.set(side*.64,2.12,.015);u.accessory.add(light);
+  }
+ }
+ if(id==='cyn'){
   // Oversized black bow and stitched-looking dark dress trim.
   // Distinct glowing Solver X eyes layered over the visor.
   const xmat=new THREE.MeshStandardMaterial({color:0xffdf58,emissive:0xff9b22,emissiveIntensity:2.8,metalness:.08,roughness:.18});
