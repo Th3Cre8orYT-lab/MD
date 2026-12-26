@@ -171,7 +171,7 @@ export async function createAssets(THREE, scene, onError) {
     // for each mesh, so animate every matching bone instead of only the first.
     const boneGroups = {}, tailBones = { top: [], tip: [] };
     root.traverse(o => {
-      const match = /^limb(\\d+)(b)?$/.exec(o.name);
+      const match = /^limb(\d+)(b)?$/.exec(o.name);
       if (match) {
         const k = Number(match[1]);
         (boneGroups[k] ||= { top: [], mid: [] })[match[2] ? 'mid' : 'top'].push(o);
