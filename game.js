@@ -492,7 +492,6 @@ function applySkin(id,showToast=false){
   // Oversized purple hood and jagged purple hair make Uzi's silhouette distinct.
   add(new THREE.BoxGeometry(1.02,.94,.72),0x34294d,0,2.02,-.29);
   add(new THREE.BoxGeometry(.9,.17,.62),0x4d3c70,0,2.37,-.08);
-  for(const [x,y,z,sx,sy,sz,rz] of [[-.3,2.48,-.12,.17,.58,.16,-.32],[-.12,2.53,-.12,.16,.62,.16,-.12],[.08,2.51,-.12,.17,.58,.16,.12],[.28,2.46,-.12,.18,.5,.16,.32]])spike(0x8e65c8,x,y,z,sx,sy,sz,0,rz);
   for(const side of [-1,1])add(new THREE.BoxGeometry(.16,.42,.18),0x8e65c8,side*.4,2.14,-.12,0,0,side*.12);
   add(new THREE.BoxGeometry(.62,.1,.06),0xc58aff,0,1.88,.31);
   add(new THREE.BoxGeometry(.28,.12,.12),0x9c70df,0,1.04,.28);
@@ -509,7 +508,6 @@ function applySkin(id,showToast=false){
  if(id==='v'){
   // Long swept blonde hair, side locks and pink accents.
   add(new THREE.BoxGeometry(.88,.22,.72),0xe8d8a8,0,2.34,-.08);
-  for(const [x,y,z,rz] of [[-.34,2.18,.12,-.35],[.34,2.18,.12,.35],[-.48,1.98,-.02,-.18],[.48,1.98,-.02,.18],[0,2.48,-.12,0]])spike(0xf0dfb5,x,y,z,.17,.55,.18,0,rz);
   add(new THREE.BoxGeometry(.78,.08,.16),0xff5d9a,0,2.29,-.25);
   add(new THREE.BoxGeometry(.14,.38,.12),0xff5d9a,0,1.73,.29);
  }
@@ -554,9 +552,6 @@ function applySkin(id,showToast=false){
  }
  if(id==='v'){
   // Longer blonde side locks and a fitted black collar.
-  for(const side of [-1,1]){
-   const lock=add(new THREE.SphereGeometry(1,16,12),0xf0dfb5,side*.43,1.91,-.02,0,0,side*.12);lock.scale.set(.15,.38,.18);
-  }
   add(new THREE.TorusGeometry(.3,.075,8,18),0x25232a,0,1.55,-.02,Math.PI/2);
   add(new THREE.BoxGeometry(.24,.16,.1),0xff5d9a,0,1.12,.3);
  }
@@ -589,14 +584,12 @@ function applySkin(id,showToast=false){
  const ribbon=(color,x,y,z,w,h,d,rz=0)=>add(new THREE.BoxGeometry(w,h,d),color,x,y,z,0,0,rz);
  if(id==='uzi'){
   // Smooth violet crown; keep pointed strands away from Uzi's forehead and visor.
-  puff(0x7449aa,0,2.43,-.13,.34,.16,.22);
   ribbon(0x34294d,0,1.56,.17,.72,.22,.3);
  }
  if(id==='n'){
   ribbon(0xffd34f,0,2.39,.31,.18,.07,.035);
  }
  if(id==='v'){
-  for(let i=0;i<5;i++)lock(0xf5e6bf,(i-2)*.14,2.43,-.12,.1,.26,.13,(i-2)*-.12);
   ribbon(0xff5d9a,0,2.24,.31,.72,.055,.04);
  }
  if(id==='j'){
