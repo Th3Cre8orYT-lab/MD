@@ -167,16 +167,18 @@ export async function createAssets(THREE, scene, onError) {
     }
     // A model may contain several meshes. rigLimbs creates a matching bone set
     // for each mesh, so animate every matching bone instead of only the first.
-    const boneGroups = {};
+    const boneGroups = {}, tailBones = { top: [], tip: [] };
     root.traverse(o => {
       const match = /^limb(\\d+)(b)?$/.exec(o.name);
       if (match) {
         const k = Number(match[1]);
         (boneGroups[k] ||= { top: [], mid: [] })[match[2] ? 'mid' : 'top'].push(o);
       }
+      if (o.name === 'tail') tailBones.top.push(o);
+      if (o.name === 'tailTip') tailBones.tip.push(o);
     });
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
-      tail: cfg.rig?.tail ? [root.getObjectsByProperty('name', 'tail'), root.getObjectsByProperty('name', 'tailTip')] : null,
+      tail: cfg.rig?.tail ? [tailBones.top, tailBones.tip] : null,
       limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: boneGroups[k]?.top || [], mid: boneGroups[k]?.mid || [], swing: l[4] })) : null,
       handBone: cfg.rig?.handLimb !== undefined ? (boneGroups[cfg.rig.handLimb]?.mid?.[0] || null) : null,
       legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
@@ -223,11 +225,13 @@ export async function createAssets(THREE, scene, onError) {
       }
       if (inst.tail) {
         // Slow swish when standing, quicker and wider when walking.
-        const [top, tip] = inst.tail, t = inst.time, w = inst.stride;
+        const [tops, tips] = inst.tail, t = inst.time, w = inst.stride;
         inst.swish = (inst.swish || 0) + dt * (2.2 + 4 * w);
-        top.rotation.y = Math.sin(inst.swish) * (.16 + .1 * w);
-        tip.rotation.y = Math.sin(inst.swish - 1.1) * (.2 + .1 * w);
-        tip.rotation.x = Math.sin(t * 1.7) * .08;
+        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.16 + .1 * w); });
+        tips.forEach(tip => {
+          tip.rotation.y = Math.sin(inst.swish - 1.1) * (.2 + .1 * w);
+          tip.rotation.x = Math.sin(t * 1.7) * .08;
+        });
       }
       if (inst.limbs) {
         const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
