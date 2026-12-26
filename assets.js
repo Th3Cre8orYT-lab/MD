@@ -248,7 +248,8 @@ export async function createAssets(THREE, scene, onError) {
         rotate(armL.mid, 'x', .08 + Math.max(0, s) * .22);
         rotate(armR.mid, 'x', .08 + .28 * strike + Math.max(0, -s) * .2);
       }
-      inst.root.position.y = inst.lift + Math.abs(Math.cos(step)) * .04 * inst.stride + Math.sin(inst.time * 2) * .008;
+      // Keep the body level while walking; only a tiny idle sway remains.
+      inst.root.position.y = inst.lift + Math.sin(inst.time * 2) * .004;
       inst.root.rotation.x = inst.hold > 0 ? .18 * inst.hold / .45 : 0;
     }
   }
