@@ -229,10 +229,10 @@ export async function createAssets(THREE, scene, onError) {
         // Slow swish when standing, quicker and wider when walking.
         const [tops, tips] = inst.tail, t = inst.time, w = inst.stride;
         inst.swish = (inst.swish || 0) + dt * (2.2 + 4 * w);
-        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.07 + .045 * w); });
+        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.035 + .018 * w); });
         tips.forEach(tip => {
-          tip.rotation.y = Math.sin(inst.swish - 1.1) * (.08 + .045 * w);
-          tip.rotation.x = Math.sin(t * 1.7) * .035;
+          tip.rotation.y = Math.sin(inst.swish - 1.1) * (.012 + .008 * w);
+          tip.rotation.x = Math.sin(t * 1.7) * .008;
         });
       }
       if (inst.limbs) {
@@ -246,9 +246,9 @@ export async function createAssets(THREE, scene, onError) {
         const sway = Math.sin(inst.time * 2) * .045;
         const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
         rotate(armL.top, 'x', -s * armL.swing + sway);
-        rotate(armR.top, 'x', s * armR.swing - sway - 1.1 * strike);
+        rotate(armR.top, 'x', s * armR.swing - sway - .38 * strike);
         rotate(armL.mid, 'x', .08 + Math.max(0, s) * .22);
-        rotate(armR.mid, 'x', .08 + .28 * strike + Math.max(0, -s) * .2);
+        rotate(armR.mid, 'x', .08 + .09 * strike + Math.max(0, -s) * .12);
       }
       // Keep the body level while walking; only a tiny idle sway remains.
       inst.root.position.y = inst.lift + Math.sin(inst.time * 2) * .004;
