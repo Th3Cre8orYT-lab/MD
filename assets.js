@@ -32,7 +32,9 @@ export async function createAssets(THREE, scene, onError) {
           if (w > best) { best = w; limb = k; lower = up.d <= down.d ? smooth((up.t - .8) / .2) * .5 : .5 + smooth(down.t / .2) * .5; }
         });
         // Tail: everything behind the body below the given height, looser further out.
-        const loose = tail && best < .5 && p.y < tail.below ? smooth((tail.behind - p.z) / .15) : 0;
+        const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
+        // Keep vertices at the tail base attached to the body; only weight the actual tail farther from its root.
+        const loose = tail && best < .5 && p.y < tail.below ? smooth((tail.behind - p.z) / .15) * smooth((tailDistance - .10) / .16) : 0;
         if (loose > 0) {
           const far = smooth((p.distanceTo(V(tail.root)) - .3) / .4), first = limbs.length * 2 + 1;
           index.push(0, first, first + 1, 0);
@@ -227,10 +229,10 @@ export async function createAssets(THREE, scene, onError) {
         // Slow swish when standing, quicker and wider when walking.
         const [tops, tips] = inst.tail, t = inst.time, w = inst.stride;
         inst.swish = (inst.swish || 0) + dt * (2.2 + 4 * w);
-        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.16 + .1 * w); });
+        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.07 + .045 * w); });
         tips.forEach(tip => {
-          tip.rotation.y = Math.sin(inst.swish - 1.1) * (.2 + .1 * w);
-          tip.rotation.x = Math.sin(t * 1.7) * .08;
+          tip.rotation.y = Math.sin(inst.swish - 1.1) * (.08 + .045 * w);
+          tip.rotation.x = Math.sin(t * 1.7) * .035;
         });
       }
       if (inst.limbs) {
