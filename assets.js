@@ -251,16 +251,16 @@ export async function createAssets(THREE, scene, onError) {
         const rotate = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
         // V's model is upright on the Y axis, so its legs must swing around Z.
         // Rotating around X only moves them through depth, which looks like gliding.
-        rotate(legL.top, 'z', s * .56 * Math.max(.9, legL.swing));
-        rotate(legR.top, 'z', -s * .56 * Math.max(.9, legR.swing));
-        // Bend the knee more during the lifted half of each step.
-        rotate(legL.mid, 'z', Math.max(0, -Math.cos(step)) * .82 * inst.stride);
-        rotate(legR.mid, 'z', Math.max(0, Math.cos(step)) * .82 * inst.stride);
-        // Counter-flex the ankle so the foot clears the ground instead of dragging.
-        // Feet point forward along the model's depth axis, so flex the ankle around X
-        // to lift the toe; Z rotation only twists the foot sideways.
-        rotate(legL.end, 'x', -Math.max(0, -Math.cos(step)) * .48 * inst.stride);
-        rotate(legR.end, 'x', -Math.max(0, Math.cos(step)) * .48 * inst.stride);
+        // Drive a clear alternating stride at the hip and knee.
+        rotate(legL.top, 'z', s * .9);
+        rotate(legR.top, 'z', -s * .9);
+        const liftL = Math.max(0, -Math.cos(step));
+        const liftR = Math.max(0, Math.cos(step));
+        rotate(legL.mid, 'z', liftL * 1.05 * inst.stride);
+        rotate(legR.mid, 'z', liftR * 1.05 * inst.stride);
+        // The feet extend along the model's X/Y plane; flex around Z so the toe rises.
+        rotate(legL.end, 'z', -liftL * .42 * inst.stride);
+        rotate(legR.end, 'z', -liftR * .42 * inst.stride);
         // Arms counter-swing while walking, gently settle while idle, and move on attacks.
         const sway = Math.sin(inst.time * 2) * .045;
         const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
