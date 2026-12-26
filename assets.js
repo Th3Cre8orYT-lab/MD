@@ -257,8 +257,10 @@ export async function createAssets(THREE, scene, onError) {
         rotate(legL.mid, 'z', Math.max(0, -Math.cos(step)) * .82 * inst.stride);
         rotate(legR.mid, 'z', Math.max(0, Math.cos(step)) * .82 * inst.stride);
         // Counter-flex the ankle so the foot clears the ground instead of dragging.
-        rotate(legL.end, 'z', -Math.max(0, -Math.cos(step)) * .22 * inst.stride);
-        rotate(legR.end, 'z', -Math.max(0, Math.cos(step)) * .22 * inst.stride);
+        // Feet point forward along the model's depth axis, so flex the ankle around X
+        // to lift the toe; Z rotation only twists the foot sideways.
+        rotate(legL.end, 'x', -Math.max(0, -Math.cos(step)) * .48 * inst.stride);
+        rotate(legR.end, 'x', -Math.max(0, Math.cos(step)) * .48 * inst.stride);
         // Arms counter-swing while walking, gently settle while idle, and move on attacks.
         const sway = Math.sin(inst.time * 2) * .045;
         const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
