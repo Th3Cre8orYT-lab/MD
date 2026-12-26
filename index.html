@@ -87,8 +87,8 @@
 <section class="weapon-shop" aria-label="Custom Uzi model importer">
  <div class="shop-heading"><span>UZI MODEL IMPORT</span><b>3D GLB</b></div>
  <small class="shop-subtitle">Replace Uzi's default character with your own detailed Meshy model. Choose the .glb file saved on this device.</small>
- <input id="uziModelFile" type="file" accept=".glb,model/gltf-binary" hidden>
- <button id="uziModelImportBtn" class="secondary-btn" type="button">IMPORT UZI .GLB MODEL</button>
+ <input id="uziModelFile" type="file" accept=".glb,model/gltf-binary" aria-label="Choose Uzi GLB model" style="position:absolute;width:1px;height:1px;opacity:0.01;overflow:hidden;clip-path:inset(50%);">
+ <label id="uziModelImportBtn" class="secondary-btn" for="uziModelFile" style="display:block;text-align:center;cursor:pointer">IMPORT UZI .GLB MODEL</label>
  <small id="uziModelStatus" aria-live="polite">NO CUSTOM UZI MODEL INSTALLED</small>
  </section>
 
