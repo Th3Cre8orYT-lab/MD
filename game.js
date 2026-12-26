@@ -606,6 +606,19 @@ function applySkin(id,showToast=false){
  }
  if(id==='doll'){
   for(let i=0;i<5;i++){const x=(i-2)*.16;lock(0xb94350,x,2.17,.27,.11,.34,.12,(i-2)*-.1);}
+  // Traditional Russian ushanka: soft dark fur band and ear flaps with a crimson crown.
+  const fur=0x25242b, redCloth=0x842b39;
+  const crown=add(new THREE.SphereGeometry(1,20,14),redCloth,0,2.66,-.075);
+  crown.scale.set(.47,.23,.39);
+  const brim=add(new THREE.BoxGeometry(.98,.16,.76),fur,0,2.49,-.045);
+  const frontBand=add(new THREE.BoxGeometry(.9,.13,.12),fur,0,2.48,.335);
+  for(const side of [-1,1]){
+   const flap=add(new THREE.SphereGeometry(1,16,12),fur,side*.46,2.23,-.045);
+   flap.scale.set(.15,.31,.19);
+   add(new THREE.BoxGeometry(.12,.24,.12),fur,side*.46,2.12,.12,0,0,side*-.08);
+  }
+  // Small red star badge on the front of the hat.
+  add(new THREE.CylinderGeometry(.105,.105,.035,5),0xff5967,0,2.49,.414,Math.PI/2,0,0);
  }
  if(id==='cyn'){
   // Oversized black bow and stitched-looking dark dress trim.
