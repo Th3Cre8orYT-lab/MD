@@ -717,23 +717,43 @@ function applySkin(id,showToast=false){
  if(expressionPart==='angry'){for(const x of [-.19,.19])add(new THREE.BoxGeometry(.2,.045,.06),skin.accent,x,2.22,.44)}
  if(expressionPart==='surprised')add(new THREE.SphereGeometry(.09,10,8),skin.accent,0,1.88,.44);
 
- // Rebuild signature head accessories after workshop styling so saved hair/head options cannot hide them.
+ // Rebuild signature head accessories after workshop styling so saved editor options cannot hide them.
  if(id==='cyn'){
-  const hairWhite=0xe1e2df,hairShade=0xbfc2c2;
-  const puff=(color,x,y,z,sx,sy,sz)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshStandardMaterial({color,roughness:.72}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;u.accessory.add(m);return m};
-  const lock=(color,x,y,z,sx,sy,sz,rz=0)=>{const m=puff(color,x,y,z,sx,sy,sz);m.rotation.z=rz;return m};
-  puff(hairWhite,0,2.43,-.075,.49,.22,.43);
-  lock(hairWhite,-.34,2.17,.13,.17,.3,.19,-.12);lock(hairWhite,.34,2.17,.13,.17,.3,.19,.12);
-  for(let i=0;i<5;i++){const x=(i-2)*.145;lock(i%2?hairWhite:hairShade,x,2.23,.365,.105,.22,.09,-x*.38)}
-  for(const side of [-1,1]){lock(hairWhite,side*.43,1.83,.02,.15,.47,.17,side*.1);lock(hairShade,side*.46,1.55,-.005,.12,.28,.15,side*.08)}
+  const hairWhite=0xe4e5e2,hairShade=0xc7c9c7;
+  const puff=(color,x,y,z,sx,sy,sz,rz=0)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshStandardMaterial({color,roughness:.82}));m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;m.castShadow=true;u.accessory.add(m);return m};
+  // Smooth continuous-looking bob with rounded crown and gently curved fringe.
+  puff(hairWhite,0,2.43,-.07,.5,.24,.43);
+  puff(hairWhite,-.34,2.12,.1,.19,.34,.2,-.12);puff(hairWhite,.34,2.12,.1,.19,.34,.2,.12);
+  for(let i=0;i<5;i++){const x=(i-2)*.14;puff(i%2?hairWhite:hairShade,x,2.25,.345,.13,.19,.105,-x*.22)}
+  for(const side of [-1,1]){
+   puff(hairWhite,side*.43,1.88,.015,.17,.43,.18,side*.08);
+   puff(hairShade,side*.45,1.58,-.005,.135,.25,.15,side*.06);
+  }
+  // Large black bow resting on top of Cyn's hair.
+  const bowMat=new THREE.MeshStandardMaterial({color:0x111218,metalness:.18,roughness:.48});
+  const bowL=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),bowMat);bowL.position.set(-.22,2.62,.12);bowL.scale.set(.22,.14,.09);bowL.rotation.z=-.38;u.accessory.add(bowL);
+  const bowR=bowL.clone();bowR.position.x=.22;bowR.rotation.z=.38;u.accessory.add(bowR);
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.085,16,12),bowMat);knot.position.set(0,2.61,.19);u.accessory.add(knot);
  }
  if(id==='tessa'){
-  const rimMat=new THREE.MeshStandardMaterial({color:0xcbd5df,metalness:.72,roughness:.25});
-  const glass=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),new THREE.MeshPhysicalMaterial({color:0xd8f5ff,metalness:.04,roughness:.12,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));
-  glass.position.set(0,2.08,-.015);glass.scale.set(.62,.69,.59);u.accessory.add(glass);
-  const rim=new THREE.Mesh(new THREE.TorusGeometry(.55,.065,12,36),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.83,-.015);rim.scale.set(1,1,.98);u.accessory.add(rim);
-  const topRing=new THREE.Mesh(new THREE.TorusGeometry(.23,.035,10,24),rimMat);topRing.position.set(0,2.68,-.015);topRing.rotation.x=Math.PI/2;u.accessory.add(topRing);
-  for(const side of [-1,1]){const pod=new THREE.Mesh(new THREE.CylinderGeometry(.105,.105,.13,16),rimMat);pod.rotation.z=Math.PI/2;pod.position.set(side*.59,2.12,-.015);u.accessory.add(pod);const light=new THREE.Mesh(new THREE.SphereGeometry(.05,12,10),new THREE.MeshStandardMaterial({color:0x9ff5ff,emissive:0x48cfff,emissiveIntensity:1.5}));light.position.set(side*.66,2.12,.015);u.accessory.add(light)}
+  // Rounded white astronaut helmet: opaque rear shell, clear spherical front visor.
+  const whiteMat=new THREE.MeshStandardMaterial({color:0xf4f6f8,metalness:.28,roughness:.3});
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(.66,40,28,Math.PI,Math.PI,0,Math.PI),whiteMat);
+  shell.position.set(0,2.08,-.015);shell.scale.set(1,1.08,1);u.accessory.add(shell);
+  const visorMat=new THREE.MeshPhysicalMaterial({color:0xc9f0ff,metalness:.08,roughness:.08,transparent:true,opacity:.2,transmission:.65,side:THREE.DoubleSide,depthWrite:false});
+  const visor=new THREE.Mesh(new THREE.SphereGeometry(.665,40,28,0,Math.PI,0,Math.PI),visorMat);
+  visor.position.set(0,2.08,-.015);visor.scale.set(1,1.08,1);u.accessory.add(visor);
+  const rimMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.42,roughness:.3});
+  const rim=new THREE.Mesh(new THREE.TorusGeometry(.59,.075,14,40),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.82,-.015);u.accessory.add(rim);
+  for(const side of [-1,1]){
+   const pod=new THREE.Mesh(new THREE.SphereGeometry(.13,20,16),rimMat);pod.position.set(side*.61,2.1,-.02);pod.scale.set(1,1,.8);u.accessory.add(pod);
+   const light=new THREE.Mesh(new THREE.SphereGeometry(.045,14,10),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfefff,emissiveIntensity:.8}));light.position.set(side*.68,2.1,.06);u.accessory.add(light);
+  }
+  // Tessa's white bow sits on the upper front of the helmet.
+  const bowMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.12,roughness:.28,emissive:0xffffff,emissiveIntensity:.12});
+  const leftBow=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),bowMat);leftBow.position.set(-.2,2.55,.36);leftBow.scale.set(.2,.13,.075);leftBow.rotation.z=-.42;u.accessory.add(leftBow);
+  const rightBow=leftBow.clone();rightBow.position.x=.2;rightBow.rotation.z=.42;u.accessory.add(rightBow);
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.075,16,12),bowMat);knot.position.set(0,2.55,.43);u.accessory.add(knot);
  }
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
