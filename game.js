@@ -219,7 +219,19 @@ function makeDrone(kind='worker',color=0xe7edf1){
 }
 // Procedural character animation: idle breathing, walk cycle, wing motion and attack swing.
 function animateDrone(mesh,time,moveAmount=0,dt=0){
- const u=mesh.userData;if(!u||!u.limbs)return;
+ const u=mesh.userData;if(!u)return;
+ // Meshy Uzi is a single, unrigged mesh, so animate the complete model procedurally.
+ if(u.importedUziModel){
+  const model=u.importedUziModel,base=model.userData.animBase||{y:1.28,rx:0,ry:0,rz:0};
+  const phase=time*(moveAmount>0?10:2.1)+(model.userData.animPhase||0),stride=Math.max(0,Math.min(1,moveAmount));
+  const step=Math.sin(phase),idle=Math.sin(phase);
+  model.position.y=base.y+Math.abs(step)*.075*stride+idle*.018*(1-stride);
+  model.rotation.x=base.rx-.08*stride+Math.sin(phase*2)*.025*stride;
+  model.rotation.y=base.ry+Math.sin(time*.8+(model.userData.animPhase||0))*.035;
+  model.rotation.z=base.rz+Math.sin(phase)*.055*stride+Math.sin(time*1.1)*.018*(1-stride);
+  return;
+ }
+ if(!u.limbs)return;
  const phase=time*10+u.animPhase;const stride=Math.max(0,Math.min(1,moveAmount));
  const swing=Math.sin(phase)*stride;
  // limbs are ordered left leg, left arm, right leg, right arm
@@ -503,6 +515,8 @@ async function installImportedUziModel(buffer){
  model.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;if(o.material){const mats=Array.isArray(o.material)?o.material:[o.material];mats.forEach(m=>{m.side=THREE.DoubleSide;if(m.map)m.map.colorSpace=THREE.SRGBColorSpace;});}}});
  const u=player.userData;
  if(u.importedUziModel)player.remove(u.importedUziModel);
+ model.userData.animBase={y:model.position.y,rx:model.rotation.x,ry:model.rotation.y,rz:model.rotation.z};
+ model.userData.animPhase=Math.random()*Math.PI*2;
  u.importedUziModel=model;player.add(model);
  setImportedUziVisibility(selectedSkin);
  const status=$('uziModelStatus');if(status)status.textContent='UZI MODEL INSTALLED IN THIS BROWSER ✓';
