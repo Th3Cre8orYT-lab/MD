@@ -84,6 +84,14 @@
         <button class="skin-choice" data-skin="cyn" hidden><i style="--swatch:#ff8a36"></i><b>CYN</b></button>
         <button class="skin-choice" data-skin="tessa" aria-label="Tessa Elliott character, unlock by clearing Elliott Estate"><i style="--swatch:#f8fbff"></i><b>TESSA</b></button>
       </div><small id="skinDescription">Standard colony worker</small></div>
+<section class="weapon-shop" aria-label="Custom Uzi model importer">
+ <div class="shop-heading"><span>UZI MODEL IMPORT</span><b>3D GLB</b></div>
+ <small class="shop-subtitle">Replace Uzi's default character with your own detailed Meshy model. Choose the .glb file saved on this device.</small>
+ <input id="uziModelFile" type="file" accept=".glb,model/gltf-binary" hidden>
+ <button id="uziModelImportBtn" class="secondary-btn" type="button">IMPORT UZI .GLB MODEL</button>
+ <small id="uziModelStatus" aria-live="polite">NO CUSTOM UZI MODEL INSTALLED</small>
+ </section>
+
       <section class="weapon-shop" aria-label="Starting weapon locker">
         <div class="shop-heading"><span>STARTING WEAPON LOCKER</span><b><span id="weaponShopScrap">0</span> SCRAP</b></div>
         <small class="shop-subtitle">Unlock and equip a starting weapon for <span id="weaponShopCharacter">WORKER DRONE</span>.</small>
@@ -359,6 +367,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=17"></script>
-<script type="module" src="game.js?v=32"></script>
+<script type="module" src="game.js?v=33"></script>
 </body>
 </html>
