@@ -534,6 +534,8 @@ function buildImportedCharacterParts(model){
    const ids=[0,1,2].map(k=>idx?idx.getX(t*3+k):t*3+k);
    const cx=ids.reduce((a,i)=>a+pos.getX(i),0)/3,cy=ids.reduce((a,i)=>a+pos.getY(i),0)/3,cz=ids.reduce((a,i)=>a+pos.getZ(i),0)/3;
    const nx=(cx-min.x)/w,ny=(cy-min.y)/h,nz=(cz-min.z)/d,side=cx-centerX;let key='torso';
+   // Remove the stray narrow cylinder behind N's left arm (identified in this GLB's local coordinates).
+   if(model.name==='Imported Meshy N'&&cx<-.56&&cy>-.20&&cy<.06&&cz>.09&&cz<.28)continue;
    // N's tail curls out to the model's +X side in this GLB, not behind the torso on Z.
    const isN=model.name==='Imported Meshy N';
    // N's tail begins close to the body; include its full curled length, not just the outer tip.
@@ -541,7 +543,7 @@ function buildImportedCharacterParts(model){
    if(isN?(cx>min.x+w*.36&&ny>.20&&ny<.95):(nz<.32&&Math.abs(side)<w*.29&&ny>.08&&ny<.82))key='tail';
    else if(ny>.79)key='head';
    else if(ny<.39&&Math.abs(side)>w*.035)key=side<0?'leftLeg':'rightLeg';
-   else if(ny>.40&&ny<.79&&Math.abs(side)>w*.19)key=side<0?'leftArm':'rightArm';
+   else if(ny>.30&&ny<.79&&Math.abs(side)>(isN?w*.12:w*.19))key=side<0?'leftArm':'rightArm';
    else if(ny>.24&&ny<.57&&nz>.48&&Math.abs(side)<w*.24)key='coat';
    buckets[key].push(...ids);
   }
