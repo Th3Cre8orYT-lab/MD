@@ -233,13 +233,14 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
   model.rotation.y=base.ry+Math.sin(time*.8+(model.userData.animPhase||0))*.035;
   model.rotation.z=base.rz+Math.sin(phase)*.055*stride+Math.sin(time*1.1)*.018*(1-stride);
   const p=model.userData.rigParts||{},swing=Math.sin(phase)*stride,idleMotion=Math.sin(time*1.7+(model.userData.animPhase||0));
-  (p.leftArm||[]).forEach(part=>{part.rotation.x=-swing*.48+idleMotion*.025;part.rotation.z=-.035+Math.sin(time*1.3)*.018});
-  (p.rightArm||[]).forEach(part=>{part.rotation.x=swing*.48-idleMotion*.025;part.rotation.z=.035-Math.sin(time*1.3)*.018});
-  (p.leftLeg||[]).forEach(part=>{part.rotation.x=swing*.68});
-  (p.rightLeg||[]).forEach(part=>{part.rotation.x=-swing*.68});
+  (p.leftArm||[]).forEach(part=>{part.rotation.z=-swing*.62+idleMotion*.025;part.rotation.x=.025+Math.sin(time*1.3)*.012});
+  (p.rightArm||[]).forEach(part=>{part.rotation.z=swing*.62-idleMotion*.025;part.rotation.x=-.025-Math.sin(time*1.3)*.012});
+  (p.leftLeg||[]).forEach(part=>{part.rotation.z=swing*.72});
+  (p.rightLeg||[]).forEach(part=>{part.rotation.z=-swing*.72});
   (p.head||[]).forEach(part=>{part.rotation.x=Math.sin(time*1.4)*.025;part.rotation.z=Math.sin(time*1.1)*.03});
   (p.torso||[]).forEach(part=>{part.rotation.x=Math.sin(phase*2)*.018*stride;part.rotation.z=Math.sin(time*1.2)*.012});
   (p.tail||[]).forEach(part=>{part.rotation.x=Math.sin(time*2.4+(model.userData.animPhase||0))*.10;part.rotation.y=Math.sin(time*1.8+(model.userData.animPhase||0))*.14});
+  (p.coat||[]).forEach(part=>{part.rotation.x=Math.sin(time*2.1+(model.userData.animPhase||0))*.045;part.rotation.y=Math.sin(time*1.6+(model.userData.animPhase||0))*.035});
   return;
  }
  if(!u.limbs)return;
@@ -517,20 +518,21 @@ function setImportedCharacterVisibility(id){
 // Best-effort procedural rig for a single-piece Meshy GLB: split triangles into
 // head, torso, arms and legs while keeping UVs/materials, then rotate each pivot.
 function buildImportedCharacterParts(model){
- const parts={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[],tail:[]};
+ const parts={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[],tail:[],coat:[]};
  const meshes=[];model.traverse(o=>{if(o.isMesh)meshes.push(o)});
  for(const source of meshes){
   const g=source.geometry;if(!g?.attributes?.position)continue;
   const pos=g.attributes.position,normal=g.attributes.normal,uv=g.attributes.uv,idx=g.index;
   const box3=new THREE.Box3().setFromBufferAttribute(pos),size=box3.getSize(new THREE.Vector3());
   const min=box3.min,max=box3.max,w=Math.max(size.x,.001),h=Math.max(size.y,.001),d=Math.max(size.z,.001);
-  const buckets={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[],tail:[]};
+  const buckets={head:[],torso:[],leftArm:[],rightArm:[],leftLeg:[],rightLeg:[],tail:[],coat:[]};
   const count=idx?idx.count:pos.count,triCount=Math.floor(count/3);
   for(let t=0;t<triCount;t++){
    const ids=[0,1,2].map(k=>idx?idx.getX(t*3+k):t*3+k);
    const cx=ids.reduce((a,i)=>a+pos.getX(i),0)/3,cy=ids.reduce((a,i)=>a+pos.getY(i),0)/3,cz=ids.reduce((a,i)=>a+pos.getZ(i),0)/3;
    const nx=(cx-min.x)/w,ny=(cy-min.y)/h,nz=(cz-min.z)/d;let key='torso';
    if(nz<.16&&nx>.30&&nx<.70&&ny>.18&&ny<.72)key='tail';
+   else if(nz<.34&&ny>.24&&ny<.58&&nx>.24&&nx<.76)key='coat';
    else if(ny>.79)key='head';
    else if(ny<.39&&(nx<.43||nx>.57))key=nx<.5?'leftLeg':'rightLeg';
    else if(ny>.40&&ny<.79&&(nx<.24||nx>.76))key=nx<.5?'leftArm':'rightArm';
@@ -543,6 +545,7 @@ function buildImportedCharacterParts(model){
    else if(key==='leftArm'||key==='rightArm')pivot=new THREE.Vector3(key==='leftArm'?min.x+w*.17:max.x-w*.17,min.y+h*.68,(min.z+max.z)/2);
    else if(key==='leftLeg'||key==='rightLeg')pivot=new THREE.Vector3(key==='leftLeg'?min.x+w*.36:max.x-w*.36,min.y+h*.38,(min.z+max.z)/2);
    else if(key==='tail')pivot=new THREE.Vector3((min.x+max.x)/2,min.y+h*.38,min.z+d*.12);
+   else if(key==='coat')pivot=new THREE.Vector3((min.x+max.x)/2,min.y+h*.52,min.z+d*.18);
    else pivot=new THREE.Vector3((min.x+max.x)/2,min.y+h*.55,(min.z+max.z)/2);
    const attrs={position:[],normal:[],uv:[]};
    for(const i of ids){attrs.position.push(pos.getX(i)-pivot.x,pos.getY(i)-pivot.y,pos.getZ(i)-pivot.z);if(normal)attrs.normal.push(normal.getX(i),normal.getY(i),normal.getZ(i));if(uv)attrs.uv.push(uv.getX(i),uv.getY(i));}
