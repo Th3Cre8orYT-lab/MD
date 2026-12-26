@@ -603,10 +603,8 @@ function applySkin(id,showToast=false){
   ribbon(0x273449,0,2.52,-.08,.72,.055,.08);
  }
  if(id==='doll'){
-  // Traditional Russian ushanka: soft dark fur band and ear flaps with a crimson crown.
-  const fur=0x25242b, redCloth=0x842b39;
-  const crown=add(new THREE.SphereGeometry(1,20,14),redCloth,0,2.66,-.075);
-  crown.scale.set(.47,.23,.39);
+  // Traditional Russian ushanka: soft dark fur band and ear flaps.
+  const fur=0x25242b;
   const brim=add(new THREE.BoxGeometry(.98,.16,.76),fur,0,2.49,-.045);
   const frontBand=add(new THREE.BoxGeometry(.9,.13,.12),fur,0,2.48,.335);
   for(const side of [-1,1]){
