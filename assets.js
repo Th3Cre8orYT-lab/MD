@@ -32,20 +32,6 @@ export async function createAssets(THREE, scene, onError) {
           if (!useLower) w *= smooth(chosen.t / .5);
           if (w > best) { best = w; limb = k; segmentT = chosen.t; lowerSegment = useLower; }
         });
-        // The one-piece V mesh has no real ankle weights. Vertices around
-        // the feet sit outside the narrow pivot tubes, so they were left on the
-        // body bone and stretched sideways while the shin rotated. Lock the
-        // lower-foot region to its matching shin bone with a soft knee transition.
-        const footSide = p.x < -.1 ? 0 : p.x > .1 ? 1 : -1;
-        if (footSide >= 0) {
-          const footWeight = THREE.MathUtils.smoothstep(-p.y, .58, .74);
-          if (footWeight > best) {
-            best = footWeight;
-            limb = footSide;
-            segmentT = 1;
-            lowerSegment = true;
-          }
-        }
         // Tail: everything behind the body below the given height, looser further out.
         const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
         // Keep vertices at the tail base attached to the body; only weight the actual tail farther from its root.
