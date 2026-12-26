@@ -9,71 +9,72 @@ export async function createAssets(THREE, scene, onError) {
 
   const loaded = {}, instances = new Set();
 
-  // Rigs a one-piece model from measured joint positions (model units). Each limb is
-  // [top, middle, end, radius, swing]; only vertices close to those lines move, so
-  // coats and tails that pass nearby are not dragged along.
-  function rigLimbs(scene, { legs, arms, tail }) {
+  // Rigs a one-piece model from measured joint positions (model units).
+  // legs and arms: [hip or shoulder, knee or elbow, foot or hand, radius, swing, lean]
+  // feet: everything near a leg below this height moves with that foot.
+  // tail: { root, boxes: [[minX, maxX, minY, maxY, maxZ]] } marks the vertices that swish.
+  function rigLimbs(scene, { legs, arms, feet = -.7, tail }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const V = p => new THREE.Vector3(...p), smooth = v => THREE.MathUtils.smoothstep(v, 0, 1);
     const limbs = [...legs, ...arms].map(([top, mid, end, radius]) => ({ top: V(top), mid: V(mid), end: V(end), radius }));
     const line = new THREE.Line3(), near = new THREE.Vector3(), p = new THREE.Vector3();
+    const root = tail && V(tail.root), tailBone = limbs.length * 2 + 1;
     const measure = (a, b) => { line.set(a, b); const t = line.closestPointToPointParameter(p, true); return { t, d: line.at(t, near).distanceTo(p) }; };
     for (const mesh of meshes) {
-      const pos = mesh.geometry.attributes.position, index = [], weight = [];
+      const geometry = mesh.geometry, pos = geometry.attributes.position, index = [], weight = [], owner = [];
       for (let i = 0; i < pos.count; i++) {
         p.fromBufferAttribute(pos, i);
-        let best = 0, limb = 0, segmentT = 0, lowerSegment = false;
+        let best = 0, limb = 0, lower = 0;
         limbs.forEach((l, k) => {
-          const up = measure(l.top, l.mid), down = measure(l.mid, l.end);
-          const useLower = down.d < up.d, chosen = useLower ? down : up;
-          const falloff = k < 2 ? .10 : .045;
-          let w = smooth(1 - (chosen.d - l.radius) / falloff);
-          // Keep the shoulder/hip firmly attached, then blend smoothly through each joint.
-          if (!useLower) w *= smooth(chosen.t / .5);
-          if (w > best) { best = w; limb = k; segmentT = chosen.t; lowerSegment = useLower; }
+          const up = measure(l.top, l.mid), down = measure(l.mid, l.end), isLower = down.d < up.d;
+          let w = smooth(1 - (Math.min(up.d, down.d) - l.radius) / .05);
+          // Fade in below the hip or shoulder so coats and sleeves bend instead of tearing.
+          if (!isLower) w *= smooth(up.t / .5);
+          // Boots and feet are wider than the leg, and move as one solid piece.
+          if (k < 2 && p.y < feet && down.d < l.radius + .12) w = 1;
+          if (w > best) { best = w; limb = k; lower = isLower ? .5 + smooth(down.t / .2) * .5 : smooth((up.t - .8) / .2) * .5; }
         });
-        // Tail: everything behind the body below the given height, looser further out.
-        const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
-        // Keep vertices at the tail base attached to the body; only weight the actual tail farther from its root.
-        const loose = tail && best < .5 ? smooth((tail.behind + .12 - p.z) / .3) * smooth((tailDistance - .06) / .10) : 0;
-        if (loose > 0) {
-          const far = smooth((tailDistance - .22) / .35) * .65, first = limbs.length * 3 + 1;
-          index.push(0, first, first + 1, 0);
+        const inTail = tail && best < .5 && tail.boxes.some(([x0, x1, y0, y1, z1]) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && p.z < z1);
+        if (inTail) {
+          const d = p.distanceTo(root), loose = smooth(d / .25), far = smooth((d - .3) / .45);
+          index.push(0, tailBone, tailBone + 1, 0);
           weight.push(1 - loose, loose * (1 - far), loose * far, 0);
+          owner.push(-1);
         } else {
-          const first = limb * 3 + 1;
-          if (lowerSegment) {
-            // Keep most of the shin attached to the knee bone; blend into the ankle
-            // only close to the actual ankle pivot to prevent the back of the ankle stretching.
-            // Keep the foot and ankle on the shin bone for now. The
-            // generated ankle pivot was pulling the foot sideways and stretching
-            // the ankle because this single-mesh model has no original joint data.
-            index.push(0, first + 1, first + 1, 0);
-            weight.push(1 - best, best, 0, 0);
-          } else {
-            const kneeBlend = THREE.MathUtils.smoothstep(segmentT, .68, 1);
-            index.push(0, first, first + 1, 0);
-            weight.push(1 - best, best * (1 - kneeBlend), best * kneeBlend, 0);
-          }
+          index.push(0, limb * 2 + 1, limb * 2 + 2, 0);
+          weight.push(1 - best, best * (1 - lower), best * lower, 0);
+          owner.push(limb < 2 && best > 0 ? limb : -1);
         }
       }
-      mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
-      mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+      // Some models have a sheet of triangles joining the two feet. It would stretch
+      // with every step, so drop triangles that connect one leg to the other.
+      if (geometry.index) {
+        const old = geometry.index.array, kept = [];
+        for (let i = 0; i < old.length; i += 3) {
+          const t = [old[i], old[i + 1], old[i + 2]];
+          const low = t.every(v => pos.getY(v) < feet);
+          const hasL = t.some(v => owner[v] === 0), hasR = t.some(v => owner[v] === 1), loose = t.some(v => owner[v] === -1);
+          if (!((hasL && hasR && t.some(v => pos.getY(v) < -.4)) || (low && loose && (hasL || hasR)))) kept.push(...t);
+        }
+        geometry.setIndex(kept);
+      }
+      geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+      geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
       const base = new THREE.Bone(), bones = [base];
       limbs.forEach((l, k) => {
-        const top = new THREE.Bone(), mid = new THREE.Bone(), end = new THREE.Bone();
-        top.name = 'limb' + k; mid.name = 'limb' + k + 'b'; end.name = 'limb' + k + 'c';
-        top.position.copy(l.top); mid.position.copy(l.mid).sub(l.top); end.position.copy(l.end).sub(l.mid);
-        base.add(top); top.add(mid); mid.add(end); bones.push(top, mid, end);
+        const top = new THREE.Bone(), mid = new THREE.Bone();
+        top.name = 'limb' + k; mid.name = 'limb' + k + 'b';
+        top.position.copy(l.top); mid.position.copy(l.mid).sub(l.top);
+        base.add(top); top.add(mid); bones.push(top, mid);
       });
       if (tail) {
-        const top = new THREE.Bone(), mid = new THREE.Bone();
-        top.name = 'tail'; mid.name = 'tailTip';
-        top.position.copy(V(tail.root)); mid.position.copy(V(tail.mid)).sub(top.position);
-        base.add(top); top.add(mid); bones.push(top, mid);
+        const top = new THREE.Bone(), tip = new THREE.Bone();
+        top.name = 'tail'; tip.name = 'tailTip';
+        top.position.copy(root); tip.position.copy(V(tail.mid)).sub(root);
+        base.add(top); top.add(tip); bones.push(top, tip);
       }
-      const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
+      const skinned = new THREE.SkinnedMesh(geometry, mesh.material);
       skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
       skinned.add(base);
       mesh.parent.add(skinned); mesh.parent.remove(mesh);
@@ -82,41 +83,6 @@ export async function createAssets(THREE, scene, onError) {
     }
   }
 
-  // Gives a one-piece model with no skeleton a pair of legs that can step.
-  // Settings are in the model's own units: hip height, knee height, how far out
-  // the legs reach, and how far back (so a tail behind them is left alone).
-  function rigLegs(scene, { hip, knee, width, back, center = 0, spread = .12, leftX, rightX }) {
-    const meshes = [];
-    scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
-    const ramp = (y, at) => THREE.MathUtils.clamp((at + .05 - y) / .1, 0, 1);
-    const separateHipCenters = Number.isFinite(leftX) && Number.isFinite(rightX);
-    for (const mesh of meshes) {
-      const pos = mesh.geometry.attributes.position, index = [], weight = [];
-      for (let i = 0; i < pos.count; i++) {
-        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const leftDistance = separateHipCenters ? Math.abs(x - leftX) : Math.abs(x - center);
-        const rightDistance = separateHipCenters ? Math.abs(x - rightX) : Math.abs(x - center);
-        const leftSide = separateHipCenters ? leftDistance <= rightDistance : x < center;
-        const thighBone = leftSide ? 1 : 3;
-        const distance = separateHipCenters ? Math.min(leftDistance, rightDistance) : Math.abs(x - center);
-        const leg = distance < width && z > back ? ramp(y, hip) : 0, shin = leg ? ramp(y, knee) : 0;
-        index.push(0, thighBone, thighBone + 1, 0);
-        weight.push(1 - leg, leg * (1 - shin), leg * shin, 0);
-      }
-      mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
-      mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
-      const bone = (name, px, py, parent) => { const b = new THREE.Bone(); b.name = name; b.position.set(px, py, 0); parent?.add(b); return b; };
-      const base = bone('base', 0, 0);
-      const hipL = bone('hipL', separateHipCenters ? leftX : center - spread, hip, base), kneeL = bone('kneeL', 0, knee - hip, hipL);
-      const hipR = bone('hipR', separateHipCenters ? rightX : center + spread, hip, base), kneeR = bone('kneeR', 0, knee - hip, hipR);
-      const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
-      skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
-      skinned.add(base);
-      mesh.parent.add(skinned); mesh.parent.remove(mesh);
-      skinned.updateMatrixWorld(true);
-      skinned.bind(new THREE.Skeleton([base, hipL, kneeL, hipR, kneeR]));
-    }
-  }
   const entries = Object.entries(manifest.models || {});
   let cloneScene = s => s.clone();
   if (entries.length) {
@@ -128,7 +94,6 @@ export async function createAssets(THREE, scene, onError) {
         try {
           const gltf = await loader.loadAsync('assets/' + cfg.file);
           if (cfg.rig) rigLimbs(gltf.scene, cfg.rig);
-          else if (cfg.legs) rigLegs(gltf.scene, cfg.legs);
           loaded[id] = { gltf, cfg };
         }
         catch (e) { onError(`Model for "${id}" failed to load: assets/${cfg.file}`); }
@@ -186,23 +151,12 @@ export async function createAssets(THREE, scene, onError) {
       const clip = gltf.animations.find(c => c.name.toLowerCase() === wanted);
       if (clip) actions[state] = mixer.clipAction(clip);
     }
-    // A model may contain several meshes. rigLimbs creates a matching bone set
-    // for each mesh, so animate every matching bone instead of only the first.
-    const boneGroups = {}, tailBones = { top: [], tip: [] };
-    root.traverse(o => {
-      const match = /^limb(\d+)(b|c)?$/.exec(o.name);
-      if (match) {
-        const k = Number(match[1]);
-        (boneGroups[k] ||= { top: [], mid: [], end: [] })[match[2] === 'b' ? 'mid' : match[2] === 'c' ? 'end' : 'top'].push(o);
-      }
-      if (o.name === 'tail') tailBones.top.push(o);
-      if (o.name === 'tailTip') tailBones.tip.push(o);
-    });
+    // A model may contain several meshes, each with its own matching set of bones.
+    const named = name => { const found = []; root.traverse(o => { if (o.name === name) found.push(o); }); return found; };
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
-      tail: cfg.rig?.tail ? [tailBones.top, tailBones.tip] : null,
-      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: boneGroups[k]?.top || [], mid: boneGroups[k]?.mid || [], end: boneGroups[k]?.end || [], swing: l[4] })) : null,
-      handBone: cfg.rig?.handLimb !== undefined ? (boneGroups[cfg.rig.handLimb]?.mid?.[0] || null) : null,
-      legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
+      tail: cfg.rig?.tail ? [named('tail'), named('tailTip')] : null,
+      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: named('limb' + k), mid: named('limb' + k + 'b'), swing: l[4] ?? .3, lean: l[5] ?? 0 })) : null,
+      handBone: cfg.rig?.handLimb !== undefined ? (named('limb' + cfg.rig.handLimb + 'b')[0] || null) : null };
     inst.shown = shown;
     group.userData.custom = inst;
     instances.add(inst);
@@ -231,54 +185,38 @@ export async function createAssets(THREE, scene, onError) {
     for (const inst of instances) {
       inst.hold = Math.max(0, inst.hold - dt); inst.mixer.update(dt);
       // Models with no animations still get a walk bounce and an attack lean.
-      if (Object.keys(inst.actions).length && !inst.limbs && !inst.tail && !inst.legs) continue;
+      if (!inst.limbs) continue;
       inst.time += dt;
-      const walking = inst.state === 'walk';
       // Ease in and out of the walk so the legs don't snap.
-      inst.stride += ((walking ? 1 : 0) - inst.stride) * Math.min(1, dt * 10);
-      const step = inst.time * 9;
-      if (inst.legs) {
-        const [hipL, kneeL, hipR, kneeR] = inst.legs;
-        hipL.rotation.x = Math.sin(step) * .5 * inst.stride;
-        hipR.rotation.x = -Math.sin(step) * .5 * inst.stride;
-        kneeL.rotation.x = Math.max(0, Math.cos(step + Math.PI)) * .9 * inst.stride;
-        kneeR.rotation.x = Math.max(0, Math.cos(step)) * .9 * inst.stride;
-      }
+      inst.stride += ((inst.state === 'walk' ? 1 : 0) - inst.stride) * Math.min(1, dt * 10);
+      const w = inst.stride, step = inst.time * 8, swing = Math.sin(step);
+      const turn = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
+      const [legL, legR, armL, armR] = inst.limbs;
+      // Each knee bends only while its own leg is travelling forward.
+      turn(legL.top, 'x', swing * legL.swing * w);
+      turn(legR.top, 'x', -swing * legR.swing * w);
+      turn(legL.mid, 'x', Math.max(0, -Math.cos(step)) * .7 * w);
+      turn(legR.mid, 'x', Math.max(0, Math.cos(step)) * .7 * w);
+      // Wide standing poses draw their feet inward while walking.
+      turn(legL.top, 'z', legL.lean * w);
+      turn(legR.top, 'z', legR.lean * w);
+      // Arms swing opposite to the legs; the weapon arm lifts to attack.
+      const sway = Math.sin(inst.time * 2) * .035, strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
+      turn(armL.top, 'x', -swing * armL.swing * w + sway);
+      turn(armR.top, 'x', swing * armR.swing * w - sway - 1.0 * strike);
+      turn(armL.mid, 'x', -Math.max(0, swing) * .25 * w);
+      turn(armR.mid, 'x', -Math.max(0, -swing) * .25 * w);
       if (inst.tail) {
-        // Slow swish when standing, quicker and wider when walking.
-        const [tops, tips] = inst.tail, t = inst.time, w = inst.stride;
-        inst.swish = (inst.swish || 0) + dt * (1.1 + .65 * w);
-        tops.forEach(top => { top.rotation.y = Math.sin(inst.swish) * (.025 + .01 * w); });
-        tips.forEach(tip => {
-          tip.rotation.y = Math.sin(inst.swish - .65) * (.008 + .004 * w);
-          tip.rotation.x = Math.sin(t * 1.1) * .004;
-        });
+        // A slow swish when standing, quicker and wider when walking.
+        const [tops, tips] = inst.tail;
+        inst.swish = (inst.swish || 0) + dt * (2 + 3 * w);
+        turn(tops, 'y', Math.sin(inst.swish) * (.14 + .08 * w));
+        turn(tips, 'y', Math.sin(inst.swish - 1.1) * (.16 + .08 * w));
+        turn(tips, 'x', Math.sin(inst.time * 1.7) * .06);
       }
-      if (inst.limbs) {
-        const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
-        const rotate = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
-        // The model faces along Z: swing the legs around X so they move
-        // forward/back rather than sweeping sideways across the body.
-        rotate(legL.top, 'x', s * .5);
-        rotate(legR.top, 'x', -s * .5);
-        const liftL = Math.max(0, Math.cos(step + Math.PI));
-        const liftR = Math.max(0, Math.cos(step));
-        rotate(legL.mid, 'x', liftL * .9 * inst.stride);
-        rotate(legR.mid, 'x', liftR * .9 * inst.stride);
-        // Keep the ankle rigid until the foot's actual pivot can be identified.
-        rotate(legL.end, 'x', 0);
-        rotate(legR.end, 'x', 0);
-        // Arms counter-swing while walking, gently settle while idle, and move on attacks.
-        const sway = Math.sin(inst.time * 2) * .045;
-        const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
-        rotate(armL.top, 'x', -s * armL.swing + sway);
-        rotate(armR.top, 'x', s * armR.swing - sway - .38 * strike);
-        rotate(armL.mid, 'x', .08 + Math.max(0, s) * .22);
-        rotate(armR.mid, 'x', .08 + Math.max(0, -s) * .08);
-      }
-      // Keep the body level while walking; only a tiny idle sway remains.
-      inst.root.position.y = inst.lift + Math.sin(inst.time * 2) * .004;
-      inst.root.rotation.x = inst.hold > 0 ? .18 * inst.hold / .45 : 0;
+      // A small rise on each step, and a tiny idle sway.
+      inst.root.position.y = inst.lift + Math.abs(Math.cos(step)) * .03 * w + Math.sin(inst.time * 2) * .004;
+      inst.root.rotation.x = inst.hold > 0 ? .12 * inst.hold / .45 : 0;
     }
   }
 
