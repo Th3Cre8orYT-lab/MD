@@ -159,6 +159,21 @@
     </div>
   </div>
 
+  <div id="introScreen" class="intro-screen">
+    <div class="intro-scanline"></div>
+    <div class="intro-content">
+      <div class="intro-kicker">JCJENSON // COLONY ARCHIVE</div>
+      <div class="intro-signal">✦</div>
+      <p class="intro-location">COPPER-9 · OUTER COLONY</p>
+      <h2>THE LAST<br><em>TRANSMISSION</em></h2>
+      <div class="intro-divider"></div>
+      <p class="intro-story">The colony has gone silent. Beneath the frozen ruins, worker drones are fighting to survive. Now, a strange signal is waking up below the ice.</p>
+      <p class="intro-warning">SIGNAL DETECTED // SURVIVAL PROTOCOL REQUIRED</p>
+      <button id="introContinue" class="primary-btn">ENTER THE COLONY <span>→</span></button>
+      <button id="introSkip" class="intro-skip">SKIP INTRO</button>
+    </div>
+  </div>
+
   <div id="pauseScreen" class="overlay hidden">
     <div class="start-card pause-card"><div class="eyebrow">SYSTEM SUSPENDED</div><h2>PAUSED</h2>
       <div class="upgrades"><div class="skin-heading">UPGRADES · SCRAP <span id="upgradeScrap">0</span></div><div id="upgradeList"></div></div>
@@ -335,6 +350,14 @@
     const { data: { user } } = await supabase.auth.getUser();
     await refreshAccount(user);
   </script>
+<script>
+  (() => {
+    const intro = document.getElementById('introScreen');
+    const enter = () => { if (intro) intro.classList.add('intro-hidden'); };
+    document.getElementById('introContinue')?.addEventListener('click', enter);
+    document.getElementById('introSkip')?.addEventListener('click', enter);
+  })();
+</script>
 <script type="module" src="studio.js?v=17"></script>
 <script type="module" src="game.js?v=29"></script>
 </body>
