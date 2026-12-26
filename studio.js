@@ -161,16 +161,20 @@ function renderWorkshop(){
  if(workshopModel){workshopScene.remove(workshopModel);workshopModel.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}})}
  const d=readFields(),model=new THREE.Group();workshopPartCounter=0;workshopModel=model;workshopScene.add(model);
  const body=workshopMat(d.body),head=workshopMat(d.head),trim=workshopMat(d.trim,.7),eye=workshopMat(d.eye,.2,.2),accent=workshopMat(d.accent,.45);
- const torsoScale=d.bodyShape==='slim'?[.62,.76,.42]:d.bodyShape==='heavy'?[.95,.88,.58]:[.76,.82,.48];
- workshopMesh(model,new THREE.BoxGeometry(1,1,1),body,[0,1.15,0],torsoScale);
- workshopMesh(model,new THREE.BoxGeometry(.22,.18,.5),trim,[0,1.65,.02]);
- for(const x of [-.23,.23]){workshopMesh(model,new THREE.CylinderGeometry(.105,.12,.78,10),body,[x*.0,.55,0],[1,1,1]);workshopMesh(model,new THREE.BoxGeometry(.16,.72,.17),trim,[x*2,.5,.02]);}
- for(const x of [-.53,.53]){workshopMesh(model,new THREE.CylinderGeometry(.105,.13,.78,10),body,[x,1.16,0],[1,1,1]);workshopMesh(model,new THREE.SphereGeometry(.14,12,10),trim,[x,1.55,0]);}
- const headGeo=d.headShape==='helmet'?new THREE.BoxGeometry(.86,.78,.72):d.headShape==='visor'?new THREE.SphereGeometry(.48,20,16):new THREE.SphereGeometry(.48,20,16);
- workshopMesh(model,headGeo,head,[0,2.05,0],d.headShape==='visor'?[1.12,.86,.92]:[1,1,1]);
- if(d.facePart==='mono'){workshopMesh(model,new THREE.BoxGeometry(.65,.19,.09),eye,[0,2.08,.43])}
- else {const eyeScale=d.facePart==='wide'?[.18,.15,.08]:[.14,.11,.08];for(const x of [-.19,.19])workshopMesh(model,new THREE.SphereGeometry(1,12,10),eye,[x,2.08,.42],eyeScale)}
- const previewHair=d.hairPart==='signature'?'tufts':d.hairPart;
+ const torsoScale=d.bodyShape==='slim'?[.25,.48,.19]:d.bodyShape==='heavy'?[.34,.56,.25]:[.29,.52,.21];
+  workshopMesh(model,new THREE.CapsuleGeometry(1,.55,6,12),body,[0,1.2,0],torsoScale);
+  workshopMesh(model,new THREE.SphereGeometry(1,18,12),body,[0,1.34,.12],[.27,.24,.19]);
+  workshopMesh(model,new THREE.BoxGeometry(.34,.2,.045),trim,[0,1.32,.29]);
+  workshopMesh(model,new THREE.BoxGeometry(.22,.045,.035),accent,[0,1.48,.29]);
+  workshopMesh(model,new THREE.CylinderGeometry(.25,.28,.12,16),head,[0,.88,0]);
+  for(const x of [-.23,.23]){workshopMesh(model,new THREE.CapsuleGeometry(.105,.28,5,10),body,[x,.53,0]);workshopMesh(model,new THREE.CapsuleGeometry(.07,.48,5,10),trim,[x,.22,-.06]);workshopMesh(model,new THREE.BoxGeometry(.15,.08,.27),head,[x,.045,.12]);}
+  for(const x of [-.53,.53]){workshopMesh(model,new THREE.SphereGeometry(.14,14,10),body,[x,1.54,0]);workshopMesh(model,new THREE.CapsuleGeometry(.085,.34,5,10),trim,[x,1.25,0]);workshopMesh(model,new THREE.SphereGeometry(.11,12,10),body,[x,1.03,.02]);for(let f=-1;f<=1;f++)workshopMesh(model,new THREE.ConeGeometry(.035,.13,6),head,[x+f*.055,.92,.1]);}
+  const headGeo=d.headShape==='helmet'?new THREE.BoxGeometry(.86,.78,.72):new THREE.SphereGeometry(.48,24,16);
+  workshopMesh(model,headGeo,head,[0,2.05,0],d.headShape==='visor'?[1.12,.86,.92]:[1,.9,.85]);
+  workshopMesh(model,new THREE.SphereGeometry(1,24,16),workshopMat('#080d18',.65,.18),[0,2.035,.19],[.32,.215,.16]);
+  if(d.facePart==='mono'){workshopMesh(model,new THREE.BoxGeometry(.65,.12,.07),eye,[0,2.08,.4])}
+  else {const eyeScale=d.facePart==='wide'?[.18,.14,.055]:[.14,.09,.055];for(const x of [-.19,.19])workshopMesh(model,new THREE.SphereGeometry(1,16,12),eye,[x,2.08,.405],eyeScale)}
+  const previewHair=d.hairPart==='signature'?'tufts':d.hairPart;
   if(previewHair==='tufts'||previewHair==='spikes'){for(const x of [-.25,0,.25])workshopMesh(model,new THREE.ConeGeometry(.17,.42,5),accent,[x,2.52,-.02],[1,1,1])}
  if(previewHair==='long'||previewHair==='sideLocks'){for(const x of [-.38,.38])workshopMesh(model,new THREE.ConeGeometry(.16,.86,6),accent,[x,2.15,-.18],[1,1,1])}
  if(previewHair==='tufts'){for(let i=0;i<5;i++){const x=(i-2)*.13;const strand=workshopMesh(model,new THREE.ConeGeometry(.12,.25,6),accent,[x,2.4,-.06]);strand.rotation.z=-x*.3}}
