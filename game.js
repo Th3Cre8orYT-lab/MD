@@ -609,6 +609,37 @@ function applySkin(id,showToast=false){
   const xmat=new THREE.MeshStandardMaterial({color:0xffdf58,emissive:0xff9b22,emissiveIntensity:2.8,metalness:.08,roughness:.18});
   for(const ex of [-.16,.16]){const a=new THREE.Mesh(new THREE.BoxGeometry(.22,.05,.045),xmat);a.position.set(ex,2.035,.405);a.rotation.z=Math.PI/4;u.accessory.add(a);const b=a.clone();b.position.z=.406;b.rotation.z=-Math.PI/4;u.accessory.add(b);}
  }
+ if(id==='cyn'){
+  // Rebuild Cyn as the Episode 8-inspired blonde-haired Solver form.
+  // Clear the older placeholder hood so it cannot poke through the smooth hair.
+  u.accessory.clear();
+  const blonde=0xf0dfb8, blondeLight=0xffedcf, bowBlack=0x090a0e;
+  const crown=add(new THREE.SphereGeometry(1,28,20),blonde,0,2.34,-.035);
+  crown.scale.set(.39,.28,.32);
+  const back=add(new THREE.SphereGeometry(1,24,16),blonde,0,2.18,-.17);
+  back.scale.set(.36,.34,.24);
+  // Smooth front fringe and long rounded side locks frame the visor.
+  const fringeA=add(new THREE.SphereGeometry(1,20,14),blondeLight,-.15,2.20,.235);fringeA.scale.set(.17,.20,.12);fringeA.rotation.z=-.22;
+  const fringeB=add(new THREE.SphereGeometry(1,20,14),blonde,0,2.25,.25);fringeB.scale.set(.17,.17,.105);fringeB.rotation.z=.08;
+  const fringeC=add(new THREE.SphereGeometry(1,20,14),blondeLight,.15,2.20,.235);fringeC.scale.set(.17,.20,.12);fringeC.rotation.z=.22;
+  for(const side of [-1,1]){
+   const lock=add(new THREE.SphereGeometry(1,22,16),blonde,side*.34,2.02,.015);lock.scale.set(.15,.39,.19);lock.rotation.z=side*.12;
+   const tip=add(new THREE.SphereGeometry(1,18,12),blondeLight,side*.31,1.78,.075);tip.scale.set(.13,.17,.15);tip.rotation.z=side*-.18;
+  }
+  // A large black double-loop bow sits on top of the hair.
+  const loopL=add(new THREE.SphereGeometry(1,18,12),bowBlack,-.19,2.61,.005);loopL.scale.set(.19,.12,.075);loopL.rotation.z=-.32;
+  const loopR=add(new THREE.SphereGeometry(1,18,12),bowBlack,.19,2.61,.005);loopR.scale.set(.19,.12,.075);loopR.rotation.z=.32;
+  add(new THREE.SphereGeometry(.075,14,10),0x171820,0,2.61,.075);
+  // Glowing yellow Solver X eyes and a small unsettling smile.
+  const solverEye=new THREE.MeshBasicMaterial({color:0xffe45b});
+  for(const ex of [-.16,.16]){
+   for(const angle of [-Math.PI/4,Math.PI/4]){
+    const slash=new THREE.Mesh(new THREE.BoxGeometry(.22,.045,.035),solverEye);
+    slash.position.set(ex,2.035,.416);slash.rotation.z=angle;u.accessory.add(slash);
+   }
+  }
+  const smile=add(new THREE.TorusGeometry(.105,.018,6,18,Math.PI),0x050609,0,1.91,.385,0,0,Math.PI);
+ }
  if(id==='tessa'){
   // Tessa's black Cyn-inspired silhouette with a large, bright white bow.
   const bowMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf8fbff,emissiveIntensity:1.45,metalness:.12,roughness:.22});
