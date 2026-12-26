@@ -239,7 +239,7 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
   (p.rightLeg||[]).forEach(part=>{part.rotation.x=-swing*.72});
   (p.head||[]).forEach(part=>{part.rotation.x=Math.sin(time*1.4)*.025;part.rotation.z=Math.sin(time*1.1)*.03});
   (p.torso||[]).forEach(part=>{part.rotation.x=Math.sin(phase*2)*.018*stride;part.rotation.z=Math.sin(time*1.2)*.012});
-  (p.tail||[]).forEach(part=>{part.rotation.x=Math.sin(time*2.4+(model.userData.animPhase||0))*.10;part.rotation.y=Math.sin(time*1.8+(model.userData.animPhase||0))*.14});
+  (p.tail||[]).forEach(part=>{if(importedModel===u.importedNModel){part.rotation.z=Math.sin(time*2.4+(model.userData.animPhase||0))*.20;part.rotation.y=Math.sin(time*1.8+(model.userData.animPhase||0))*.07}else{part.rotation.x=Math.sin(time*2.4+(model.userData.animPhase||0))*.10;part.rotation.y=Math.sin(time*1.8+(model.userData.animPhase||0))*.14}});
   (p.coat||[]).forEach(part=>{part.rotation.x=Math.sin(time*2.1+(model.userData.animPhase||0))*.045;part.rotation.y=Math.sin(time*1.6+(model.userData.animPhase||0))*.035});
   return;
  }
@@ -534,7 +534,9 @@ function buildImportedCharacterParts(model){
    const ids=[0,1,2].map(k=>idx?idx.getX(t*3+k):t*3+k);
    const cx=ids.reduce((a,i)=>a+pos.getX(i),0)/3,cy=ids.reduce((a,i)=>a+pos.getY(i),0)/3,cz=ids.reduce((a,i)=>a+pos.getZ(i),0)/3;
    const nx=(cx-min.x)/w,ny=(cy-min.y)/h,nz=(cz-min.z)/d,side=cx-centerX;let key='torso';
-   if(nz<.32&&Math.abs(side)<w*.29&&ny>.08&&ny<.82)key='tail';
+   // N's tail curls out to the model's +X side in this GLB, not behind the torso on Z.
+   const isN=model.name==='Imported Meshy N';
+   if(isN?(cx>min.x+w*.66&&ny>.37&&ny<.91):(nz<.32&&Math.abs(side)<w*.29&&ny>.08&&ny<.82))key='tail';
    else if(ny>.79)key='head';
    else if(ny<.39&&Math.abs(side)>w*.035)key=side<0?'leftLeg':'rightLeg';
    else if(ny>.40&&ny<.79&&Math.abs(side)>w*.19)key=side<0?'leftArm':'rightArm';
@@ -547,7 +549,7 @@ function buildImportedCharacterParts(model){
    if(key==='head')pivot=new THREE.Vector3(centerX,min.y+h*.84,(min.z+max.z)/2);
    else if(key==='leftArm'||key==='rightArm')pivot=new THREE.Vector3(centerX+(key==='leftArm'?-w*.23:w*.23),min.y+h*.68,(min.z+max.z)/2);
    else if(key==='leftLeg'||key==='rightLeg')pivot=new THREE.Vector3(centerX+(key==='leftLeg'?-w*.105:w*.105),min.y+h*.38,(min.z+max.z)/2);
-   else if(key==='tail')pivot=new THREE.Vector3(centerX,min.y+h*.38,min.z+d*.12);
+   else if(key==='tail')pivot=model.name==='Imported Meshy N'?new THREE.Vector3(min.x+w*.66,min.y+h*.43,(min.z+max.z)/2):new THREE.Vector3(centerX,min.y+h*.38,min.z+d*.12);
    else if(key==='coat')pivot=new THREE.Vector3(centerX,min.y+h*.43,min.z+d*.78);
    else pivot=new THREE.Vector3(centerX,min.y+h*.55,(min.z+max.z)/2);
    const attrs={position:[],normal:[],uv:[]};
