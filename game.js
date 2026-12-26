@@ -777,7 +777,7 @@ function applySkin(id,showToast=false){
   const shell=new THREE.Mesh(new THREE.SphereGeometry(.67,48,32,Math.PI,Math.PI,0,Math.PI),whiteMat);
   shell.position.copy(helmetCenter);shell.scale.copy(helmetScale);u.accessory.add(shell);
   const visorMat=new THREE.MeshPhysicalMaterial({color:0x080a10,metalness:.62,roughness:.16,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide});
-  const visor=new THREE.Mesh(new THREE.SphereGeometry(.674,48,32,0,Math.PI,0,Math.PI),visorMat);
+  const visor=new THREE.Mesh(new THREE.SphereGeometry(.57,48,32,0,Math.PI,0,Math.PI),visorMat);
   visor.position.copy(helmetCenter);visor.scale.copy(helmetScale);u.accessory.add(visor);
   const rimMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.32,roughness:.28});
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.615,.055,16,48),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.82,-.015);u.accessory.add(rim);
