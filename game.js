@@ -759,7 +759,6 @@ function applySkin(id,showToast=false){
   // Smooth continuous-looking bob with rounded crown and gently curved fringe.
   puff(hairWhite,0,2.43,-.07,.5,.24,.43);
   puff(hairWhite,-.34,2.12,.1,.19,.34,.2,-.12);puff(hairWhite,.34,2.12,.1,.19,.34,.2,.12);
-  for(let i=0;i<5;i++){const x=(i-2)*.14;puff(i%2?hairWhite:hairShade,x,2.25,.345,.13,.19,.105,-x*.22)}
   for(const side of [-1,1]){
    puff(hairWhite,side*.43,1.88,.015,.17,.43,.18,side*.08);
    puff(hairShade,side*.45,1.58,-.005,.135,.25,.15,side*.06);
