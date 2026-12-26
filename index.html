@@ -13,8 +13,8 @@
   <div id="loading"><b>LOADING COPPER-9…</b><p id="loadError" class="hidden">The game could not start. Check your connection and reload.</p><button id="reloadBtn" class="primary-btn hidden" onclick="location.reload()">RELOAD</button></div>
   <script>
     // Shows a message instead of a white screen if the game fails to start.
-    (function(){var fail=function(){var l=document.getElementById('loading');if(l&&!l.classList.contains('hidden')){document.getElementById('loadError').classList.remove('hidden');document.getElementById('reloadBtn').classList.remove('hidden')}};
-    addEventListener('error',fail,true);addEventListener('unhandledrejection',fail);setTimeout(fail,20000)})();
+    (function(){var fail=function(reason){var l=document.getElementById('loading');if(l&&!l.classList.contains('hidden')){var e=document.getElementById('loadError');e.classList.remove('hidden');if(reason){var detail=reason.message||reason.reason?.message||String(reason.reason||reason);e.textContent='The game could not start: '+detail.slice(0,180)}document.getElementById('reloadBtn').classList.remove('hidden')}};
+    addEventListener('error',function(e){fail(e.error||e.message||'A script or asset failed to load')},true);addEventListener('unhandledrejection',function(e){fail(e.reason||'A module failed to load')});setTimeout(function(){fail('Loading timed out after 20 seconds')},20000)})();
   </script>
   <div id="hurtFlash"></div>
   <div id="bossBar" class="hidden"><span id="bossName">BOSS</span><div><i id="bossFill"></i></div></div>
@@ -368,6 +368,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=17"></script>
-<script type="module" src="game.js?v=36"></script>
+<script type="module" src="game.js?v=37"></script>
 </body>
 </html>
