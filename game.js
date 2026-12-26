@@ -500,7 +500,7 @@ function applySkin(id,showToast=false){
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
  u.heldWeapon=buildHeldWeapon(u.limbs[3],id,equippedWeaponId(id));
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
- const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.ConeGeometry(1,1,5),color,x,y,z,rx,0,rz).scale.set(sx,sy,sz);
+ const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.SphereGeometry(1,16,12),color,x,y,z,rx,0,rz).scale.set(sx*1.15,sy*.72,sz*1.15);
  const hair=skin.accent, dark=skin.head, silver=0xdce3e8;
  if(id==='uzi'){
   // Oversized purple hood and jagged purple hair make Uzi's silhouette distinct.
@@ -570,7 +570,7 @@ function applySkin(id,showToast=false){
  if(id==='v'){
   // Longer blonde side locks and a fitted black collar.
   for(const side of [-1,1]){
-   const lock=add(new THREE.ConeGeometry(.14,.78,7),0xf0dfb5,side*.43,1.91,-.02,0,0,side*.12);lock.scale.z=1.35;
+   const lock=add(new THREE.SphereGeometry(1,16,12),0xf0dfb5,side*.43,1.91,-.02,0,0,side*.12);lock.scale.set(.15,.38,.18);
   }
   add(new THREE.TorusGeometry(.3,.075,8,18),0x25232a,0,1.55,-.02,Math.PI/2);
   add(new THREE.BoxGeometry(.24,.16,.1),0xff5d9a,0,1.12,.3);
@@ -586,7 +586,7 @@ function applySkin(id,showToast=false){
   add(new THREE.BoxGeometry(.62,.5,.16),0x742b36,0,1.17,.25);
   add(new THREE.BoxGeometry(.5,.12,.18),0x20151d,0,1.48,.18);
   for(const side of [-1,1]){
-   add(new THREE.ConeGeometry(.12,.62,6),0x8f303d,side*.42,1.91,-.08,0,0,side*.1);
+   add(new THREE.SphereGeometry(1,16,12),0x8f303d,side*.42,1.91,-.08,0,0,side*.1).scale.set(.14,.3,.16);
    add(new THREE.BoxGeometry(.12,.32,.08),0xc34c58,side*.22,1.13,.34,0,0,side*.15);
   }
  }
@@ -601,7 +601,7 @@ function applySkin(id,showToast=false){
  }
  // Cinematic silhouette pass: rounded layered hair, cloth-like caps and stronger show-inspired details.
  const puff=(color,x,y,z,sx,sy,sz)=>{const m=add(new THREE.SphereGeometry(1,16,12),color,x,y,z);m.scale.set(sx,sy,sz);return m};
- const lock=(color,x,y,z,sx,sy,sz,rz=0,rx=0)=>{const m=add(new THREE.ConeGeometry(1,1,8),color,x,y,z,rx,0,rz);m.scale.set(sx,sy,sz);return m};
+ const lock=(color,x,y,z,sx,sy,sz,rz=0,rx=0)=>{const m=add(new THREE.SphereGeometry(1,16,12),color,x,y,z,rx,0,rz);m.scale.set(sx*1.2,sy*.72,sz*1.2);return m};
  const ribbon=(color,x,y,z,w,h,d,rz=0)=>add(new THREE.BoxGeometry(w,h,d),color,x,y,z,0,0,rz);
  if(id==='uzi'){
   // Smooth violet crown; keep pointed strands away from Uzi's forehead and visor.
@@ -653,20 +653,20 @@ function applySkin(id,showToast=false){
   const hairColor=skin.accent;
   if(hairPart==='tufts'||hairPart==='spikes'){
    const count=hairPart==='spikes'?5:3;
-   for(let i=0;i<count;i++){const x=(i-(count-1)/2)*.18;const m=add(new THREE.ConeGeometry(.13,hairPart==='spikes'?.52:.34,7),hairColor,x,2.48,-.015);m.rotation.z=-x*.65}
+   for(let i=0;i<count;i++){const x=(i-(count-1)/2)*.18;const m=add(new THREE.SphereGeometry(1,16,12),hairColor,x,2.45,-.015);m.scale.set(.15,.22,.15);m.rotation.z=-x*.65}
   }else if(hairPart==='long'||hairPart==='sideLocks'){
-   for(const side of [-1,1]){const m=add(new THREE.ConeGeometry(.15,.92,8),hairColor,side*.4,2.02,-.04);m.rotation.z=side*.13}
+   for(const side of [-1,1]){const m=add(new THREE.SphereGeometry(1,16,12),hairColor,side*.4,2.02,-.04);m.scale.set(.17,.43,.16);m.rotation.z=side*.13}
   }else if(hairPart==='fringe'){
-   for(let i=0;i<7;i++){const x=(i-3)*.105;const m=add(new THREE.ConeGeometry(.095,.43,7),hairColor,x,2.24,.31);m.rotation.z=-x*.7}
-   for(let i=0;i<3;i++){const x=(i-1)*.18;const capStrand=add(new THREE.ConeGeometry(.11,.22,6),hairColor,x,2.39,-.05);capStrand.rotation.z=-x*.35;}
+   for(let i=0;i<7;i++){const x=(i-3)*.105;const m=add(new THREE.SphereGeometry(1,14,10),hairColor,x,2.24,.31);m.scale.set(.08,.2,.09);m.rotation.z=-x*.7}
+   for(let i=0;i<3;i++){const x=(i-1)*.18;const capStrand=add(new THREE.SphereGeometry(1,14,10),hairColor,x,2.39,-.05);capStrand.scale.set(.12,.1,.12);capStrand.rotation.z=-x*.35;}
   }else if(hairPart==='bob'){
-   for(let i=0;i<3;i++){const x=(i-1)*.2;const capStrand=add(new THREE.ConeGeometry(.12,.3,7),hairColor,x,2.35,-.06);capStrand.rotation.z=-x*.25;}
+   for(let i=0;i<3;i++){const x=(i-1)*.2;const capStrand=add(new THREE.SphereGeometry(1,14,10),hairColor,x,2.35,-.06);capStrand.scale.set(.13,.13,.12);capStrand.rotation.z=-x*.25;}
    for(const side of [-1,1])add(new THREE.BoxGeometry(.18,.52,.22),hairColor,side*.39,2.02,-.02,0,0,side*.08);
   }
  }
  // Additional modular details selected in the private workshop.
- const earPart=design.earPart||'antenna',tailPart=design.tailPart||'none',wingPart=design.wingPart||'none',emblemPart=design.emblemPart||'core',handPart=design.handPart||'claws',legPart=design.legPart||'standard',expressionPart=design.expressionPart||'neutral';
- if(earPart==='antenna'){for(const x of [-.3,.3])add(new THREE.ConeGeometry(.07,.48,8),skin.accent,x,2.62,-.02)}
+ const earPart=design.earPart||'none',tailPart=design.tailPart||'none',wingPart=design.wingPart||'none',emblemPart=design.emblemPart||'core',handPart=design.handPart||'claws',legPart=design.legPart||'standard',expressionPart=design.expressionPart||'neutral';
+ if(earPart==='antenna'){for(const x of [-.3,.3]){const a=add(new THREE.SphereGeometry(1,14,10),skin.accent,x,2.57,-.02);a.scale.set(.065,.2,.065)}}
  else if(earPart==='pointed'){for(const x of [-.53,.53])add(new THREE.ConeGeometry(.17,.55,8),skin.head,x,2.37,0)}
  else if(earPart==='round'){for(const x of [-.53,.53])add(new THREE.SphereGeometry(.2,12,10),skin.head,x,2.1,0)}
   const detail=(geo,color,x,y,z,rx=0,ry=0,rz=0)=>add(geo,color,x,y,z,rx,ry,rz,.72);
