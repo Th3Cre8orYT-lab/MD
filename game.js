@@ -791,6 +791,48 @@ function applySkin(id,showToast=false){
   const rightBow=leftBow.clone();rightBow.position.x=.2;rightBow.rotation.z=.42;u.accessory.add(rightBow);
   const knot=new THREE.Mesh(new THREE.SphereGeometry(.075,18,14),bowMat);knot.position.set(0,2.55,.43);u.accessory.add(knot);
  }
+
+ // Shared silhouette pass based on the user's silver-and-black disassembly drone model.
+ // Keep each character's signature hair, face, and accent colors, but give the cast
+ // the same tailored coat, pale fur collar, segmented silver armor, and cable tail.
+ const coatMat=new THREE.MeshStandardMaterial({color:0x11151d,metalness:.38,roughness:.72});
+ const coatEdge=new THREE.MeshStandardMaterial({color:0x3b4652,metalness:.72,roughness:.3});
+ const silverMat=new THREE.MeshStandardMaterial({color:0xcbd4dc,metalness:.82,roughness:.24});
+ const furMat=new THREE.MeshStandardMaterial({color:0xe8e6df,metalness:.08,roughness:.94});
+ const warningMat=new THREE.MeshStandardMaterial({color:0xf2cf43,emissive:0x6b4a08,emissiveIntensity:.38,metalness:.35,roughness:.3});
+ // Long black coat with split lower panels and a fitted waist.
+ add(new THREE.BoxGeometry(.68,.72,.105),0x11151d,0,1.12,.205,0,0,0,.35);
+ add(new THREE.BoxGeometry(.27,.58,.035),0x202630,-.19,1.08,.27,0,0,.035,.48);
+ add(new THREE.BoxGeometry(.27,.58,.035),0x202630,.19,1.08,.27,0,0,-.035,.48);
+ add(new THREE.BoxGeometry(.7,.085,.13),0x080c13,0,1.48,.2,0,0,0,.7);
+ add(new THREE.BoxGeometry(.14,.12,.035),0xf0f2ee,0,1.48,.28,0,0,0,.6);
+ // Bright seam piping and a small yellow warning tab.
+ add(new THREE.BoxGeometry(.018,.58,.018),0x8995a2,-.29,1.11,.28,0,0,.02,.65);
+ add(new THREE.BoxGeometry(.018,.58,.018),0x8995a2,.29,1.11,.28,0,0,-.02,.65);
+ add(new THREE.BoxGeometry(.13,.1,.035),0xf2cf43,.34,1.43,.16,0,0,-.12,.4);
+ // Soft pale fur collar, built from overlapping rounded tufts rather than a hard ring.
+ for(let i=0;i<9;i++){const a=Math.PI*.12+i*Math.PI*.76/8;const p=add(new THREE.SphereGeometry(1,16,12),0xe8e6df,Math.cos(a)*.31,1.66+Math.sin(a)*.075,.12);p.scale.set(.105,.12,.09)}
+ // Segmented silver forearm and shin guards with small yellow safety marks.
+ for(const side of [-1,1]){
+  const fore=add(new THREE.CapsuleGeometry(.073,.2,5,10),0xcbd4dc,side*.405,1.12,.055,0,0,side*-.12,.82);
+  fore.scale.set(.92,1,.72);
+  add(new THREE.BoxGeometry(.17,.045,.13),0xf2cf43,side*.405,1.25,.09,0,0,side*-.12,.5);
+  add(new THREE.CapsuleGeometry(.073,.25,5,10),0xcbd4dc,side*.145,.39,.035,0,0,side*.04,.82);
+  add(new THREE.BoxGeometry(.13,.035,.14),0xf2cf43,side*.145,.52,.09,0,0,0,.5);
+  add(new THREE.BoxGeometry(.16,.07,.2),0x151a22,side*.145,.075,.055,0,0,0,.72);
+  for(let k=0;k<3;k++)add(new THREE.SphereGeometry(.018,8,6),0xf2cf43,side*.145+(k-1)*.045,.04,.16);
+ }
+ // Articulated black cable tail with yellow joint bands and a pointed silver stinger.
+ if(tailPart==='none'){
+  const pts=[new THREE.Vector3(.17,1.12,-.16),new THREE.Vector3(.48,1.02,-.28),new THREE.Vector3(.72,.78,-.38),new THREE.Vector3(.66,.52,-.48),new THREE.Vector3(.9,.4,-.58)];
+  const curve=new THREE.CatmullRomCurve3(pts);
+  const cableMat=new THREE.MeshStandardMaterial({color:0x11151d,metalness:.72,roughness:.28});
+  add(new THREE.TubeGeometry(curve,36,.045,10,false),0x11151d,0,0,0,0,0,0,.75);
+  for(let i=1;i<6;i++){const p=curve.getPoint(i/6);const band=add(new THREE.TorusGeometry(.052,.012,6,12),0xf2cf43,p.x,p.y,p.z,Math.PI/2,0,0,.6)}
+  add(new THREE.CylinderGeometry(.085,.06,.2,12),0xf2cf43,.9,.3,-.58,0,0,.15,.7);
+  add(new THREE.ConeGeometry(.035,.2,10),0xcbd4dc,.9,.12,-.58,0,0,Math.PI,.85);
+ }
+
  specialCooldown=0;updateSlots();assets.attach(player,id);$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
