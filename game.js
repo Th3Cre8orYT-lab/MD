@@ -168,75 +168,23 @@ if(MAP.theme==='city'){
 }
 
 function makeDrone(kind='worker',color=0xe7edf1){
- const g=new THREE.Group();
- const shell=new THREE.MeshStandardMaterial({color,metalness:.58,roughness:.34});
- const darkShell=new THREE.MeshStandardMaterial({color:0x18212d,metalness:.66,roughness:.3});
- const jointMat=new THREE.MeshStandardMaterial({color:0x596b79,metalness:.78,roughness:.28});
- const glowMat=new THREE.MeshStandardMaterial({color:kind==='enemy'?0xff526d:0xffd15c,emissive:kind==='enemy'?0xff173d:0xffa51e,emissiveIntensity:1.25,metalness:.25,roughness:.2});
- const add=(parent,geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
- const sphere=(parent,mat,pos,scale)=>add(parent,new THREE.SphereGeometry(1,16,12),mat,pos,scale);
- const capsule=(parent,mat,pos,rad,len)=>add(parent,new THREE.CapsuleGeometry(rad,len,4,8),mat,pos);
- // Slim armored torso with layered chest and waist plates.
- const body=new THREE.Group();body.position.y=1.22;g.add(body);
- const bodyShell=capsule(body,shell,[0,0,0],.29,.48);
- add(body,new THREE.BoxGeometry(.48,.34,.12),darkShell,[0,.08,.245]);
- add(body,new THREE.BoxGeometry(.28,.12,.055),jointMat,[0,-.28,.24]);
- sphere(body,shell,[-.27,.12,.02],[.13,.17,.14]);sphere(body,shell,[.27,.12,.02],[.13,.17,.14]);
- const belt=add(body,new THREE.CylinderGeometry(.27,.29,.13,12),darkShell,[0,-.31,0]);
- // Neck and rounded head.
- const neck=capsule(g,jointMat,[0,1.65,0],.105,.13);
- const head=new THREE.Group();head.position.set(0,2.02,0);g.add(head);
- const headShell=sphere(head,darkShell,[0,0,0],[.33,.27,.27]);
-  // Keep the oversized solid head dome hidden; the face visor and character hair define the head silhouette.
-  headShell.visible=false;
- // Wide glossy face visor and two separate illuminated eyes.
- const visorMat=new THREE.MeshStandardMaterial({color:0x080d18,metalness:.72,roughness:.16});
- add(head,new THREE.SphereGeometry(1,20,12),visorMat,[0,-.015,.19],[.315,.205,.155]);
- const eyeL=sphere(head,glowMat,[-.16,.015,.337],[.105,.055,.035]);
- const eyeR=sphere(head,glowMat,[.16,.015,.337],[.105,.055,.035]);
- add(head,new THREE.BoxGeometry(.14,.035,.035),jointMat,[0,-.22,.32]);
- // Ear housings and small side antenna details.
- for(const side of [-1,1]){
-  sphere(head,jointMat,[side*.385,-.02,0],[.075,.13,.12]);
-  add(head,new THREE.BoxGeometry(.07,.12,.08),shell,[side*.4,.08,0]);
+ const g=new THREE.Group(),shell=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.38}),darkShell=new THREE.MeshStandardMaterial({color:0x18212d,metalness:.66,roughness:.3}),jointMat=new THREE.MeshStandardMaterial({color:0x596b79,metalness:.78,roughness:.28}),glowMat=new THREE.MeshStandardMaterial({color:kind==='enemy'?0xff526d:0xffd15c,emissive:kind==='enemy'?0xff173d:0xffa51e,emissiveIntensity:1.25,metalness:.25,roughness:.2});
+ const add=(p,geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;p.add(m);return m};
+ const sphere=(p,mat,pos,scale)=>add(p,new THREE.SphereGeometry(1,24,16),mat,pos,scale),capsule=(p,mat,pos,rad,len)=>add(p,new THREE.CapsuleGeometry(rad,len,6,12),mat,pos);
+ const body=new THREE.Group();body.position.y=1.22;g.add(body);const bodyShell=capsule(body,shell,[0,0,0],.285,.48);bodyShell.scale.set(1.04,1.08,.86);
+ sphere(body,shell,[0,.12,.115],[.285,.255,.205]);add(body,new THREE.BoxGeometry(.34,.22,.045),darkShell,[0,.105,.292]);add(body,new THREE.BoxGeometry(.22,.055,.035),jointMat,[0,.25,.29]);add(body,new THREE.BoxGeometry(.24,.075,.055),jointMat,[0,-.18,.255]);
+ sphere(body,shell,[-.265,.12,.015],[.115,.15,.13]);sphere(body,shell,[.265,.12,.015],[.115,.15,.13]);add(body,new THREE.CylinderGeometry(.255,.285,.13,16),darkShell,[0,-.31,0]);add(body,new THREE.CylinderGeometry(.19,.22,.07,16),jointMat,[0,-.39,0]);
+ capsule(g,jointMat,[0,1.65,0],.105,.13);const head=new THREE.Group();head.position.set(0,2.02,0);g.add(head);const headShell=sphere(head,darkShell,[0,0,0],[.34,.285,.285]);headShell.visible=false;
+ add(head,new THREE.SphereGeometry(1,28,18),new THREE.MeshStandardMaterial({color:0x080d18,metalness:.62,roughness:.18}),[0,-.015,.19],[.322,.215,.16]);
+ const eyeL=sphere(head,glowMat,[-.158,.018,.337],[.112,.063,.038]),eyeR=sphere(head,glowMat,[.158,.018,.337],[.112,.063,.038]);add(head,new THREE.BoxGeometry(.12,.025,.025),jointMat,[0,-.205,.326]);
+ for(const side of [-1,1]){sphere(head,jointMat,[side*.365,-.015,0],[.075,.12,.12]);sphere(head,shell,[side*.405,.015,.005],[.045,.085,.09])}
+ const limbs=[];for(const side of [-1,1]){
+  const leg=new THREE.Group();leg.position.set(side*.17,.92,0);g.add(leg);limbs.push(leg);capsule(leg,shell,[0,-.16,0],.105,.23);sphere(leg,jointMat,[0,-.32,-.025],[.105,.105,.11]);
+  const shin=new THREE.Group();shin.position.set(0,-.32,-.025);leg.add(shin);leg.userData.shin=shin;capsule(shin,jointMat,[0,-.19,-.07],.064,.3).rotation.x=-.28;add(shin,new THREE.CylinderGeometry(.022,.036,.24,8),darkShell,[0,-.2,-.08]).rotation.x=-.28;sphere(shin,shell,[0,-.36,.015],[.082,.075,.09]);add(shin,new THREE.BoxGeometry(.13,.07,.25),darkShell,[0,-.405,.12]).rotation.x=-.08;add(shin,new THREE.BoxGeometry(.12,.035,.16),shell,[0,-.425,.2]).rotation.x=-.08;add(shin,new THREE.ConeGeometry(.052,.17,6),shell,[0,-.43,.32]).rotation.x=Math.PI/2;add(shin,new THREE.ConeGeometry(.032,.12,6),jointMat,[0,-.41,-.11]).rotation.x=-Math.PI/2;
+  const arm=new THREE.Group();arm.position.set(side*.39,1.42,0);g.add(arm);limbs.push(arm);sphere(arm,shell,[0,-.075,0],[.135,.15,.14]);capsule(arm,shell,[0,-.31,0],.085,.27);add(arm,new THREE.CylinderGeometry(.075,.09,.12,12),jointMat,[0,-.48,.015]);sphere(arm,shell,[0,-.565,.025],[.095,.105,.1]);for(let f=-1;f<=1;f++){const finger=capsule(arm,darkShell,[f*.052,-.66,.075],.025,.065);finger.rotation.z=f*.22}
  }
- // Jointed arms and legs: pivots are groups so limbs swing from shoulders/hips.
- const limbs=[];
- for(const side of [-1,1]){
-  const leg=new THREE.Group();leg.position.set(side*.17,.92,0);g.add(leg);limbs.push(leg);
-  // Reverse-bent, digitigrade drone legs: compact thigh, exposed rear knee,
-  // long angled shin piston, ankle hinge and a narrow forward-pointing foot.
-  capsule(leg,shell,[0,-.18,0],.105,.22);
-  sphere(leg,jointMat,[0,-.34,-.025],[.105,.105,.11]);
-  const shin=new THREE.Group();shin.position.set(0,-.34,-.025);leg.add(shin);leg.userData.shin=shin;
-  capsule(shin,jointMat,[0,-.2,-.075],.065,.29).rotation.x=-.28;
-  add(shin,new THREE.CylinderGeometry(.025,.04,.24,7),darkShell,[0,-.22,-.085],null).rotation.x=-.28;
-  sphere(shin,shell,[0,-.37,.015],[.085,.075,.09]);
-  // Split toe plates and a heel spur give the characteristic angular foot silhouette.
-  add(shin,new THREE.BoxGeometry(.13,.075,.28),darkShell,[0,-.42,.13],null).rotation.x=-.08;
-  add(shin,new THREE.ConeGeometry(.055,.2,5),shell,[0,-.43,.34],null).rotation.x=Math.PI/2;
-  add(shin,new THREE.ConeGeometry(.035,.13,5),jointMat,[0,-.42,-.11],null).rotation.x=-Math.PI/2;
-  const arm=new THREE.Group();arm.position.set(side*.39,1.42,0);g.add(arm);limbs.push(arm);
-  sphere(arm,shell,[0,-.08,0],[.14,.16,.14]);
-  capsule(arm,jointMat,[0,-.34,0],.09,.28);
-  sphere(arm,shell,[0,-.57,.02],[.105,.11,.11]);
-  // Three tiny claw fingers give the hands a mechanical silhouette.
-  for(let f=-1;f<=1;f++)add(arm,new THREE.ConeGeometry(.035,.13,6),darkShell,[f*.055,-.68,.06],null).rotation.x=Math.PI;
- }
- // Two articulated back wings with metallic spars and feather plates.
- const wings=[];
- for(const side of [-1,1]){
-  const wing=new THREE.Group();wing.position.set(side*.3,1.72,-.2);wing.rotation.z=side*.24;g.add(wing);wings.push(wing);
-  add(wing,new THREE.BoxGeometry(.1,.68,.12),jointMat,[side*.12,0,-.12]);
-  for(let k=0;k<3;k++){
-   const feather=add(wing,new THREE.BoxGeometry(.12,.32,.68-k*.1),darkShell,[side*(.16+k*.1),-.08-k*.13,-.35-k*.13]);
-   feather.rotation.z=side*(.16+k*.13);feather.rotation.x=-.12;
-  }
-  sphere(wing,shell,[0,.22,.02],[.13,.13,.13]);
- }
- const accessory=new THREE.Group();g.add(accessory);
- g.userData={body,head,bodyShell,headShell,eye:eyeL,eyes:[eyeL,eyeR],limbs,wings,accessory,kind,attackTimer:0,animPhase:Math.random()*Math.PI*2};
- return g;
+ const wings=[];for(const side of [-1,1]){const wing=new THREE.Group();wing.position.set(side*.3,1.72,-.2);wing.rotation.z=side*.24;g.add(wing);wings.push(wing);add(wing,new THREE.BoxGeometry(.09,.58,.1),jointMat,[side*.12,0,-.12]);for(let k=0;k<3;k++){const f=add(wing,new THREE.BoxGeometry(.11,.29,.58-k*.09),darkShell,[side*(.16+k*.1),-.08-k*.12,-.34-k*.12]);f.rotation.z=side*(.16+k*.13);f.rotation.x=-.12} sphere(wing,shell,[0,.2,.02],[.11,.11,.11]);wing.visible=false}
+ const accessory=new THREE.Group();g.add(accessory);g.userData={body,head,bodyShell,headShell,eye:eyeL,eyes:[eyeL,eyeR],limbs,wings,accessory,kind,attackTimer:0,animPhase:Math.random()*Math.PI*2};return g;
 }
 // Procedural character animation: idle breathing, walk cycle, wing motion and attack swing.
 function animateDrone(mesh,time,moveAmount=0,dt=0){
@@ -510,6 +458,7 @@ function applySkin(id,showToast=false){
  (u.eyes||[u.eye]).forEach(eye=>eye.material=eyeMaterial);
  u.limbs.forEach((part,i)=>part.traverse(child=>{if(child.isMesh)child.material=i%2?new THREE.MeshStandardMaterial({color:skin.head,metalness:.62,roughness:.32}):new THREE.MeshStandardMaterial({color:skin.trim,metalness:.72,roughness:.3})}));
  u.wings.forEach(w=>w.traverse(child=>{if(child.isMesh)child.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.68,roughness:.3})}));
+ const showWings=['n','v','j','tessa'].includes(id);u.wings.forEach(w=>w.visible=showWings);
  u.accessory.clear();
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
  u.heldWeapon=buildHeldWeapon(u.limbs[3],id,equippedWeaponId(id));
