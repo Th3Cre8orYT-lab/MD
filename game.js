@@ -658,7 +658,7 @@ function applySkin(id,showToast=false){
  else if(headShape==='helmet'){add(new THREE.BoxGeometry(.96,.2,.76),skin.trim,0,2.43,-.04);add(new THREE.BoxGeometry(.68,.08,.12),skin.accent,0,2.33,.32)}
  // "signature" keeps each drone's hand-built hairstyle. Other choices replace it cleanly.
  if(hairPart!=='signature'){
-  u.accessory.children.forEach(part=>{if(part.position.y>1.78)part.visible=false});
+  u.accessory.children.forEach(part=>{if(id!=='tessa'&&part.position.y>1.78)part.visible=false});
   const hairColor=skin.accent;
   if(hairPart==='tufts'||hairPart==='spikes'){
    const count=hairPart==='spikes'?5:3;
