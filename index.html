@@ -81,7 +81,14 @@
  <input id="uziModelFile" type="file" accept=".glb,model/gltf-binary,application/octet-stream" aria-label="Choose Uzi GLB model" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;min-height:58px!important;height:auto!important;padding:12px!important;margin:8px 0!important;background:#101d2b!important;border:2px solid #75e8f2!important;color:#eaf6ff!important;font:14px Arial,sans-serif!important;border-radius:8px!important;cursor:pointer!important;z-index:5!important">
  <small id="uziModelStatus" aria-live="polite">Tap the file chooser above, then select your Uzi .glb from Downloads.</small>
  </section>
-      <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
+      <section class="weapon-shop uzi-import-panel" aria-label="Import your N 3D model">
+  <div class="shop-heading"><span>IMPORT YOUR N MODEL</span><b>3D GLB</b></div>
+  <p class="shop-subtitle">Choose the Meshy .glb file saved on your phone. This replaces N's current character.</p>
+  <label for="nModelFile" class="uzi-file-label">CHOOSE N MODEL FILE</label>
+  <input id="nModelFile" type="file" accept=".glb,model/gltf-binary,application/octet-stream" aria-label="Choose N GLB model" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;min-height:58px!important;height:auto!important;padding:12px!important;margin:8px 0!important;background:#101d2b!important;border:2px solid #75e8f2!important;color:#eaf6ff!important;font:14px Arial,sans-serif!important;border-radius:8px!important;cursor:pointer!important;z-index:5!important">
+  <small id="nModelStatus" aria-live="polite">Tap the file chooser above, then select your N .glb from Downloads.</small>
+  </section>
+       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
         <button class="skin-choice chosen" data-skin="worker"><i style="--swatch:#e3e9ed"></i><b>WORKER</b></button>
         <button class="skin-choice" data-skin="uzi"><i style="--swatch:#9c70df"></i><b>UZI</b></button>
         <button class="skin-choice" data-skin="n"><i style="--swatch:#ffd34f"></i><b>N</b></button>
@@ -368,6 +375,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=17"></script>
-<script type="module" src="game.js?v=39"></script>
+<script type="module" src="game.js?v=40"></script>
 </body>
 </html>
