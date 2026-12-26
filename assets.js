@@ -238,10 +238,12 @@ export async function createAssets(THREE, scene, onError) {
       if (inst.limbs) {
         const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
         const rotate = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
-        rotate(legL.top, 'x', s * Math.max(.9, legL.swing));
-        rotate(legR.top, 'x', -s * Math.max(.9, legR.swing));
-        rotate(legL.mid, 'x', Math.max(0, -Math.cos(step)) * 1.05 * inst.stride);
-        rotate(legR.mid, 'x', Math.max(0, Math.cos(step)) * 1.05 * inst.stride);
+        // V's model is upright on the Y axis, so its legs must swing around Z.
+        // Rotating around X only moves them through depth, which looks like gliding.
+        rotate(legL.top, 'z', s * .42 * Math.max(.9, legL.swing));
+        rotate(legR.top, 'z', -s * .42 * Math.max(.9, legR.swing));
+        rotate(legL.mid, 'z', Math.max(0, -Math.cos(step)) * .62 * inst.stride);
+        rotate(legR.mid, 'z', Math.max(0, Math.cos(step)) * .62 * inst.stride);
         // Arms counter-swing while walking, gently settle while idle, and move on attacks.
         const sway = Math.sin(inst.time * 2) * .045;
         const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
