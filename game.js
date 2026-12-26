@@ -229,9 +229,9 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
   model.rotation.x=base.rx-.08*stride+Math.sin(phase*2)*.025*stride;
   model.rotation.y=base.ry+Math.sin(time*.8+(model.userData.animPhase||0))*.035;
   model.rotation.z=base.rz+Math.sin(phase)*.055*stride+Math.sin(time*1.1)*.018*(1-stride);
-  const p=model.userData.rigParts||{},swing=Math.sin(phase)*stride,idle=Math.sin(time*1.7+(model.userData.animPhase||0));
-  (p.leftArm||[]).forEach(part=>{part.rotation.x=-swing*.48+idle*.025;part.rotation.z=-.035+Math.sin(time*1.3)*.018});
-  (p.rightArm||[]).forEach(part=>{part.rotation.x=swing*.48-idle*.025;part.rotation.z=.035-Math.sin(time*1.3)*.018});
+  const p=model.userData.rigParts||{},swing=Math.sin(phase)*stride,idleMotion=Math.sin(time*1.7+(model.userData.animPhase||0));
+  (p.leftArm||[]).forEach(part=>{part.rotation.x=-swing*.48+idleMotion*.025;part.rotation.z=-.035+Math.sin(time*1.3)*.018});
+  (p.rightArm||[]).forEach(part=>{part.rotation.x=swing*.48-idleMotion*.025;part.rotation.z=.035-Math.sin(time*1.3)*.018});
   (p.leftLeg||[]).forEach(part=>{part.rotation.x=swing*.68});
   (p.rightLeg||[]).forEach(part=>{part.rotation.x=-swing*.68});
   (p.head||[]).forEach(part=>{part.rotation.x=Math.sin(time*1.4)*.025;part.rotation.z=Math.sin(time*1.1)*.03});
