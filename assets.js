@@ -76,7 +76,28 @@ export async function createAssets(THREE, scene, onError) {
     root.rotation.y = THREE.MathUtils.degToRad(cfg.turn ?? 0);
     root.position.y = cfg.lift ?? 0;
     root.position.x = cfg.shift ?? 0;
-    root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      o.castShadow = true; o.frustumCulled = false;
+      // J gets her own cloned V model materials, so recoloring J never changes V.
+      if (cfg.palette && o.material) {
+        const recolor = source => {
+          const m = source.clone();
+          if (m.color) {
+            const c = m.color.clone(), bright = (c.r + c.g + c.b) / 3;
+            const pink = c.r > c.g * 1.12 && c.r > c.b * 1.08;
+            if (pink) m.color.setHex(cfg.palette.accent);
+            else if (bright > .58) m.color.setHex(cfg.palette.light);
+          }
+          if (m.emissive && m.emissive.getHex() !== 0) {
+            const e = m.emissive.clone();
+            if (e.r > e.g * 1.12 && e.r > e.b * 1.08) m.emissive.setHex(cfg.palette.accent);
+          }
+          return m;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(recolor) : recolor(o.material);
+      }
+    });
     const shown = group.children.map(c => [c, c.visible]);
     group.children.forEach(c => c.visible = false);
     group.add(root);
