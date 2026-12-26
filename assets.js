@@ -23,13 +23,14 @@ export async function createAssets(THREE, scene, onError) {
       const pos = mesh.geometry.attributes.position, index = [], weight = [];
       for (let i = 0; i < pos.count; i++) {
         p.fromBufferAttribute(pos, i);
-        let best = 0, limb = 0, lower = 0;
+        let best = 0, limb = 0, segmentT = 0, lowerSegment = false;
         limbs.forEach((l, k) => {
           const up = measure(l.top, l.mid), down = measure(l.mid, l.end);
-          let w = smooth(1 - (Math.min(up.d, down.d) - l.radius) / .06);
-          // Fade in below the hip or shoulder so the joint bends instead of tearing.
-          if (up.d <= down.d) w *= smooth(up.t / .45);
-          if (w > best) { best = w; limb = k; lower = up.d <= down.d ? smooth((up.t - .8) / .2) * .5 : .5 + smooth(down.t / .2) * .5; }
+          const useLower = down.d < up.d, chosen = useLower ? down : up;
+          let w = smooth(1 - (chosen.d - l.radius) / .045);
+          // Keep the shoulder/hip firmly attached, then blend smoothly through each joint.
+          if (!useLower) w *= smooth(chosen.t / .5);
+          if (w > best) { best = w; limb = k; segmentT = chosen.t; lowerSegment = useLower; }
         });
         // Tail: everything behind the body below the given height, looser further out.
         const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
@@ -40,18 +41,24 @@ export async function createAssets(THREE, scene, onError) {
           index.push(0, first, first + 1, 0);
           weight.push(1 - loose, loose * (1 - far), loose * far, 0);
         } else {
-          index.push(0, limb * 2 + 1, limb * 2 + 2, 0);
-          weight.push(1 - best, best * (1 - lower), best * lower, 0);
+          const first = limb * 3 + 1;
+          if (lowerSegment) {
+            index.push(0, first + 1, first + 2, 0);
+            weight.push(1 - best, best * (1 - segmentT), best * segmentT, 0);
+          } else {
+            index.push(0, first, first + 1, 0);
+            weight.push(1 - best, best * (1 - segmentT), best * segmentT, 0);
+          }
         }
       }
       mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
       mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
       const base = new THREE.Bone(), bones = [base];
       limbs.forEach((l, k) => {
-        const top = new THREE.Bone(), mid = new THREE.Bone();
-        top.name = 'limb' + k; mid.name = 'limb' + k + 'b';
-        top.position.copy(l.top); mid.position.copy(l.mid).sub(l.top);
-        base.add(top); top.add(mid); bones.push(top, mid);
+        const top = new THREE.Bone(), mid = new THREE.Bone(), end = new THREE.Bone();
+        top.name = 'limb' + k; mid.name = 'limb' + k + 'b'; end.name = 'limb' + k + 'c';
+        top.position.copy(l.top); mid.position.copy(l.mid).sub(l.top); end.position.copy(l.end).sub(l.mid);
+        base.add(top); top.add(mid); mid.add(end); bones.push(top, mid, end);
       });
       if (tail) {
         const top = new THREE.Bone(), mid = new THREE.Bone();
@@ -171,17 +178,17 @@ export async function createAssets(THREE, scene, onError) {
     // for each mesh, so animate every matching bone instead of only the first.
     const boneGroups = {}, tailBones = { top: [], tip: [] };
     root.traverse(o => {
-      const match = /^limb(\d+)(b)?$/.exec(o.name);
+      const match = /^limb(\d+)(b|c)?$/.exec(o.name);
       if (match) {
         const k = Number(match[1]);
-        (boneGroups[k] ||= { top: [], mid: [] })[match[2] ? 'mid' : 'top'].push(o);
+        (boneGroups[k] ||= { top: [], mid: [], end: [] })[match[2] === 'b' ? 'mid' : match[2] === 'c' ? 'end' : 'top'].push(o);
       }
       if (o.name === 'tail') tailBones.top.push(o);
       if (o.name === 'tailTip') tailBones.tip.push(o);
     });
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
       tail: cfg.rig?.tail ? [tailBones.top, tailBones.tip] : null,
-      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: boneGroups[k]?.top || [], mid: boneGroups[k]?.mid || [], swing: l[4] })) : null,
+      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: boneGroups[k]?.top || [], mid: boneGroups[k]?.mid || [], end: boneGroups[k]?.end || [], swing: l[4] })) : null,
       handBone: cfg.rig?.handLimb !== undefined ? (boneGroups[cfg.rig.handLimb]?.mid?.[0] || null) : null,
       legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
     inst.shown = shown;
