@@ -502,7 +502,6 @@ function applySkin(id,showToast=false){
   add(new THREE.BoxGeometry(.78,.1,.48),0xb9c5cb,0,2.43,-.03);
   add(new THREE.BoxGeometry(.46,.055,.08),0xffd34f,0,2.39,.34);
   add(new THREE.BoxGeometry(.48,.09,.05),0xffd34f,0,2.18,.32);
-  for(const x of [-.31,-.16,.16,.31])spike(0xe8e3d3,x,2.17,-.3,.12,.34,.13,x*.5,.1);
   add(new THREE.BoxGeometry(.16,.28,.12),0xffd34f,0,1.64,.29);
  }
  if(id==='v'){
@@ -529,10 +528,8 @@ function applySkin(id,showToast=false){
  }
  if(id==='cyn'){
   // Pale hood, black bow and orange solver tendrils.
-  add(new THREE.BoxGeometry(1.02,.94,.74),0xb8b7ae,0,2.02,-.28);
-  add(new THREE.BoxGeometry(.84,.16,.66),0xd5d1c6,0,2.38,-.1);
-  add(new THREE.BoxGeometry(.2,.16,.1),0x17191f,-.12,2.48,.08,0,0,-.35);
-  add(new THREE.BoxGeometry(.2,.16,.1),0x17191f,.12,2.48,.08,0,0,.35);
+  add(new THREE.BoxGeometry(.2,.16,.1),0x17191f,-.12,2.34,.08,0,0,-.35);
+  add(new THREE.BoxGeometry(.2,.16,.1),0x17191f,.12,2.34,.08,0,0,.35);
   for(const x of [-.34,.34]){add(new THREE.CylinderGeometry(.045,.07,.62,6),0x292a30,x,1.91,-.36,0,0,x<0?-.18:.18);spike(0xff8a36,x,1.56,-.36,.09,.22,.09,0,x<0?-.2:.2)}
   add(new THREE.SphereGeometry(.12,8,8),0xff8a36,0,1.1,.3);
  }
@@ -545,7 +542,6 @@ function applySkin(id,showToast=false){
  if(id==='n'){
   // N's fluffy white side hair and aviator ear pads.
   for(const side of [-1,1]){
-   add(new THREE.SphereGeometry(.18,10,8),0xe8e3d3,side*.39,2.08,-.02);
    add(new THREE.BoxGeometry(.13,.22,.14),0x30333a,side*.43,2.0,0);
   }
   add(new THREE.BoxGeometry(.52,.07,.09),0xffd34f,0,1.83,.31);
@@ -571,9 +567,6 @@ function applySkin(id,showToast=false){
  }
  if(id==='cyn'){
   // White hair falls over the shoulders; a dark dress panel and bow finish the silhouette.
-  for(const side of [-1,1]){
-   const lock=add(new THREE.ConeGeometry(.16,.94,7),0xd8d6ce,side*.4,1.88,-.22,0,0,side*.12);lock.scale.z=1.25;
-  }
   add(new THREE.BoxGeometry(.7,.58,.14),0x24232b,0,1.13,.22);
   add(new THREE.BoxGeometry(.34,.16,.12),0x17191f,0,1.52,.27);
   add(new THREE.SphereGeometry(.09,8,8),0xff8a36,0,1.55,.35);
@@ -617,9 +610,9 @@ function applySkin(id,showToast=false){
  if(id==='tessa'){
   // Tessa's black Cyn-inspired silhouette with a large, bright white bow.
   const bowMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xf8fbff,emissiveIntensity:1.45,metalness:.12,roughness:.22});
-  const leftBow=new THREE.Mesh(new THREE.BoxGeometry(.36,.21,.14),bowMat);leftBow.position.set(-.19,2.57,.045);leftBow.rotation.z=-.48;u.accessory.add(leftBow);
+  const leftBow=new THREE.Mesh(new THREE.BoxGeometry(.36,.21,.14),bowMat);leftBow.position.set(-.19,2.37,.045);leftBow.rotation.z=-.48;u.accessory.add(leftBow);
   const rightBow=leftBow.clone();rightBow.position.x=.19;rightBow.rotation.z=.48;u.accessory.add(rightBow);
-  const knot=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),bowMat);knot.position.set(0,2.57,.13);u.accessory.add(knot);
+  const knot=new THREE.Mesh(new THREE.SphereGeometry(.105,12,10),bowMat);knot.position.set(0,2.35,.13);u.accessory.add(knot);
   ribbon(0xf8fbff,0,1.48,.31,.34,.055,.045);
  }
 
