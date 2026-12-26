@@ -774,10 +774,10 @@ function applySkin(id,showToast=false){
   const helmetCenter=new THREE.Vector3(0,2.08,-.015);
   const helmetScale=new THREE.Vector3(1,1,1);
   const whiteMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.24,roughness:.32,side:THREE.DoubleSide});
-  const shell=new THREE.Mesh(new THREE.SphereGeometry(.67,48,32,Math.PI,Math.PI,0,Math.PI),whiteMat);
+  const shell=new THREE.Mesh(new THREE.SphereGeometry(.67,48,32),whiteMat);
   shell.position.copy(helmetCenter);shell.scale.copy(helmetScale);u.accessory.add(shell);
   const visorMat=new THREE.MeshPhysicalMaterial({color:0x080a10,metalness:.62,roughness:.16,clearcoat:1,clearcoatRoughness:.12,side:THREE.DoubleSide});
-  const visor=new THREE.Mesh(new THREE.SphereGeometry(.57,48,32,0,Math.PI,0,Math.PI),visorMat);
+  const visor=new THREE.Mesh(new THREE.SphereGeometry(.676,48,32,0,Math.PI,.58,1.98),visorMat);
   visor.position.copy(helmetCenter);visor.scale.copy(helmetScale);u.accessory.add(visor);
   const rimMat=new THREE.MeshStandardMaterial({color:0xffffff,metalness:.32,roughness:.28});
   const rim=new THREE.Mesh(new THREE.TorusGeometry(.615,.055,16,48),rimMat);rim.rotation.x=Math.PI/2;rim.position.set(0,1.82,-.015);u.accessory.add(rim);
