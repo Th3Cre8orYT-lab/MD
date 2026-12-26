@@ -537,7 +537,8 @@ function buildImportedCharacterParts(model){
    // N's tail curls out to the model's +X side in this GLB, not behind the torso on Z.
    const isN=model.name==='Imported Meshy N';
    // N's tail begins close to the body; include its full curled length, not just the outer tip.
-   if(isN?(cx>min.x+w*.55&&ny>.36&&ny<.92):(nz<.32&&Math.abs(side)<w*.29&&ny>.08&&ny<.82))key='tail';
+   // N's tail is on the rear (negative-Z) side. Include the low curled section at its base as well as the upper loop.
+   if(isN?(cx>min.x+w*.48&&cz<min.z+d*.43&&ny>.38&&ny<.92):(nz<.32&&Math.abs(side)<w*.29&&ny>.08&&ny<.82))key='tail';
    else if(ny>.79)key='head';
    else if(ny<.39&&Math.abs(side)>w*.035)key=side<0?'leftLeg':'rightLeg';
    else if(ny>.40&&ny<.79&&Math.abs(side)>w*.19)key=side<0?'leftArm':'rightArm';
@@ -550,7 +551,7 @@ function buildImportedCharacterParts(model){
    if(key==='head')pivot=new THREE.Vector3(centerX,min.y+h*.84,(min.z+max.z)/2);
    else if(key==='leftArm'||key==='rightArm')pivot=new THREE.Vector3(centerX+(key==='leftArm'?-w*.23:w*.23),min.y+h*.68,(min.z+max.z)/2);
    else if(key==='leftLeg'||key==='rightLeg')pivot=new THREE.Vector3(centerX+(key==='leftLeg'?-w*.105:w*.105),min.y+h*.38,(min.z+max.z)/2);
-   else if(key==='tail')pivot=model.name==='Imported Meshy N'?new THREE.Vector3(min.x+w*.55,min.y+h*.43,(min.z+max.z)/2):new THREE.Vector3(centerX,min.y+h*.38,min.z+d*.12);
+   else if(key==='tail')pivot=model.name==='Imported Meshy N'?new THREE.Vector3(min.x+w*.48,min.y+h*.43,min.z+d*.30):new THREE.Vector3(centerX,min.y+h*.38,min.z+d*.12);
    else if(key==='coat')pivot=new THREE.Vector3(centerX,min.y+h*.43,min.z+d*.78);
    else pivot=new THREE.Vector3(centerX,min.y+h*.55,(min.z+max.z)/2);
    const attrs={position:[],normal:[],uv:[]};
