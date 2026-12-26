@@ -43,11 +43,15 @@ export async function createAssets(THREE, scene, onError) {
         } else {
           const first = limb * 3 + 1;
           if (lowerSegment) {
+            // Keep most of the shin attached to the knee bone; blend into the ankle
+            // only close to the actual ankle pivot to prevent the back of the ankle stretching.
+            const ankleBlend = THREE.MathUtils.smoothstep(segmentT, .78, 1);
             index.push(0, first + 1, first + 2, 0);
-            weight.push(1 - best, best * (1 - segmentT), best * segmentT, 0);
+            weight.push(1 - best, best * (1 - ankleBlend), best * ankleBlend, 0);
           } else {
+            const kneeBlend = THREE.MathUtils.smoothstep(segmentT, .68, 1);
             index.push(0, first, first + 1, 0);
-            weight.push(1 - best, best * (1 - segmentT), best * segmentT, 0);
+            weight.push(1 - best, best * (1 - kneeBlend), best * kneeBlend, 0);
           }
         }
       }
@@ -247,10 +251,14 @@ export async function createAssets(THREE, scene, onError) {
         const rotate = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
         // V's model is upright on the Y axis, so its legs must swing around Z.
         // Rotating around X only moves them through depth, which looks like gliding.
-        rotate(legL.top, 'z', s * .42 * Math.max(.9, legL.swing));
-        rotate(legR.top, 'z', -s * .42 * Math.max(.9, legR.swing));
-        rotate(legL.mid, 'z', Math.max(0, -Math.cos(step)) * .62 * inst.stride);
-        rotate(legR.mid, 'z', Math.max(0, Math.cos(step)) * .62 * inst.stride);
+        rotate(legL.top, 'z', s * .56 * Math.max(.9, legL.swing));
+        rotate(legR.top, 'z', -s * .56 * Math.max(.9, legR.swing));
+        // Bend the knee more during the lifted half of each step.
+        rotate(legL.mid, 'z', Math.max(0, -Math.cos(step)) * .82 * inst.stride);
+        rotate(legR.mid, 'z', Math.max(0, Math.cos(step)) * .82 * inst.stride);
+        // Counter-flex the ankle so the foot clears the ground instead of dragging.
+        rotate(legL.end, 'z', -Math.max(0, -Math.cos(step)) * .22 * inst.stride);
+        rotate(legR.end, 'z', -Math.max(0, Math.cos(step)) * .22 * inst.stride);
         // Arms counter-swing while walking, gently settle while idle, and move on attacks.
         const sway = Math.sin(inst.time * 2) * .045;
         const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
