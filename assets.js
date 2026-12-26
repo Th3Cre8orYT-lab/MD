@@ -31,7 +31,7 @@ export async function createAssets(THREE, scene, onError) {
           let w = smooth(1 - (chosen.d - l.radius) / falloff);
           // Keep the shoulder/hip firmly attached, then blend smoothly through each joint.
           if (!useLower) w *= smooth(chosen.t / .5);
-          if (w > best && !sideLeg) { best = w; limb = k; segmentT = chosen.t; lowerSegment = useLower; }
+          if (w > best) { best = w; limb = k; segmentT = chosen.t; lowerSegment = useLower; }
         });
         // Tail: everything behind the body below the given height, looser further out.
         const tailDistance = tail ? p.distanceTo(V(tail.root)) : 0;
