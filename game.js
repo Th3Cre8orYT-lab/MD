@@ -618,10 +618,14 @@ function applySkin(id,showToast=false){
   crown.scale.set(.39,.28,.32);
   const back=add(new THREE.SphereGeometry(1,24,16),blonde,0,2.18,-.17);
   back.scale.set(.36,.34,.24);
-  // Smooth front fringe and long rounded side locks frame the visor.
-  const fringeA=add(new THREE.SphereGeometry(1,20,14),blondeLight,-.15,2.20,.235);fringeA.scale.set(.17,.20,.12);fringeA.rotation.z=-.22;
-  const fringeB=add(new THREE.SphereGeometry(1,20,14),blonde,0,2.25,.25);fringeB.scale.set(.17,.17,.105);fringeB.rotation.z=.08;
-  const fringeC=add(new THREE.SphereGeometry(1,20,14),blondeLight,.15,2.20,.235);fringeC.scale.set(.17,.20,.12);fringeC.rotation.z=.22;
+  // One distinct swept diagonal bang, rather than several rounded fringe tufts.
+  const bangShape=new THREE.Shape();
+  bangShape.moveTo(-.31,.12);bangShape.quadraticCurveTo(-.08,.19,.29,.12);
+  bangShape.quadraticCurveTo(.17,-.01,-.10,-.20);
+  bangShape.quadraticCurveTo(-.18,-.04,-.31,.12);
+  const bangGeo=new THREE.ExtrudeGeometry(bangShape,{depth:.055,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.025,bevelThickness:.025});
+  const bang=new THREE.Mesh(bangGeo,new THREE.MeshStandardMaterial({color:blondeLight,metalness:.12,roughness:.58}));
+  bang.position.set(0,2.20,.30);bang.rotation.z=-.10;u.accessory.add(bang);
   for(const side of [-1,1]){
    const lock=add(new THREE.SphereGeometry(1,22,16),blonde,side*.34,2.02,.015);lock.scale.set(.15,.39,.19);lock.rotation.z=side*.12;
    const tip=add(new THREE.SphereGeometry(1,18,12),blondeLight,side*.31,1.78,.075);tip.scale.set(.13,.17,.15);tip.rotation.z=side*-.18;
