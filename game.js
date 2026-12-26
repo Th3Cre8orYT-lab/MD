@@ -224,8 +224,8 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
  if(u.importedUziModel){
   const model=u.importedUziModel,base=model.userData.animBase||{y:1.28,rx:0,ry:0,rz:0};
   const phase=time*(moveAmount>0?10:2.1)+(model.userData.animPhase||0),stride=Math.max(0,Math.min(1,moveAmount));
-  const step=Math.sin(phase),idle=Math.sin(phase);
-  model.position.y=base.y+Math.abs(step)*.075*stride+idle*.018*(1-stride);
+  const step=Math.sin(phase),importedIdleMotion=Math.sin(phase);
+  model.position.y=base.y+Math.abs(step)*.075*stride+droneIdleMotion*.018*(1-stride);
   model.rotation.x=base.rx-.08*stride+Math.sin(phase*2)*.025*stride;
   model.rotation.y=base.ry+Math.sin(time*.8+(model.userData.animPhase||0))*.035;
   model.rotation.z=base.rz+Math.sin(phase)*.055*stride+Math.sin(time*1.1)*.018*(1-stride);
@@ -247,7 +247,7 @@ function animateDrone(mesh,time,moveAmount=0,dt=0){
  if(u.limbs[2].userData.shin)u.limbs[2].userData.shin.rotation.x=.12+Math.max(0,-swing)*.42;
  u.limbs[1].rotation.x=-swing*.48;u.limbs[3].rotation.x=-.16+swing*.48;
  if(u.heldWeapon)u.heldWeapon.rotation.z=Math.sin(time*1.7+u.animPhase)*.025;
- const idle=Math.sin(time*2.1+u.animPhase);
+ const droneIdleMotion=Math.sin(time*2.1+u.animPhase);
  u.body.position.y=1.25+Math.abs(Math.sin(phase))*.055*stride+idle*.018*(1-stride);
  u.head.rotation.x=Math.sin(time*1.4+u.animPhase)*.025;
  u.head.rotation.z=Math.sin(time*1.1+u.animPhase)*.035;
