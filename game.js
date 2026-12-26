@@ -171,55 +171,41 @@ function makeDrone(kind='worker',color=0xe7edf1){
  const g=new THREE.Group(),shell=new THREE.MeshStandardMaterial({color,metalness:.48,roughness:.38}),darkShell=new THREE.MeshStandardMaterial({color:0x18212d,metalness:.66,roughness:.3}),jointMat=new THREE.MeshStandardMaterial({color:0x596b79,metalness:.78,roughness:.28}),glowMat=new THREE.MeshStandardMaterial({color:kind==='enemy'?0xff526d:0xffd15c,emissive:kind==='enemy'?0xff173d:0xffa51e,emissiveIntensity:1.25,metalness:.25,roughness:.2});
  const add=(p,geo,mat,pos,scale)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(scale)m.scale.set(...scale);m.castShadow=true;m.receiveShadow=true;p.add(m);return m};
  const sphere=(p,mat,pos,scale)=>add(p,new THREE.SphereGeometry(1,24,16),mat,pos,scale),capsule=(p,mat,pos,rad,len)=>add(p,new THREE.CapsuleGeometry(rad,len,6,12),mat,pos);
- const body=new THREE.Group();body.position.y=1.22;g.add(body);
- // Clean, tapered worker-drone torso: broad shoulders, narrow waist, smooth armor.
- const torsoShape=new THREE.Shape();torsoShape.moveTo(-.19,.39);torsoShape.quadraticCurveTo(-.31,.37,-.32,.22);torsoShape.lineTo(-.25,-.28);torsoShape.quadraticCurveTo(-.23,-.39,-.13,-.4);torsoShape.lineTo(.13,-.4);torsoShape.quadraticCurveTo(.23,-.39,.25,-.28);torsoShape.lineTo(.32,.22);torsoShape.quadraticCurveTo(.31,.37,.19,.39);torsoShape.quadraticCurveTo(0,.44,-.19,.39);
- const torsoGeo=new THREE.ExtrudeGeometry(torsoShape,{depth:.3,bevelEnabled:true,bevelSegments:3,steps:1,bevelSize:.045,bevelThickness:.045});torsoGeo.translate(0,0,-.15);const bodyShell=add(body,torsoGeo,shell,[0,0,0]);
- // Single inset chest panel with a soft bevel; avoid stacked box-like chest pieces.
- const chestShape=new THREE.Shape();chestShape.moveTo(-.19,.2);chestShape.quadraticCurveTo(-.2,.26,-.13,.28);chestShape.lineTo(.13,.28);chestShape.quadraticCurveTo(.2,.26,.19,.2);chestShape.lineTo(.15,-.03);chestShape.quadraticCurveTo(0,-.12,-.15,-.03);chestShape.closePath();
- const chestGeo=new THREE.ExtrudeGeometry(chestShape,{depth:.025,bevelEnabled:true,bevelSegments:2,bevelSize:.018,bevelThickness:.012});chestGeo.translate(0,0,.16);add(body,chestGeo,darkShell,[0,0,0]);
- add(body,new THREE.BoxGeometry(.12,.025,.025),jointMat,[0,.11,.205]);add(body,new THREE.CylinderGeometry(.245,.27,.1,20),darkShell,[0,-.34,0]);add(body,new THREE.CylinderGeometry(.18,.2,.055,20),jointMat,[0,-.405,0]);
- capsule(g,jointMat,[0,1.65,0],.105,.13);const head=new THREE.Group();head.position.set(0,2.02,0);g.add(head);const headShell=sphere(head,darkShell,[0,0,0],[.34,.285,.285]);headShell.visible=false;
- add(head,new THREE.SphereGeometry(1,28,18),new THREE.MeshStandardMaterial({color:0x080d18,metalness:.62,roughness:.18}),[0,-.015,.19],[.322,.215,.16]);
- const eyeL=sphere(head,glowMat,[-.158,.018,.337],[.112,.063,.038]),eyeR=sphere(head,glowMat,[.158,.018,.337],[.112,.063,.038]);add(head,new THREE.BoxGeometry(.12,.025,.025),jointMat,[0,-.205,.326]);
- for(const side of [-1,1]){sphere(head,jointMat,[side*.365,-.015,0],[.075,.12,.12]);sphere(head,shell,[side*.405,.015,.005],[.045,.085,.09])}
+ const body=new THREE.Group();body.position.y=1.25;g.add(body);
+ const cyl=(p,mat,pos,top,bottom,h)=>add(p,new THREE.CylinderGeometry(top,bottom,h,20),mat,pos);
+ // Torso: one rounded chest, a narrow waist and a solid pelvis that the legs plug into.
+ const bodyShell=add(body,new THREE.CylinderGeometry(.27,.19,.4,24),shell,[0,.13,0],[1,1,.66]);
+ add(bodyShell,new THREE.SphereGeometry(.27,24,12,0,Math.PI*2,0,Math.PI/2),shell,[0,.2,0],[1,.42,1]);
+ sphere(body,darkShell,[0,.16,.14],[.15,.11,.05]);
+ cyl(body,jointMat,[0,-.14,0],.11,.11,.16).scale.z=.8;
+ sphere(body,shell,[0,-.27,0],[.22,.12,.15]);
+ // Neck fills the space between chest and head.
+ cyl(g,jointMat,[0,1.72,0],.075,.095,.24);
+ const head=new THREE.Group();head.position.set(0,2.02,0);g.add(head);
+ const headShell=sphere(head,darkShell,[0,0,0],[.34,.285,.285]);
+ add(head,new THREE.SphereGeometry(1,28,18),new THREE.MeshStandardMaterial({color:0x080d18,metalness:.62,roughness:.18}),[0,-.015,.19],[.29,.2,.15]);
+ const eyeL=sphere(head,glowMat,[-.13,.01,.33],[.085,.06,.03]),eyeR=sphere(head,glowMat,[.13,.01,.33],[.085,.06,.03]);
+ for(const side of [-1,1])sphere(head,jointMat,[side*.33,-.01,0],[.05,.09,.09]);
  const limbs=[];for(const side of [-1,1]){
-  // Long, segmented legs with visible mechanical joints and broad tapered feet.
-  const leg=new THREE.Group();leg.position.set(side*.175,.94,0);g.add(leg);limbs.push(leg);
-  sphere(leg,jointMat,[0,-.035,0],[.115,.115,.12]);
-  const thigh=capsule(leg,shell,[0,-.17,0],.09,.22);thigh.scale.set(1.12,1,.92);
-  add(leg,new THREE.BoxGeometry(.17,.22,.055),darkShell,[0,-.17,.092]);
-  add(leg,new THREE.BoxGeometry(.12,.035,.025),glowMat,[0,-.13,.124]);
-  sphere(leg,jointMat,[0,-.32,-.015],[.105,.105,.105]);
-  const shin=new THREE.Group();shin.position.set(0,-.32,-.015);leg.add(shin);leg.userData.shin=shin;
-  capsule(shin,jointMat,[0,-.17,-.055],.065,.27).rotation.x=-.22;
-  const shinArmor=add(shin,new THREE.BoxGeometry(.14,.29,.075),shell,[0,-.18,.015]);shinArmor.rotation.x=-.18;
-  add(shin,new THREE.BoxGeometry(.09,.19,.025),darkShell,[0,-.18,.06]).rotation.x=-.18;
-  sphere(shin,jointMat,[0,-.34,.005],[.075,.07,.08]);
-  // Wide, forward-pointing foot with a separate toe cap.
-  add(shin,new THREE.BoxGeometry(.17,.075,.27),darkShell,[0,-.405,.105]).rotation.x=-.06;
-  add(shin,new THREE.BoxGeometry(.16,.055,.17),shell,[0,-.425,.19]).rotation.x=-.06;
-  add(shin,new THREE.BoxGeometry(.12,.035,.08),jointMat,[0,-.445,.285]);
-  // Slim shoulder, upper arm, elbow and forearm armor.
-  const arm=new THREE.Group();arm.position.set(side*.405,1.43,0);g.add(arm);limbs.push(arm);
-  sphere(arm,jointMat,[0,-.045,0],[.145,.15,.145]);
-  sphere(arm,shell,[0,-.08,.015],[.135,.15,.125]);
-  const upper=capsule(arm,shell,[0,-.285,0],.078,.25);upper.scale.set(1.08,1,.92);
-  add(arm,new THREE.BoxGeometry(.145,.2,.07),darkShell,[0,-.28,.065]).rotation.z=side*.05;
-  add(arm,new THREE.BoxGeometry(.105,.035,.025),glowMat,[0,-.22,.105]);
-  sphere(arm,jointMat,[0,-.46,.015],[.085,.085,.085]);
-  capsule(arm,jointMat,[0,-.57,.015],.064,.18);
-  const forearm=add(arm,new THREE.BoxGeometry(.145,.22,.105),shell,[0,-.59,.045]);forearm.rotation.z=-side*.035;
-  add(arm,new THREE.BoxGeometry(.105,.15,.035),darkShell,[0,-.59,.102]);
-  add(arm,new THREE.CylinderGeometry(.073,.073,.055,12),jointMat,[0,-.72,.045]);
-  sphere(arm,shell,[0,-.79,.055],[.09,.075,.085]);
-  // Three articulated metal fingers and a thumb, rather than a mitten-shaped hand.
-  for(let f=-1;f<=1;f++){
-   const finger=capsule(arm,darkShell,[f*.052,-.885,.105],.022,.055);
-   finger.rotation.z=f*.12;
-   sphere(arm,jointMat,[f*.052,-.925,.105],[.022,.025,.022]);
-  }
-  const thumb=capsule(arm,shell,[side*.105,-.83,.075],.022,.065);thumb.rotation.z=-side*.8;
+  // Leg: hip, thigh, knee, shin, ankle and a foot that rests on the ground.
+  const leg=new THREE.Group();leg.position.set(side*.135,.94,0);g.add(leg);limbs.push(leg);
+  sphere(leg,jointMat,[0,0,0],[.095,.095,.095]);
+  cyl(leg,shell,[0,-.22,0],.095,.07,.38);
+  sphere(leg,jointMat,[0,-.44,0],[.075,.075,.075]);
+  const shin=new THREE.Group();shin.position.set(0,-.44,0);leg.add(shin);leg.userData.shin=shin;
+  cyl(shin,shell,[0,-.2,0],.08,.055,.36);
+  sphere(shin,jointMat,[0,-.39,0],[.06,.06,.06]);
+  sphere(shin,darkShell,[0,-.44,.06],[.095,.06,.17]);
+  // Arm: shoulder, upper arm, elbow, forearm and a simple three-finger hand.
+  const arm=new THREE.Group();arm.position.set(side*.34,1.53,0);g.add(arm);limbs.push(arm);
+  sphere(arm,shell,[0,0,0],[.105,.105,.105]);
+  cyl(arm,shell,[side*.02,-.19,0],.07,.052,.32).rotation.z=side*.06;
+  sphere(arm,jointMat,[side*.035,-.37,0],[.058,.058,.058]);
+  cyl(arm,shell,[side*.04,-.54,.015],.062,.045,.3);
+  sphere(arm,jointMat,[side*.04,-.7,.03],[.047,.047,.047]);
+  sphere(arm,darkShell,[side*.04,-.78,.045],[.07,.085,.055]);
+  for(let f=-1;f<=1;f++)capsule(arm,darkShell,[side*.04+f*.04,-.875,.055],.018,.055).rotation.z=f*.12;
+  capsule(arm,darkShell,[-side*.04,-.805,.075],.02,.05).rotation.z=side*.7;
  } const wings=[];for(const side of [-1,1]){const wing=new THREE.Group();wing.position.set(side*.3,1.72,-.2);wing.rotation.z=side*.24;g.add(wing);wings.push(wing);add(wing,new THREE.BoxGeometry(.09,.58,.1),jointMat,[side*.12,0,-.12]);for(let k=0;k<3;k++){const f=add(wing,new THREE.BoxGeometry(.11,.29,.58-k*.09),darkShell,[side*(.16+k*.1),-.08-k*.12,-.34-k*.12]);f.rotation.z=side*(.16+k*.13);f.rotation.x=-.12} sphere(wing,shell,[0,.2,.02],[.11,.11,.11]);wing.visible=false}
  const accessory=new THREE.Group();g.add(accessory);g.userData={body,head,bodyShell,headShell,eye:eyeL,eyes:[eyeL,eyeR],limbs,wings,accessory,kind,attackTimer:0,animPhase:Math.random()*Math.PI*2};return g;
 }
