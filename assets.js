@@ -12,7 +12,7 @@ export async function createAssets(THREE, scene, onError) {
   // Rigs a one-piece model from measured joint positions (model units). Each limb is
   // [top, middle, end, radius, swing]; only vertices close to those lines move, so
   // coats and tails that pass nearby are not dragged along.
-  function rigLimbs(scene, { legs, arms }) {
+  function rigLimbs(scene, { legs, arms, tail }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const V = p => new THREE.Vector3(...p), smooth = v => THREE.MathUtils.smoothstep(v, 0, 1);
@@ -31,8 +31,16 @@ export async function createAssets(THREE, scene, onError) {
           if (up.d <= down.d) w *= smooth(up.t / .45);
           if (w > best) { best = w; limb = k; lower = up.d <= down.d ? smooth((up.t - .8) / .2) * .5 : .5 + smooth(down.t / .2) * .5; }
         });
-        index.push(0, limb * 2 + 1, limb * 2 + 2, 0);
-        weight.push(1 - best, best * (1 - lower), best * lower, 0);
+        // Tail: everything behind the body below the given height, looser further out.
+        const loose = tail && best < .5 && p.y < tail.below ? smooth((tail.behind - p.z) / .15) : 0;
+        if (loose > 0) {
+          const far = smooth((p.distanceTo(V(tail.root)) - .3) / .4), first = limbs.length * 2 + 1;
+          index.push(0, first, first + 1, 0);
+          weight.push(1 - loose, loose * (1 - far), loose * far, 0);
+        } else {
+          index.push(0, limb * 2 + 1, limb * 2 + 2, 0);
+          weight.push(1 - best, best * (1 - lower), best * lower, 0);
+        }
       }
       mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
       mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
@@ -43,6 +51,12 @@ export async function createAssets(THREE, scene, onError) {
         top.position.copy(l.top); mid.position.copy(l.mid).sub(l.top);
         base.add(top); top.add(mid); bones.push(top, mid);
       });
+      if (tail) {
+        const top = new THREE.Bone(), mid = new THREE.Bone();
+        top.name = 'tail'; mid.name = 'tailTip';
+        top.position.copy(V(tail.root)); mid.position.copy(V(tail.mid)).sub(top.position);
+        base.add(top); top.add(mid); bones.push(top, mid);
+      }
       const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
       skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
       skinned.add(base);
@@ -152,6 +166,7 @@ export async function createAssets(THREE, scene, onError) {
       if (clip) actions[state] = mixer.clipAction(clip);
     }
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
+      tail: cfg.rig?.tail ? [root.getObjectByName('tail'), root.getObjectByName('tailTip')] : null,
       limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: root.getObjectByName('limb' + k), mid: root.getObjectByName('limb' + k + 'b'), swing: l[4] })) : null,
       handBone: cfg.rig?.handLimb !== undefined ? root.getObjectByName('limb' + cfg.rig.handLimb + 'b') : null,
       legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
@@ -195,6 +210,14 @@ export async function createAssets(THREE, scene, onError) {
         hipR.rotation.x = -Math.sin(step) * .5 * inst.stride;
         kneeL.rotation.x = Math.max(0, Math.cos(step + Math.PI)) * .9 * inst.stride;
         kneeR.rotation.x = Math.max(0, Math.cos(step)) * .9 * inst.stride;
+      }
+      if (inst.tail) {
+        // Slow swish when standing, quicker and wider when walking.
+        const [top, tip] = inst.tail, t = inst.time, w = inst.stride;
+        inst.swish = (inst.swish || 0) + dt * (2.2 + 4 * w);
+        top.rotation.y = Math.sin(inst.swish) * (.16 + .1 * w);
+        tip.rotation.y = Math.sin(inst.swish - 1.1) * (.2 + .1 * w);
+        tip.rotation.x = Math.sin(t * 1.7) * .08;
       }
       if (inst.limbs) {
         const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
