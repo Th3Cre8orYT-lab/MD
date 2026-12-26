@@ -8,7 +8,7 @@ try {
 }
 
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createAssets } from './assets.js?v=74';
+import { createAssets } from './assets.js?v=75';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
