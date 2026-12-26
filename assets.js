@@ -165,10 +165,20 @@ export async function createAssets(THREE, scene, onError) {
       const clip = gltf.animations.find(c => c.name.toLowerCase() === wanted);
       if (clip) actions[state] = mixer.clipAction(clip);
     }
+    // A model may contain several meshes. rigLimbs creates a matching bone set
+    // for each mesh, so animate every matching bone instead of only the first.
+    const boneGroups = {};
+    root.traverse(o => {
+      const match = /^limb(\\d+)(b)?$/.exec(o.name);
+      if (match) {
+        const k = Number(match[1]);
+        (boneGroups[k] ||= { top: [], mid: [] })[match[2] ? 'mid' : 'top'].push(o);
+      }
+    });
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
-      tail: cfg.rig?.tail ? [root.getObjectByName('tail'), root.getObjectByName('tailTip')] : null,
-      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: root.getObjectByName('limb' + k), mid: root.getObjectByName('limb' + k + 'b'), swing: l[4] })) : null,
-      handBone: cfg.rig?.handLimb !== undefined ? root.getObjectByName('limb' + cfg.rig.handLimb + 'b') : null,
+      tail: cfg.rig?.tail ? [root.getObjectsByProperty('name', 'tail'), root.getObjectsByProperty('name', 'tailTip')] : null,
+      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: boneGroups[k]?.top || [], mid: boneGroups[k]?.mid || [], swing: l[4] })) : null,
+      handBone: cfg.rig?.handLimb !== undefined ? (boneGroups[cfg.rig.handLimb]?.mid?.[0] || null) : null,
       legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
     inst.shown = shown;
     group.userData.custom = inst;
@@ -198,7 +208,7 @@ export async function createAssets(THREE, scene, onError) {
     for (const inst of instances) {
       inst.hold = Math.max(0, inst.hold - dt); inst.mixer.update(dt);
       // Models with no animations still get a walk bounce and an attack lean.
-      if (Object.keys(inst.actions).length) continue;
+      if (Object.keys(inst.actions).length && !inst.limbs && !inst.tail && !inst.legs) continue;
       inst.time += dt;
       const walking = inst.state === 'walk';
       // Ease in and out of the walk so the legs don't snap.
@@ -221,14 +231,18 @@ export async function createAssets(THREE, scene, onError) {
       }
       if (inst.limbs) {
         const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
-        legL.top.rotation.x = s * legL.swing;
-        legR.top.rotation.x = -s * legR.swing;
-        legL.mid.rotation.x = Math.max(0, -Math.cos(step)) * .4 * inst.stride;
-        legR.mid.rotation.x = Math.max(0, Math.cos(step)) * .4 * inst.stride;
-        // Arms swing opposite to the legs; the weapon arm lifts to attack.
-        const sway = Math.sin(inst.time * 2) * .03;
-        armL.top.rotation.x = -s * armL.swing + sway;
-        armR.top.rotation.x = s * armR.swing - sway - (inst.hold > 0 ? 1.1 * Math.sin(Math.PI * inst.hold / .45) : 0);
+        const rotate = (bones, axis, value) => bones.forEach(b => { b.rotation[axis] = value; });
+        rotate(legL.top, 'x', s * legL.swing);
+        rotate(legR.top, 'x', -s * legR.swing);
+        rotate(legL.mid, 'x', Math.max(0, -Math.cos(step)) * .4 * inst.stride);
+        rotate(legR.mid, 'x', Math.max(0, Math.cos(step)) * .4 * inst.stride);
+        // Arms counter-swing while walking, gently settle while idle, and move on attacks.
+        const sway = Math.sin(inst.time * 2) * .045;
+        const strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
+        rotate(armL.top, 'x', -s * armL.swing + sway);
+        rotate(armR.top, 'x', s * armR.swing - sway - 1.1 * strike);
+        rotate(armL.mid, 'x', .08 + Math.max(0, s) * .22);
+        rotate(armR.mid, 'x', .08 + .28 * strike + Math.max(0, -s) * .2);
       }
       inst.root.position.y = inst.lift + Math.abs(Math.cos(step)) * .04 * inst.stride + Math.sin(inst.time * 2) * .008;
       inst.root.rotation.x = inst.hold > 0 ? .18 * inst.hold / .45 : 0;
