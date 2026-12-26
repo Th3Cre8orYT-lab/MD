@@ -18,7 +18,7 @@ const $ = id => document.getElementById(id);
 // Uzi model import: the selected GLB is stored locally in this browser (IndexedDB).
 const UZI_MODEL_DB='copper9-character-models',UZI_MODEL_STORE='models';
 function openCharacterModelDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(UZI_MODEL_DB,1);req.onupgradeneeded=()=>req.result.createObjectStore(UZI_MODEL_STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);});}
-async function saveUziModelFile(file){const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readwrite');tx.objectStore(UZI_MODEL_STORE).put(file.arrayBuffer(),'uzi');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
+async function saveUziModelFile(file){const buffer=await file.arrayBuffer();const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readwrite');tx.objectStore(UZI_MODEL_STORE).put(buffer,'uzi');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();reject(tx.error)};});}
 async function readUziModelFile(){const db=await openCharacterModelDB();return new Promise((resolve,reject)=>{const tx=db.transaction(UZI_MODEL_STORE,'readonly'),req=tx.objectStore(UZI_MODEL_STORE).get('uzi');req.onsuccess=()=>{db.close();resolve(req.result||null)};req.onerror=()=>{db.close();reject(req.error)};});}
 
 
