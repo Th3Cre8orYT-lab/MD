@@ -9,6 +9,49 @@ export async function createAssets(THREE, scene, onError) {
 
   const loaded = {}, instances = new Set();
 
+  // Rigs a one-piece model from measured joint positions (model units). Each limb is
+  // [top, middle, end, radius, swing]; only vertices close to those lines move, so
+  // coats and tails that pass nearby are not dragged along.
+  function rigLimbs(scene, { legs, arms }) {
+    const meshes = [];
+    scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
+    const V = p => new THREE.Vector3(...p), smooth = v => THREE.MathUtils.smoothstep(v, 0, 1);
+    const limbs = [...legs, ...arms].map(([top, mid, end, radius]) => ({ top: V(top), mid: V(mid), end: V(end), radius }));
+    const line = new THREE.Line3(), near = new THREE.Vector3(), p = new THREE.Vector3();
+    const measure = (a, b) => { line.set(a, b); const t = line.closestPointToPointParameter(p, true); return { t, d: line.at(t, near).distanceTo(p) }; };
+    for (const mesh of meshes) {
+      const pos = mesh.geometry.attributes.position, index = [], weight = [];
+      for (let i = 0; i < pos.count; i++) {
+        p.fromBufferAttribute(pos, i);
+        let best = 0, limb = 0, lower = 0;
+        limbs.forEach((l, k) => {
+          const up = measure(l.top, l.mid), down = measure(l.mid, l.end);
+          let w = smooth(1 - (Math.min(up.d, down.d) - l.radius) / .06);
+          // Fade in below the hip or shoulder so the joint bends instead of tearing.
+          if (up.d <= down.d) w *= smooth(up.t / .45);
+          if (w > best) { best = w; limb = k; lower = up.d <= down.d ? smooth((up.t - .8) / .2) * .5 : .5 + smooth(down.t / .2) * .5; }
+        });
+        index.push(0, limb * 2 + 1, limb * 2 + 2, 0);
+        weight.push(1 - best, best * (1 - lower), best * lower, 0);
+      }
+      mesh.geometry.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(index, 4));
+      mesh.geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(weight, 4));
+      const base = new THREE.Bone(), bones = [base];
+      limbs.forEach((l, k) => {
+        const top = new THREE.Bone(), mid = new THREE.Bone();
+        top.name = 'limb' + k; mid.name = 'limb' + k + 'b';
+        top.position.copy(l.top); mid.position.copy(l.mid).sub(l.top);
+        base.add(top); top.add(mid); bones.push(top, mid);
+      });
+      const skinned = new THREE.SkinnedMesh(mesh.geometry, mesh.material);
+      skinned.position.copy(mesh.position); skinned.quaternion.copy(mesh.quaternion); skinned.scale.copy(mesh.scale);
+      skinned.add(base);
+      mesh.parent.add(skinned); mesh.parent.remove(mesh);
+      skinned.updateMatrixWorld(true);
+      skinned.bind(new THREE.Skeleton(bones));
+    }
+  }
+
   // Gives a one-piece model with no skeleton a pair of legs that can step.
   // Settings are in the model's own units: hip height, knee height, how far out
   // the legs reach, and how far back (so a tail behind them is left alone).
@@ -49,7 +92,8 @@ export async function createAssets(THREE, scene, onError) {
       await Promise.all(entries.map(async ([id, cfg]) => {
         try {
           const gltf = await loader.loadAsync('assets/' + cfg.file);
-          if (cfg.legs) rigLegs(gltf.scene, cfg.legs);
+          if (cfg.rig) rigLimbs(gltf.scene, cfg.rig);
+          else if (cfg.legs) rigLegs(gltf.scene, cfg.legs);
           loaded[id] = { gltf, cfg };
         }
         catch (e) { onError(`Model for "${id}" failed to load: assets/${cfg.file}`); }
@@ -108,6 +152,8 @@ export async function createAssets(THREE, scene, onError) {
       if (clip) actions[state] = mixer.clipAction(clip);
     }
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
+      limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: root.getObjectByName('limb' + k), mid: root.getObjectByName('limb' + k + 'b'), swing: l[4] })) : null,
+      handBone: cfg.rig?.handLimb !== undefined ? root.getObjectByName('limb' + cfg.rig.handLimb + 'b') : null,
       legs: cfg.legs ? ['hipL', 'kneeL', 'hipR', 'kneeR'].map(n => root.getObjectByName(n)) : null };
     inst.shown = shown;
     group.userData.custom = inst;
@@ -149,6 +195,17 @@ export async function createAssets(THREE, scene, onError) {
         hipR.rotation.x = -Math.sin(step) * .5 * inst.stride;
         kneeL.rotation.x = Math.max(0, Math.cos(step + Math.PI)) * .9 * inst.stride;
         kneeR.rotation.x = Math.max(0, Math.cos(step)) * .9 * inst.stride;
+      }
+      if (inst.limbs) {
+        const [legL, legR, armL, armR] = inst.limbs, s = Math.sin(step) * inst.stride;
+        legL.top.rotation.x = s * legL.swing;
+        legR.top.rotation.x = -s * legR.swing;
+        legL.mid.rotation.x = Math.max(0, -Math.cos(step)) * .4 * inst.stride;
+        legR.mid.rotation.x = Math.max(0, Math.cos(step)) * .4 * inst.stride;
+        // Arms swing opposite to the legs; the weapon arm lifts to attack.
+        const sway = Math.sin(inst.time * 2) * .03;
+        armL.top.rotation.x = -s * armL.swing + sway;
+        armR.top.rotation.x = s * armR.swing - sway - (inst.hold > 0 ? 1.1 * Math.sin(Math.PI * inst.hold / .45) : 0);
       }
       inst.root.position.y = inst.lift + Math.abs(Math.cos(step)) * .04 * inst.stride + Math.sin(inst.time * 2) * .008;
       inst.root.rotation.x = inst.hold > 0 ? .18 * inst.hold / .45 : 0;
