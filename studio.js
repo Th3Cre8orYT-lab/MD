@@ -265,7 +265,13 @@ for(const key of ids){fields[key]?.addEventListener('input',renderWorkshop)}
 for(const key of appearanceIds){appearance[key]?.addEventListener('change',renderWorkshop)}
 refreshPartButtons();setupRemovalControls();setupWorkshop();
 
+// Open the editor on whichever character is selected in the game.
+const pickedSkin=()=>{try{const id=JSON.parse(localStorage.getItem('copper9-progress')||'{}').skin;return base[id]?id:null}catch{return null}};
+function followPicked(){const id=pickedSkin();if(!character||!id||character.value===id)return;character.value=id;character.dispatchEvent(new Event('change'))}
+$('characterStudioBtn')?.addEventListener('click',followPicked);
+if(character)character.value=pickedSkin()||character.value;
 const initialId=character?.value||'worker';applyFields(base[initialId]);
 await loadPublished();
+if(window.COPPER9_DESIGNS?.[character.value]){history.length=0;applyFields(window.COPPER9_DESIGNS[character.value])}
 await checkAdmin();
 if(isAdmin&&character){const id=character.value;const draft=await loadDraftCloud(id);if(draft&&character.value===id){applyFields(draft);say(id.toUpperCase()+' private cloud draft restored.');}}
