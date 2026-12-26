@@ -74,6 +74,13 @@
       <div class="eyebrow">PLANETARY SURVIVAL // BUILD 0.11</div>
       <h1>MURDER DRONES<br><em>COPPER-9</em></h1>
       <p class="subtitle">The machines took the planet. Your signal remains.</p>
+<section class="weapon-shop uzi-import-panel" aria-label="Import your Uzi 3D model">
+ <div class="shop-heading"><span>IMPORT YOUR UZI MODEL</span><b>3D GLB</b></div>
+ <p class="shop-subtitle">Choose the Meshy .glb file saved on your phone. This replaces Uzi's current character.</p>
+ <label for="uziModelFile" class="uzi-file-label">CHOOSE UZI MODEL FILE</label>
+ <input id="uziModelFile" type="file" accept=".glb,model/gltf-binary,application/octet-stream" aria-label="Choose Uzi GLB model" style="display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:100%!important;min-height:58px!important;height:auto!important;padding:12px!important;margin:8px 0!important;background:#101d2b!important;border:2px solid #75e8f2!important;color:#eaf6ff!important;font:14px Arial,sans-serif!important;border-radius:8px!important;cursor:pointer!important;z-index:5!important">
+ <small id="uziModelStatus" aria-live="polite">Tap the file chooser above, then select your Uzi .glb from Downloads.</small>
+ </section>
       <div class="skin-picker"><div class="skin-heading">CHOOSE YOUR DRONE SKIN</div><div class="skin-grid">
         <button class="skin-choice chosen" data-skin="worker"><i style="--swatch:#e3e9ed"></i><b>WORKER</b></button>
         <button class="skin-choice" data-skin="uzi"><i style="--swatch:#9c70df"></i><b>UZI</b></button>
@@ -84,13 +91,7 @@
         <button class="skin-choice" data-skin="cyn" hidden><i style="--swatch:#ff8a36"></i><b>CYN</b></button>
         <button class="skin-choice" data-skin="tessa" aria-label="Tessa Elliott character, unlock by clearing Elliott Estate"><i style="--swatch:#f8fbff"></i><b>TESSA</b></button>
       </div><small id="skinDescription">Standard colony worker</small></div>
-<section class="weapon-shop" aria-label="Custom Uzi model importer">
- <div class="shop-heading"><span>UZI MODEL IMPORT</span><b>3D GLB</b></div>
- <small class="shop-subtitle">Replace Uzi's default character with your own detailed Meshy model. Choose the .glb file saved on this device.</small>
- <label for="uziModelFile" class="shop-subtitle" style="margin-top:10px">CHOOSE YOUR UZI MODEL FILE</label>
- <input id="uziModelFile" type="file" accept=".glb,model/gltf-binary,application/octet-stream" aria-label="Choose Uzi GLB model" style="display:block;width:100%;min-height:48px;padding:10px;background:#101d2b;border:1px solid #75e8f2;color:#eaf6ff;font:12px Arial,sans-serif;border-radius:6px;cursor:pointer">
- <small id="uziModelStatus" aria-live="polite">Tap “Choose file” above, then select your Uzi .glb from Downloads.</small>
- </section>
+
 
       <section class="weapon-shop" aria-label="Starting weapon locker">
         <div class="shop-heading"><span>STARTING WEAPON LOCKER</span><b><span id="weaponShopScrap">0</span> SCRAP</b></div>
