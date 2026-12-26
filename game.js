@@ -456,7 +456,7 @@ function applySkin(id,showToast=false){
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
  const eyeMaterial=new THREE.MeshStandardMaterial({color:skin.eye,emissive:skin.eye,emissiveIntensity:1.1,metalness:.2,roughness:.2});
  (u.eyes||[u.eye]).forEach(eye=>eye.material=eyeMaterial);
- u.limbs.forEach((part,i)=>part.traverse(child=>{if(child.isMesh)child.material=i%2?new THREE.MeshStandardMaterial({color:skin.head,metalness:.62,roughness:.32}):new THREE.MeshStandardMaterial({color:skin.trim,metalness:.72,roughness:.3})}));
+ u.limbs.forEach((part,i)=>part.traverse(child=>{if(child.isMesh)child.material=new THREE.MeshStandardMaterial({color:i%2?skin.body:skin.trim,metalness:.68,roughness:.32})}));
  u.wings.forEach(w=>w.traverse(child=>{if(child.isMesh)child.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.68,roughness:.3})}));
  const showWings=['n','v','j','tessa'].includes(id);u.wings.forEach(w=>w.visible=showWings);
  u.accessory.clear();
