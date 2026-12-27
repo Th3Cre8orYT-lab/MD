@@ -678,7 +678,7 @@ function updateEnemy(e,dt){
 }
 function updateBossBar(){
  const b=enemies.find(e=>e.boss&&e.alive&&e.engaged);$('bossBar').classList.toggle('hidden',!b);if(!b)return;
- $('bossName').textContent=(quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
+ $('bossName').textContent=(b.type==='solver-stalker'?'SOLVER STALKER':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
 }
 function useSpecial(){
  if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;
