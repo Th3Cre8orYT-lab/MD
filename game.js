@@ -1573,7 +1573,7 @@ const QUESTS={
   BOSS('CYN — ABSOLUTE SOLVER','Survive Cyn’s three escalating phases and destroy the Absolute Solver manifestation.')],
  elliott:ESTATE_QUESTS
 };
-const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
+const quests=(QUESTS[MAP.theme]||QUESTS.lab).map(q=>({...q}));quests[0]={...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.
 function enterStage(q){
  if(holdZone){scene.remove(holdZone);holdZone=null}
