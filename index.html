@@ -344,7 +344,11 @@
       const e = email.value.trim(), p = password.value;
       if (!e || !p) return showStatus('Enter your email and password first.');
       signUp.disabled = true; showStatus('Creating your account…');
-      const { data, error } = await supabase.auth.signUp({ email: e, password: p });
+      const { data, error } = await supabase.auth.signUp({
+        email: e,
+        password: p,
+        options: { emailRedirectTo: new URL('./', window.location.href).href }
+      });
       signUp.disabled = false;
       if (error) return showStatus(friendlyError(error));
       if (data.session && data.user) await refreshAccount(data.user);
