@@ -40,9 +40,9 @@ async function attachCloudCharacter(id,target){
  if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- const hidden=[u.body,u.headShell,u.eye,...(u.eyes||[]),u.face,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
+ const hidden=[u.body,u.head,u.headShell,u.eye,...(u.eyes||[]),u.face,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
  target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];u.cloudActions={};for(const state of ['idle','walk','attack']){const clip=clips.find(c=>c.name.toLowerCase().includes(state));if(clip)u.cloudActions[state]=mixer.clipAction(clip);}const first=u.cloudActions.idle||Object.values(u.cloudActions)[0]||(clips[0]?mixer.clipAction(clips[0]):null);if(first){first.play();u.cloudAction=first;}
- const hand=new THREE.Group();hand.position.set(.38,1.18,.24);root.add(hand);u.cloudWeaponAnchor=hand;if(u.heldWeapon){hand.add(u.heldWeapon);u.heldWeapon.visible=true}attachCloudWeapon(hand,equippedWeaponId(id));
+ const hand=new THREE.Group();hand.position.set(.38,1.18,.24);root.add(hand);u.cloudWeaponAnchor=hand;attachCloudWeapon(hand,equippedWeaponId(id));
 }
 
 
