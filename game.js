@@ -464,6 +464,9 @@ for(const [skin,list] of Object.entries(WEAPON_SHOP)){
  const starter=list[0].id;if(!progress.weaponUnlocks.includes(starter))progress.weaponUnlocks.push(starter);
  if(!list.some(w=>w.id===progress.weaponLoadout[skin])||!progress.weaponUnlocks.includes(progress.weaponLoadout[skin]))progress.weaponLoadout[skin]=starter;
 }
+// Uzi always starts with her signature railgun; the weapon locker is no longer shown.
+if(!progress.weaponUnlocks.includes('uzi-railgun'))progress.weaponUnlocks.push('uzi-railgun');
+progress.weaponLoadout.uzi='uzi-railgun';
 function equippedWeaponId(skin=selectedSkin){return progress.weaponLoadout?.[skin]||WEAPON_SHOP[skin]?.[0]?.id;}
 function equippedWeapon(skin=selectedSkin){const list=WEAPON_SHOP[skin]||WEAPON_SHOP.worker;return list.find(w=>w.id===equippedWeaponId(skin))||list[0];}
 
@@ -1511,36 +1514,10 @@ function startGame(){
 }
 const cynChoice=document.querySelector('[data-skin=\"cyn\"]');if(cynChoice)cynChoice.hidden=!progress.cynUnlocked;
 const tessaChoice=document.querySelector('[data-skin="tessa"]');if(tessaChoice){tessaChoice.hidden=false;tessaChoice.classList.toggle('locked',!progress.tessaUnlocked);tessaChoice.setAttribute('aria-disabled',String(!progress.tessaUnlocked));}
-function renderWeaponShop(){
- const root=$('weaponShopList');if(!root)return;root.innerHTML='';
- const color=WEAPON_TINT[selectedSkin]||WEAPON_TINT.worker;root.style.setProperty('--weapon-tint',color);
- $('weaponShopCharacter').textContent=SKINS[selectedSkin].name.toUpperCase();
- $('weaponShopScrap').textContent=String(scrap);
- for(const w of WEAPON_SHOP[selectedSkin]||WEAPON_SHOP.worker){
-  const unlocked=progress.weaponUnlocks.includes(w.id),equipped=equippedWeaponId()===w.id;
-  const card=document.createElement('div');card.className='weapon-card'+(equipped?' equipped':'');
-  const button=document.createElement('button');button.className='weapon-action';button.disabled=equipped||(!unlocked&&scrap<w.cost);
-  button.textContent=equipped?'EQUIPPED':unlocked?'EQUIP':`UNLOCK · ${w.cost} SCRAP`;
-  button.addEventListener('click',()=>{
-   if(!progress.weaponUnlocks.includes(w.id)){
-    if(scrap<w.cost){toast('NOT ENOUGH SCRAP');return}
-    scrap-=w.cost;progress.weaponUnlocks.push(w.id);
-   }
-   progress.weaponLoadout[selectedSkin]=w.id;progress.run.scrap=scrap;saveProgress();
-   if(typeof hud==='function')hud();
-   applySkin(selectedSkin);renderWeaponShop();toast(w.name.toUpperCase()+' READY');
-  });
-  const info=document.createElement('div');info.className='weapon-info';
-  const title=document.createElement('b');title.textContent=w.name;
-  const meta=document.createElement('small');meta.textContent=`${w.type==='ranged'?'RANGED':'MELEE'} · ${w.damage} DMG · ${w.range} RANGE`;
-  info.append(title,meta);card.append(info,button);root.appendChild(card);
- }
-}
-document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}if(button.dataset.skin==='tessa'&&!progress.tessaUnlocked){toast('CLEAR ELLIOTT ESTATE FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;renderWeaponShop();}));
+document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener('click',()=>{if(button.dataset.skin==='cyn'&&!progress.cynUnlocked){toast('DEFEAT CYN IN ABSOLUTE FACILITY FIRST');return}if(button.dataset.skin==='tessa'&&!progress.tessaUnlocked){toast('CLEAR ELLIOTT ESTATE FIRST');return}applySkin(button.dataset.skin,true);progress.skin=button.dataset.skin;saveProgress();$('skinDescription').textContent=SKINS[button.dataset.skin].detail;}));
 $('startBtn').addEventListener('click', startGame);
 window.addEventListener('copper9:designs-updated',()=>{if(SKINS[selectedSkin])applySkin(selectedSkin)});
 if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progress.skin!=='tessa'||progress.tessaUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
-renderWeaponShop();
 MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
  b.innerHTML=`<b>${m.name}</b><small>${isSecret?(locked?'🔒 CLASSIFIED SIGNAL':m.info):(locked?'🔒 Beat the map before':m.info)}</small>`;
  b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(locked||i===mapIndex)return;progress.map=i;saveProgress();reloadToMenu()};$('mapGrid').appendChild(b)});
