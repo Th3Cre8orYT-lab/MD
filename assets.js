@@ -13,7 +13,7 @@ export async function createAssets(THREE, scene, onError) {
   // legs and arms: [hip or shoulder, knee or elbow, foot or hand, radius, swing, lean]
   // feet: everything near a leg below this height moves with that foot.
   // tail: { root, boxes: [[minX, maxX, minY, maxY, maxZ]] } marks the vertices that swish.
-  function rigLimbs(scene, { legs, arms, feet = -.7, tail }) {
+  function rigLimbs(scene, { legs, arms, feet = -.7, split, tail }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const V = p => new THREE.Vector3(...p), smooth = v => THREE.MathUtils.smoothstep(v, 0, 1);
@@ -33,6 +33,8 @@ export async function createAssets(THREE, scene, onError) {
           if (!isLower) w *= smooth(up.t / .5);
           // Boots and feet are wider than the leg, and move as one solid piece.
           if (k < 2 && p.y < feet && down.d < l.radius + .12) w = 1;
+          // Big boots: with `split` set, everything below the ankle belongs to the foot on that side.
+          if (split !== undefined && p.y < feet) w = k === (p.x < split ? 0 : 1) ? 1.001 : 0;
           if (w > best) { best = w; limb = k; lower = isLower ? .5 + smooth(down.t / .2) * .5 : smooth((up.t - .8) / .2) * .5; }
         });
         const inTail = tail && best < .5 && tail.boxes.some(([x0, x1, y0, y1, z1]) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && p.z < z1);
@@ -43,7 +45,8 @@ export async function createAssets(THREE, scene, onError) {
           owner.push(-1);
         } else {
           index.push(0, limb * 2 + 1, limb * 2 + 2, 0);
-          weight.push(1 - best, best * (1 - lower), best * lower, 0);
+          const full = Math.min(best, 1);
+          weight.push(1 - full, full * (1 - lower), full * lower, 0);
           owner.push(limb < 2 && best > 0 ? limb : -1);
         }
       }
@@ -156,7 +159,7 @@ export async function createAssets(THREE, scene, onError) {
     const inst = { root, mixer, actions, current: null, hold: 0, hand: cfg.hand, lift: cfg.lift ?? 0, state: 'idle', time: 0, stride: 0,
       tail: cfg.rig?.tail ? [named('tail'), named('tailTip')] : null,
       limbs: cfg.rig ? [...cfg.rig.legs, ...cfg.rig.arms].map((l, k) => ({ top: named('limb' + k), mid: named('limb' + k + 'b'), swing: l[4] ?? .3, lean: l[5] ?? 0 })) : null,
-      handBone: cfg.rig?.handLimb !== undefined ? (named('limb' + cfg.rig.handLimb + 'b')[0] || null) : null };
+      weaponArm: cfg.rig?.handLimb, handBone: cfg.rig?.handLimb !== undefined ? (named('limb' + cfg.rig.handLimb + 'b')[0] || null) : null };
     inst.shown = shown;
     group.userData.custom = inst;
     instances.add(inst);
@@ -200,10 +203,10 @@ export async function createAssets(THREE, scene, onError) {
       // Wide standing poses draw their feet inward while walking.
       turn(legL.top, 'z', legL.lean * w);
       turn(legR.top, 'z', legR.lean * w);
-      // Arms swing opposite to the legs; the weapon arm lifts to attack.
+      // Arms swing opposite to the legs; whichever arm holds the weapon lifts to attack.
       const sway = Math.sin(inst.time * 2) * .035, strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
-      turn(armL.top, 'x', -swing * armL.swing * w + sway);
-      turn(armR.top, 'x', swing * armR.swing * w - sway - 1.0 * strike);
+      turn(armL.top, 'x', -swing * armL.swing * w + sway - (inst.weaponArm === 2 ? strike : 0));
+      turn(armR.top, 'x', swing * armR.swing * w - sway - (inst.weaponArm === 2 ? 0 : strike));
       turn(armL.mid, 'x', -Math.max(0, swing) * .25 * w);
       turn(armR.mid, 'x', -Math.max(0, -swing) * .25 * w);
       if (inst.tail) {
