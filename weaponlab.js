@@ -1,14 +1,14 @@
 // Weapon-only animation floor. Displays shared published weapon GLBs with preview animation controls.
 export function createWeaponLab({THREE,renderer,home,loadWeaponModel}){
  const IDS=[
-  ['worker-blaster','Colony Blaster'],['worker-arc','Arc Carbine'],['worker-cryo','Cryo Cannon'],
-  ['uzi-railgun','Uzi Railgun'],['uzi-scatter','Pulse Scattergun'],['uzi-void','Void Lance'],
-  ['n-sword','Solver Sword'],['n-spear','Sentinel Spear'],['n-greatblade','Guardian Greatblade'],
-  ['v-knife','Combat Knife'],['v-twins','Twin Daggers'],['v-claws','Executioner Claws'],
-  ['j-sidearm','Precision Sidearm'],['j-burst','Corporate Burst Rifle'],['j-sniper','Longshot Rifle'],
-  ['doll-dagger','Crimson Dagger'],['doll-scythe','Crimson Scythe'],['doll-orb','Solver Orb'],
-  ['cyn-blade','Solver Blade'],['cyn-null','Null Scythe'],['cyn-core','Absolute Core'],
-  ['tessa-white-blade','White Raygun'],['tessa-bow-pulse','Bowlight Pulse'],['tessa-null-edge','Null Edge']
+  ['worker-blaster','Colony Blaster'],
+  ['uzi-railgun','Uzi Railgun'],
+  ['n-sword','N’s Episode 1 Blaster'],
+  ['v-knife','Combat Knife'],
+  ['j-sidearm','Precision Sidearm'],
+  ['doll-dagger','Crimson Dagger'],
+  ['cyn-blade','Solver Blade'],
+  ['tessa-white-blade','White Raygun']
  ];
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0b1020);
  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
