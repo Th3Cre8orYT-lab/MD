@@ -1,8 +1,9 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
-const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('modelWeaponWrap'),fileInput=$('modelGlbFile'),publish=$('modelPublish'),status=$('modelManagerStatus');
+const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('modelWeaponWrap'),characterWrap=$('modelCharacterWrap'),fileInput=$('modelGlbFile'),publish=$('modelPublish'),status=$('modelManagerStatus');
 const say=s=>{if(status)status.textContent=s};
-type?.addEventListener('change',()=>{if(weaponWrap)weaponWrap.hidden=type.value!=='weapon'});
+function updateFields(){const weapon=type?.value==='weapon';if(weaponWrap)weaponWrap.hidden=!weapon;if(characterWrap)characterWrap.hidden=weapon;}
+type?.addEventListener('change',updateFields);updateFields();
 async function verifyAdmin(){
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError)throw authError;
