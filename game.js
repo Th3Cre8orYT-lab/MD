@@ -10,6 +10,7 @@ try {
 
 import { createLab } from './lab.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=78';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
@@ -18,12 +19,14 @@ import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 const $ = id => document.getElementById(id);
 const cloudModels=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
 const cloudGLTFCache=new Map();
+const sharedDracoLoader=new DRACOLoader();
+sharedDracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
 async function latestCloudGLTF(folder,id){
  const key=folder+':'+id;if(cloudGLTFCache.has(key))return cloudGLTFCache.get(key);
  const task=(async()=>{const {data,error}=await cloudModels.storage.from('game-models').list(folder,{limit:100,sortBy:{column:'created_at',order:'desc'}});if(error)throw error;
   const files=(data||[]).filter(x=>x.name?.startsWith(id+'--')&&x.name.toLowerCase().endsWith('.glb')).sort((a,b)=>{const at=Number(a.name.match(/--(\d+)\.glb$/i)?.[1]||0),bt=Number(b.name.match(/--(\d+)\.glb$/i)?.[1]||0);return bt-at||new Date(b.created_at||0)-new Date(a.created_at||0)});const file=files[0];if(!file){if(folder==='characters'&&id==='cyn'){const names=(data||[]).map(x=>x.name).filter(Boolean).slice(0,12);toast('CYN UPLOAD NOT FOUND. Files in characters: '+(names.join(', ')||'none'));}return null;}
   const url=cloudModels.storage.from('game-models').getPublicUrl(folder+'/'+file.name).data.publicUrl,response=await fetch(url+'?v='+encodeURIComponent(file.updated_at||file.created_at||file.name));if(!response.ok)throw new Error('Could not download '+folder+'/'+file.name);
-  const buffer=await response.arrayBuffer();const gltf=await new Promise((resolve,reject)=>new GLTFLoader().parse(buffer,'',resolve,reject));if(folder==='characters'&&id==='cyn')toast('LOADED SHARED CYN: '+file.name);return gltf;
+  const buffer=await response.arrayBuffer();const gltf=await new Promise((resolve,reject)=>(()=>{const loader=new GLTFLoader();loader.setDRACOLoader(sharedDracoLoader);loader.parse(buffer,'',resolve,reject)})());if(folder==='characters'&&id==='cyn')toast('LOADED SHARED CYN: '+file.name);return gltf;
  })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);if(folder==='characters'&&id==='cyn')toast('CYN MODEL LOAD FAILED: '+(error?.message||'Storage access error'));return null}
 }
 function playCloudAnimation(u,state){const actions=u.cloudActions;if(!actions)return;const next=actions[state]||actions.idle||Object.values(actions)[0];if(!next||next===u.cloudAction)return;u.cloudAction?.fadeOut(.12);next.reset().fadeIn(.12).play();u.cloudAction=next;}
