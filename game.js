@@ -597,8 +597,19 @@ function hurt(e,damage,source='skill',exact=false){
  if(net.role==='guest'){e.hp=Math.max(1,e.hp);net.send({t:'hit',i:enemies.indexOf(e),amount,stun:e.attack,x:e.mesh.position.x,z:e.mesh.position.z});return}
  finishHit(e);
 }
+function triggerSolverGlitch(){
+ let overlay=document.getElementById('solverGlitchOverlay');
+ if(!overlay){
+  const style=document.createElement('style');
+  style.textContent='@keyframes solverGlitchFlash{0%,100%{opacity:0;transform:translateX(0);filter:none}8%{opacity:.9;transform:translateX(-7px);filter:hue-rotate(100deg) contrast(2)}16%{opacity:.2;transform:translateX(6px)}25%{opacity:.85;transform:translateX(-3px);filter:hue-rotate(250deg) contrast(1.8)}38%{opacity:.12;transform:translateX(4px)}52%{opacity:.7;transform:translateX(-2px);filter:hue-rotate(90deg)}68%{opacity:.18;transform:translateX(3px)}82%{opacity:.55;filter:contrast(2)}90%{opacity:.08}}#solverGlitchOverlay{position:fixed;inset:0;z-index:99999;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(185,70,255,.13) 0 2px,transparent 2px 5px),linear-gradient(90deg,rgba(255,0,90,.22),transparent 28%,rgba(130,30,255,.2) 72%,transparent);mix-blend-mode:screen}#solverGlitchOverlay.active{animation:solverGlitchFlash 1.25s steps(2,end) both}';
+  document.head.appendChild(style);
+  overlay=document.createElement('div');overlay.id='solverGlitchOverlay';document.body.appendChild(overlay);
+ }
+ overlay.classList.remove('active');void overlay.offsetWidth;overlay.classList.add('active');
+ setTimeout(()=>overlay.classList.remove('active'),1350);
+}
 function finishHit(e){
- if(e.hp<=0){e.alive=false;e.mesh.visible=e.type==='forgotten-worker';clearWarning(e);kills++;sfx('kill');if(e.type==='forgotten-worker'){openDialogue('LONE WORKER','You... shouldn’t have come here. It knows you’re here now...',[{label:'What knows?',action:()=>toast('A faint Solver signal pulses beneath the shelter.')}]);}if(e.boss){bossDown=enemies.filter(other=>other.boss&&other.alive).length===0;if(MAP.theme==='elliott'){progress.tessaUnlocked=true;progress.skin='tessa';saveProgress();const tb=document.querySelector('[data-skin="tessa"]');if(tb)tb.hidden=false;toast('SECRET CLEARED - TESSA UNLOCKED!');}}else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});if(e.type!=='forgotten-worker')toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
+ if(e.hp<=0){e.alive=false;e.mesh.visible=e.type==='forgotten-worker';clearWarning(e);kills++;sfx('kill');if(e.type==='forgotten-worker'){triggerSolverGlitch();openDialogue('LONE WORKER','You... shouldn’t have come here. It knows you’re here now...',[{label:'What knows?',action:()=>toast('A faint Solver signal pulses beneath the shelter.')}]);}if(e.boss){bossDown=enemies.filter(other=>other.boss&&other.alive).length===0;if(MAP.theme==='elliott'){progress.tessaUnlocked=true;progress.skin='tessa';saveProgress();const tb=document.querySelector('[data-skin="tessa"]');if(tb)tb.hidden=false;toast('SECRET CLEARED - TESSA UNLOCKED!');}}else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});if(e.type!=='forgotten-worker')toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
 }
 const floatPoint=new THREE.Vector3();
 function floatText(pos,text,kind=''){
@@ -647,7 +658,7 @@ function updateEnemy(e,dt){
   }
   return;
  }
- if(d>=(e.boss?26:19)&&!e.engaged){assets.setState(e.mesh,'idle');return}
+ if(d>=(e.boss?26:10)&&!e.engaged){assets.setState(e.mesh,'idle');return}
  if(e.boss){
   e.engaged=d<38;if(!e.engaged)return;
   if(e.type==='eldritch-j'&&e.attack<=0&&e.windup<=0&&d<18){
