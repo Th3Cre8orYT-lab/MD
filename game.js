@@ -1,3 +1,4 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 // Load Three.js from a primary CDN with a fallback for networks that block jsDelivr.
 let THREE;
 try {
@@ -15,6 +16,31 @@ import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 
 const $ = id => document.getElementById(id);
+const cloudModels=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
+const cloudGLTFCache=new Map();
+async function latestCloudGLTF(folder,id){
+ const key=folder+':'+id;if(cloudGLTFCache.has(key))return cloudGLTFCache.get(key);
+ const task=(async()=>{const {data,error}=await cloudModels.storage.from('game-models').list(folder,{limit:100,sortBy:{column:'created_at',order:'desc'}});if(error)throw error;
+  const file=(data||[]).filter(x=>x.name?.startsWith(id+'--')&&x.name.toLowerCase().endsWith('.glb')).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0];if(!file)return null;
+  const url=cloudModels.storage.from('game-models').getPublicUrl(folder+'/'+file.name).data.publicUrl,response=await fetch(url+'?v='+encodeURIComponent(file.updated_at||file.created_at||file.name));if(!response.ok)throw new Error('Could not download '+folder+'/'+file.name);
+  const buffer=await response.arrayBuffer();return await new Promise((resolve,reject)=>new GLTFLoader().parse(buffer,'',resolve,reject));
+ })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);return null}
+}
+async function attachCloudWeapon(anchor,id){
+ const gltf=await latestCloudGLTF('weapons',id);if(!gltf||!anchor?.parent)return;
+ const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=.72/(Math.max(size.x,size.y,size.z)||1);
+ root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.clear();anchor.add(root);
+}
+async function attachCloudCharacter(id,target){
+ const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf||u.cloudModelToken!==token||!target.parent)return;
+ if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
+ const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
+ root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ const hidden=[u.body,u.headShell,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
+ target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];if(clips.length)mixer.clipAction(clips.find(c=>/idle/i.test(c.name))||clips[0]).play();
+ const hand=new THREE.Group();hand.position.set(.38,1.18,.24);root.add(hand);u.cloudWeaponAnchor=hand;if(u.heldWeapon){hand.add(u.heldWeapon);u.heldWeapon.visible=true}attachCloudWeapon(hand,equippedWeaponId(id));
+}
+
 
 // Uzi model import: the selected GLB is stored locally in this browser (IndexedDB).
 const UZI_MODEL_DB='copper9-character-models',UZI_MODEL_STORE='models';
@@ -646,6 +672,7 @@ async function restoreImportedNModel(){try{const b=await readNModelFile();if(b)a
 function applySkin(id,showToast=false,target=player,weaponId=equippedWeaponId(id)){
  const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};if(target===player)selectedSkin=id;const u=target.userData;
  // Take off any custom model first, and clear its weapon holder.
+ if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden){u.cloudHidden.forEach(([o,v])=>o.visible=v);u.cloudHidden=null;}u.cloudCharacter=null;u.cloudWeaponAnchor=null;u.cloudMixer=null;u.cloudModelToken=(u.cloudModelToken||0)+1;
  assets.detach(target);if(u.handHolder){u.handHolder.removeFromParent();u.handHolder=null}
  const previousBodyMaterial=u.bodyShell.material,bodyMaterial=new THREE.MeshStandardMaterial({color:skin.body,metalness:.58,roughness:.36});u.body.traverse(child=>{if(child.isMesh&&child.material===previousBodyMaterial)child.material=bodyMaterial});
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
@@ -658,6 +685,7 @@ function applySkin(id,showToast=false,target=player,weaponId=equippedWeaponId(id
  if(target===player)setImportedCharacterVisibility(id);
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
  u.heldWeapon=buildHeldWeapon(u.limbs[3],id,weaponId);
+ if(target===player)attachCloudCharacter(id,target);
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
  const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.SphereGeometry(1,16,12),color,x,y,z,rx,0,rz).scale.set(sx*1.15,sy*.72,sz*1.15);
  const hair=skin.accent, dark=skin.head, silver=0xdce3e8;
@@ -1517,7 +1545,8 @@ invertCheck.onchange=()=>{settings.invertY=invertCheck.checked;saveSettings()};
 
 const mini=$('minimap'),ctx=mini.getContext('2d');function drawMap(){const w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1724';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#264357';ctx.lineWidth=1;for(let i=0;i<=w;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke()}const map=(x,z)=>({x:w/2+x*1.25,y:h/2+z*1.25});ctx.fillStyle='#536c7b';for(const b of buildings){const p=map(b.x,b.z);ctx.fillRect(p.x-b.w*.55,p.y-b.d*.55,b.w*1.1,b.d*1.1)}if(holdZone){const p=map(holdZone.position.x,holdZone.position.z);ctx.strokeStyle='#ffc75d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,7.5,0,Math.PI*2);ctx.stroke()}for(const n of npcs){const p=map(n.mesh.position.x,n.mesh.position.z);ctx.fillStyle='#ffc66e';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}for(const e of enemies){if(!e.alive)continue;const p=map(e.mesh.position.x,e.mesh.position.z);ctx.fillStyle='#ff526d';ctx.beginPath();ctx.arc(p.x,p.y,e.boss?5:3,0,Math.PI*2);ctx.fill()}for(const p of pickups){if(!p.active)continue;const q=map(p.mesh.position.x,p.mesh.position.z);const s=p.type==='target'?8:4;ctx.fillStyle=p.type==='target'?'#ffffff':'#75e8f2';ctx.fillRect(q.x-s/2,q.y-s/2,s,s)}const me=map(player.position.x,player.position.z);ctx.save();ctx.translate(me.x,me.y);ctx.rotate(Math.PI-playerYaw);ctx.fillStyle='#75e8f2';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.restore()}
 
-const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted||(paused&&!net.connected))return;if(downed>0){downed=Math.max(0,(downUntil-performance.now())/1000);keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;attackCooldown=abilityCooldown=Math.max(.2,attackCooldown);if(downed<=0){health=maxHp();player.position.set(0,0,7);hud();toast('BACK ONLINE')}}attackCooldown=Math.max(0,attackCooldown-dt);abilityCooldown=Math.max(0,abilityCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);repairCooldown=Math.max(0,repairCooldown-dt);
+const clock=new THREE.Clock();let lastMap=0;function update(dt){
+ if(player.userData.cloudMixer)player.userData.cloudMixer.update(dt);if(!gameStarted||(paused&&!net.connected))return;if(downed>0){downed=Math.max(0,(downUntil-performance.now())/1000);keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;attackCooldown=abilityCooldown=Math.max(.2,attackCooldown);if(downed<=0){health=maxHp();player.position.set(0,0,7);hud();toast('BACK ONLINE')}}attackCooldown=Math.max(0,attackCooldown-dt);abilityCooldown=Math.max(0,abilityCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);repairCooldown=Math.max(0,repairCooldown-dt);
  let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side+=joy.x;if(downed>0)forward=side=0;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}sprinting=(keys.ShiftLeft||keys.ShiftRight||sprintHeld)&&mag>.1&&stamina>1;const moveSpeed=sprinting?11:7;stamina=THREE.MathUtils.clamp(stamina+(sprinting?-30:18)*dt,0,maxStamina());$('staminaFill').style.width=stamina/maxStamina()*100+'%';if(mag>.1&&player.position.y<.01){stepTimer-=dt;if(stepTimer<=0){stepTimer=sprinting?.24:.34;sfx('step',selectedSkin)}}const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(-Math.cos(cameraYaw),0,Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>buildings.some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=Math.atan2(move.x,move.z);
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
