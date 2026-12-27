@@ -1393,7 +1393,22 @@ function animateEnemy(mesh,time,move){
 }
 function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
 
-const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+async function attachCloudEnemy(group,type){
+ const gltf=await latestCloudGLTF('enemies',type);if(!gltf||!group.parent)return;
+ const u=group.userData;
+ // Keep the procedural rig hidden as a safe fallback while preserving its combat hit/flash data.
+ if(u.body)u.body.visible=false;
+ [...(u.legs||[]),...(u.spinners||[]),...(u.tendrils||[])].forEach(o=>o.visible=false);
+ if(u.solverHalo)u.solverHalo.visible=false;if(u.solverCore)u.solverCore.visible=false;
+ const root=gltf.scene.clone(true);root.updateMatrixWorld(true);
+ const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+ const targetHeight=type==='crawler'?1.15:type==='sentry'?2.0:type==='brute'?2.5:3.0;
+ const scale=targetHeight/(size.y||Math.max(size.x,size.z)||1);
+ root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+ group.add(root);u.cloudEnemyModel=root;
+}
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
