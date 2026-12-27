@@ -11,7 +11,7 @@ try {
 import { createLab } from './lab.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { createAssets } from './assets.js?v=78';
+import { createAssets } from './assets.js?v=79';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
