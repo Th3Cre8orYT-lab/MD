@@ -14,7 +14,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
 import { createSfx } from './sfx.js';
-import { createCoop } from './coop.js';
+import { createCoop } from './coop.js?v=2';
+import { createFriends } from './friends.js?v=1';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 
 const $ = id => document.getElementById(id);
@@ -1499,7 +1500,7 @@ function winMap(){
  $('questTitle').textContent='SECTOR SECURED';$('questDesc').textContent='All objectives complete.';$('questFill').style.width='100%';
  const next=wasGuest?null:MAPS[mapIndex+1];if(!wasGuest){progress.unlocked=Math.max(progress.unlocked,Math.min(MAPS.length,mapIndex+2));delete progress.checkpoints[MAP.name];delete progress.checkpoints[MAP.theme];if(MAP.cynBoss){progress.cynUnlocked=true;toast('CYN UNLOCKED — CHARACTER AVAILABLE');}}saveRun(false);if(net.role==='host')sendState();
  gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();
- $('winText').textContent=wasGuest?'Co-op sector cleared.':next?`${next.name} is now unlocked.`:'You cleared every map.';
+ $('winText').textContent=wasGuest?'Co-op sector cleared. Stay here: you will follow the host to the next map.':next?`${next.name} is now unlocked.`:'You cleared every map.';
  $('nextBtn').classList.toggle('hidden',!next);$('winScreen').classList.remove('hidden');
 }
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>t.classList.remove('show'),2300)}
@@ -1575,7 +1576,28 @@ if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progres
 MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
  b.innerHTML=`<b>${m.name}</b><small>${isSecret?(locked?'🔒 CLASSIFIED SIGNAL':m.info):(locked?'🔒 Beat the map before':m.info)}</small>`;
  b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(locked||i===mapIndex)return;progress.map=i;saveProgress();reloadToMenu()};$('mapGrid').appendChild(b)});
-$('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();reloadToMenu()};
+// Each map is built when the page loads, so moving on reloads and then carries straight on.
+let leavingForMap=false;
+$('nextBtn').onclick=()=>{
+ progress.map=mapIndex+1;saveProgress();leavingForMap=true;
+ const hosting=net.role==='host',party=net.connected;
+ if(party)net.send({t:'next',map:mapIndex+1});
+ try{sessionStorage.setItem('copper9-resume',JSON.stringify({role:hosting?'host':'solo',code:hosting?net.code:null,party}))}catch(e){}
+ $('nextBtn').disabled=true;setTimeout(reloadToMenu,party?600:0);
+};
+function joinRoom(code,map){
+ try{sessionStorage.setItem('copper9-skip-intro','1')}catch(e){}
+ leavingForMap=true;location.replace(location.pathname+'?join='+code+'&map='+map);
+}
+// Called when you invite a friend: make sure a room is open and report its code.
+async function inviteRoom(){
+ if(net.connected)return {problem:'Your game already has two players.'};
+ if(net.role!=='host'||!net.ready){
+  net.host();
+  for(let i=0;i<60&&!net.ready;i++)await new Promise(r=>setTimeout(r,250));
+ }
+ return net.ready?{code:net.code,map:mapIndex}:{problem:'Could not open a room. Try again.'};
+}
 const syncEstateUnlock=()=>{
  let savedUnlock=false;
  try{savedUnlock=localStorage.getItem('copper9-estate-unlocked')==='true'}catch(e){}
@@ -1723,6 +1745,7 @@ function coopData(d){
   if(d.map!==mapIndex){const u=new URL(location.href);u.searchParams.set('join',$('coopCode').value.trim().toUpperCase());u.searchParams.set('map',d.map);location.replace(u);return}
   wasGuest=true;for(const e of enemies)clearWarning(e);downed=0;health=maxHp();if(!gameStarted)startGame();toast('CONNECTED TO HOST');
  }else if(!wasGuest)return;
+ else if(d.t==='next'){if(Number.isInteger(d.map)&&MAPS[d.map]&&!leavingForMap)joinRoom(net.code,d.map)}
  else if(d.t==='world')applyWorld(d);
  else if(d.t==='dmg')takeDamage(d.n);
  else if(d.t==='xp')gainXP(d.n);
@@ -1754,12 +1777,15 @@ function coopUpdate(dt){
 }
 // A timer (not the draw loop) sends updates, so messages keep flowing on a slow phone.
 setInterval(()=>{if(!net.connected)return;net.send(me());if(net.role==='host')sendState()},90);
+let startWhenJoined=false;
 function coopOpen(){
+ if(net.role==='host'&&startWhenJoined){startWhenJoined=false;startGame()}
  if(net.role==='host'){net.send({t:'hello',map:mapIndex});coopStatus('Friend connected.');toast('FRIEND CONNECTED');if(!gameStarted)coopStatus('Friend connected. Start the game.')}
  else coopStatus('Connected.');
 }
 function coopClose(role){
  removeFriend();
+ if(leavingForMap)return;
  if(role==='host'){coopStatus('Your friend left. The room is still open.');toast('FRIEND DISCONNECTED');if(health<=0||downed>0){downed=0;health=maxHp();hud()}}
  else if(wasGuest){gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();$('coopLost').classList.remove('hidden')}
 }
@@ -1768,7 +1794,18 @@ $('coopHost').onclick=()=>net.host();
 $('coopJoin').onclick=()=>net.join($('coopCode').value);
 $('coopLeave').onclick=()=>{net.leave();removeFriend()};
 $('coopLostBtn').onclick=()=>location.replace(location.pathname);
-if(joinCode){history.replaceState(null,'',location.pathname);$('coopCode').value=joinCode;$('coopPanel').open=true;net.join(joinCode)}
+if(joinCode){history.replaceState(null,'',location.pathname);$('coopCode').value=joinCode;$('coopPanel').open=true;net.join(joinCode,12)}
+createFriends({client:cloudModels,panel:$('friendsPanelBody'),inviteRoom,joinRoom,toast});
+// Carry on after NEXT MAP: straight into the game, waiting briefly for a co-op friend.
+try{
+ const resume=JSON.parse(sessionStorage.getItem('copper9-resume')||'null');sessionStorage.removeItem('copper9-resume');
+ if(resume?.role==='solo')startGame();
+ else if(resume?.role==='host'){
+  net.host(resume.code,8);
+  if(resume.party){startWhenJoined=true;coopStatus('Waiting for your friend to arrive…');toast('WAITING FOR YOUR FRIEND');setTimeout(()=>{if(startWhenJoined){startWhenJoined=false;startGame()}},30000)}
+  else startGame();
+ }
+}catch(e){console.warn('Could not resume',e)}
 $('loading').classList.add('hidden');
 
 // ---- Music: original tracks generated in the browser, so there are no audio files to upload ----

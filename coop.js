@@ -52,11 +52,13 @@ function loadPeer() {
 }
 
 export function createCoop({ onStatus, onOpen, onData, onClose }) {
-  let peer = null, conn = null, timer = null;
+  let peer = null, conn = null, timer = null, retry = null;
   const net = { role: null, connected: false };
 
   function stop(message) {
     clearTimeout(timer);
+    clearTimeout(retry);
+    net.ready = false;
     const p = peer;
     peer = conn = null;
     net.role = null;
@@ -108,21 +110,25 @@ export function createCoop({ onStatus, onOpen, onData, onClose }) {
     return true;
   }
 
-  net.host = async () => {
+  // `wanted` reopens the same room after a map change; `tries` covers the old one still closing.
+  net.host = async (wanted, tries = 0) => {
     if (!await start('host')) return;
-    const code = Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+    const code = wanted || Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
     peer = new window.Peer(PREFIX + code, peerOptions(await loadIceServers()));
-    peer.on('open', () => onStatus(`Room code: ${code}. Send this to your friend in the other house, then both start the game.`, code));
+    net.code = code;
+    peer.on('open', () => (net.ready = true) && onStatus(`Room code: ${code}. Send this to your friend in the other house, then both start the game.`, code));
     peer.on('connection', c => { if (conn) c.on('open', () => c.close()); else { wire(c); timer = setTimeout(() => { if (!net.connected) stop('Connection timed out. A TURN relay may be needed on one or both networks.'); }, 30000); } });
     peer.on('error', e => {
+      if (e?.type === 'unavailable-id' && wanted && tries > 0) { stop(); retry = setTimeout(() => net.host(wanted, tries - 1), 2500); return; }
       if (!net.connected) stop(e?.type === 'unavailable-id' ? 'That room code is already in use. Host again for a new code.' : 'Could not create the online room. Check your connection and try again.');
     });
   };
 
-  net.join = async code => {
+  net.join = async (code, tries = 0) => {
     code = code.trim().toUpperCase();
     if (code.length !== 5) { onStatus('Room codes have 5 characters.'); return; }
     if (!await start('guest')) return;
+    net.code = code;
     peer = new window.Peer(peerOptions(await loadIceServers()));
     peer.on('open', () => {
       onStatus('Room found. Negotiating connection with the host…');
@@ -130,6 +136,8 @@ export function createCoop({ onStatus, onOpen, onData, onClose }) {
       timer = setTimeout(() => { if (!net.connected) stop('Could not connect to that room. Check the code; if you are in different houses, configure the TURN relay in the project README.'); }, 30000);
     });
     peer.on('error', e => {
+      // The host may still be loading the map: keep knocking for a while.
+      if (e?.type === 'peer-unavailable' && tries > 0) { stop(); onStatus('Waiting for the host…'); retry = setTimeout(() => net.join(code, tries - 1), 3000); return; }
       if (!net.connected) stop(e?.type === 'peer-unavailable' ? 'No room with that code. Ask the host to create a new room.' : 'Could not connect to the online service. Try again.');
     });
   };
