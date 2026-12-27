@@ -1520,8 +1520,9 @@ const bossChoices=['boss','eldritch-j','solver-stalker','forgotten-worker'];
 const chosenBossType=bossChoices[Math.floor(Math.random()*bossChoices.length)];
 const chosenBoss=addEnemy(...MAP.boss,true,chosenBossType);
 // Put the selected encounter close enough to the spawn area to be seen and engaged immediately.
-if(chosenBossType!=='forgotten-worker'){chosenBoss.mesh.position.set(player.position.x+12,0,player.position.z-12);chosenBoss.home.copy(chosenBoss.mesh.position);chosenBoss.engaged=true;}
-const loneWorkerNpc=npcs.find(n=>n.name==='FORGOTTEN WORKER');if(chosenBossType==='forgotten-worker'){chosenBoss.alive=false;chosenBoss.mesh.visible=false;chosenBoss.dormant=true;if(loneWorkerNpc)loneWorkerNpc.mesh.visible=true;}else if(loneWorkerNpc){loneWorkerNpc.mesh.visible=false;}
+chosenBoss.mesh.position.set(player.position.x+12,0,player.position.z-12);chosenBoss.home.copy(chosenBoss.mesh.position);chosenBoss.engaged=true;chosenBoss.alive=true;chosenBoss.dormant=false;chosenBoss.mesh.visible=true;
+// The Lone Worker is an active boss encounter too; never substitute a hidden NPC for the boss.
+const loneWorkerNpc=npcs.find(n=>n.name==='FORGOTTEN WORKER');if(loneWorkerNpc)loneWorkerNpc.mesh.visible=false;
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
 // Timed world events add optional exploration/reward moments between story objectives.
 let worldEventClock=55, worldEventActive=false, worldEventSerial=0;
