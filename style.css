@@ -296,3 +296,9 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
 .friend-input{flex:1;width:100%;min-width:0;box-sizing:border-box;background:#101d2b;border:1px solid var(--line);color:var(--text);font-size:16px;padding:10px}
 .friend-ask{position:fixed;left:12px;right:12px;top:12px;max-width:420px;margin:auto;z-index:90000;background:#0b1622;border:1px solid var(--cyan);border-radius:10px;padding:14px;color:var(--text);text-align:center}.friend-ask .secondary-btn{margin:8px 0 0}
 .friend-state{display:block;font-size:12px;color:#8a9aa8}.friend-state.online{color:#6effba}
+
+
+/* Keep the mobile movement joystick perfectly circular; flex layouts must not squash it. */
+.mobile-controls .joystick{box-sizing:border-box;flex:0 0 100px!important;width:100px!important;height:100px!important;min-width:100px;min-height:100px;max-width:100px;max-height:100px;aspect-ratio:1/1;border-radius:50%;overflow:visible;}
+.mobile-controls .joystick .stick{left:50%!important;top:50%!important;transform:translate(-50%,-50%);}
+@media(orientation:landscape) and (max-height:500px){.mobile-controls .joystick{flex-basis:82px!important;width:82px!important;height:82px!important;min-width:82px;min-height:82px;max-width:82px;max-height:82px;}}
