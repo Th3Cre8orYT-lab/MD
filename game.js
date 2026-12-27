@@ -7,6 +7,7 @@ try {
   THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
 }
 
+import { createLab } from './lab.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createAssets } from './assets.js?v=77';
 import { createSfx } from './sfx.js';
@@ -640,10 +641,10 @@ async function installImportedNModel(buffer){
 }
 async function restoreImportedNModel(){try{const b=await readNModelFile();if(b)await installImportedNModel(b);}catch(err){console.warn('Could not restore imported N model',err);const status=$('nModelStatus');if(status)status.textContent='MODEL RESTORE FAILED — IMPORT THE GLB AGAIN';}}
 
-function applySkin(id,showToast=false){
- const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};selectedSkin=id;const u=player.userData;
+function applySkin(id,showToast=false,target=player,weaponId=equippedWeaponId(id)){
+ const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};if(target===player)selectedSkin=id;const u=target.userData;
  // Take off any custom model first, and clear its weapon holder.
- assets.detach(player);if(u.handHolder){u.handHolder.removeFromParent();u.handHolder=null}
+ assets.detach(target);if(u.handHolder){u.handHolder.removeFromParent();u.handHolder=null}
  const previousBodyMaterial=u.bodyShell.material,bodyMaterial=new THREE.MeshStandardMaterial({color:skin.body,metalness:.58,roughness:.36});u.body.traverse(child=>{if(child.isMesh&&child.material===previousBodyMaterial)child.material=bodyMaterial});
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
  const eyeMaterial=new THREE.MeshStandardMaterial({color:skin.eye,emissive:skin.eye,emissiveIntensity:1.1,metalness:.2,roughness:.2});
@@ -652,9 +653,9 @@ function applySkin(id,showToast=false){
  u.wings.forEach(w=>w.traverse(child=>{if(child.isMesh)child.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.68,roughness:.3})}));
  const showWings=['n','v','j','tessa'].includes(id);u.wings.forEach(w=>w.visible=showWings);
  u.accessory.clear();
- setImportedCharacterVisibility(id);
+ if(target===player)setImportedCharacterVisibility(id);
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
- u.heldWeapon=buildHeldWeapon(u.limbs[3],id,equippedWeaponId(id));
+ u.heldWeapon=buildHeldWeapon(u.limbs[3],id,weaponId);
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
  const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.SphereGeometry(1,16,12),color,x,y,z,rx,0,rz).scale.set(sx*1.15,sy*.72,sz*1.15);
  const hair=skin.accent, dark=skin.head, silver=0xdce3e8;
@@ -1100,7 +1101,7 @@ function applySkin(id,showToast=false){
   add(new THREE.ConeGeometry(.035,.2,10),0xcbd4dc,.9,.12,-.58,0,0,Math.PI,.85);
  }
 
- specialCooldown=0;updateSlots();if(assets.attach(player,id)){const hand=player.userData.custom.hand;if(hand){u.heldWeapon?.parent?.remove(u.heldWeapon);u.handHolder=new THREE.Group();u.handHolder.position.set(hand[0],hand[1]+.62,hand[2]-.16);player.add(u.handHolder);u.heldWeapon=buildHeldWeapon(u.handHolder,id,equippedWeaponId(id));const bone=player.userData.custom.handBone;if(bone){player.updateMatrixWorld(true);bone.attach(u.handHolder)}}}$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
+ if(assets.attach(target,id)){const hand=target.userData.custom.hand;if(hand){u.heldWeapon?.parent?.remove(u.heldWeapon);u.handHolder=new THREE.Group();u.handHolder.position.set(hand[0],hand[1]+.62,hand[2]-.16);target.add(u.handHolder);u.heldWeapon=buildHeldWeapon(u.handHolder,id,weaponId);const bone=target.userData.custom.handBone;if(bone){target.updateMatrixWorld(true);bone.attach(u.handHolder)}}}if(target!==player)return;specialCooldown=0;updateSlots();$('playerName').textContent=skin.name.toUpperCase();document.querySelectorAll('[data-skin]').forEach(b=>b.classList.toggle('chosen',b.dataset.skin===id));if(showToast)toast(skin.name+' EQUIPPED — '+WEAPON_NAMES[id]);
 }
 const assetProblems=[];
 // co-op state
@@ -1527,7 +1528,11 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){if(!gameStarted|
  const near=nearestInteract();$('interactionHint').classList.toggle('hidden',!near||dialogueOpen);if(near&&near.pickup)$('interactionHint').innerHTML='PRESS <b>E</b> TO COLLECT';else $('interactionHint').innerHTML='PRESS <b>E</b> TO INTERACT';
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
+// Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
+const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,SKINS,WEAPON_SHOP});
+$('animLabBtn')?.addEventListener('click',lab.open);
+addEventListener('copper9:owner-lost',lab.close);
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 function saveRun(checkpoint=true){
  progress.run={level,xp,scrap};

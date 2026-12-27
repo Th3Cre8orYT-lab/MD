@@ -128,6 +128,7 @@
         <button id="accountSignOut" class="secondary-btn hidden" type="button">SIGN OUT</button>
       </section>
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER STUDIO</button>
+      <button id="animLabBtn" class="secondary-btn hidden" type="button" hidden>▦ ANIMATION FLOOR</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">PRIVATE CHARACTER STUDIO</div>
         <p>Build a character piece by piece. Choose hair, wings, tails, and other body parts. Head accessories and outfit controls have been removed.</p>
@@ -299,6 +300,9 @@
     const closeStudio = byId('closeCharacterStudio');
     function setStudioAccess(allowed) {
       if (studioButton) { studioButton.hidden = !allowed; studioButton.classList.toggle('hidden', !allowed); }
+      const lab = byId('animLabBtn');
+      if (lab) { lab.hidden = !allowed; lab.classList.toggle('hidden', !allowed); }
+      if (!allowed) window.dispatchEvent(new CustomEvent('copper9:owner-lost'));
       if (!allowed && studioPanel) { studioPanel.hidden = true; studioPanel.classList.add('hidden'); }
     }
     studioButton?.addEventListener('click', () => {
@@ -375,6 +379,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=17"></script>
-<script type="module" src="game.js?v=57"></script>
+<script type="module" src="game.js?v=58"></script>
 </body>
 </html>
