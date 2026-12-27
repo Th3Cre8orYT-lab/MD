@@ -117,7 +117,7 @@ export function createCoop({ onStatus, onOpen, onData, onClose }) {
       return false;
     }
     if (net.role !== role) return false;
-    if (!window.COPPER9_TURN_URL && !window.COPPER9_ICE_SERVERS) {
+    if (!window.COPPER9_TURN_URL && !window.COPPER9_ICE_SERVERS && !localStorage.getItem('copper9-turn-credentials')) {
       onStatus('Online service ready. Direct connection will be tried; a TURN relay is not configured yet.');
     } else {
       onStatus('Online service ready. TURN relay fallback enabled.');
