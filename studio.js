@@ -11,7 +11,7 @@ async function verifyAdmin(){
  const {data,error}=await supabase.from('studio_admins').select('user_id').eq('user_id',user.id).maybeSingle();
  if(error)throw error;
  if(!data)throw new Error('This account is not listed as a Studio Admin.');
- publish.disabled=false;if(musicPublish)musicPublish.disabled=false;say('ADMIN VERIFIED — choose a GLB file to publish.');if(musicStatus)musicStatus.textContent='ADMIN VERIFIED — choose an MP3 to publish.';
+ publish.disabled=false;if(musicPublish)musicPublish.disabled=false;say('ADMIN VERIFIED — choose a GLB file to publish.');if(musicStatus)musicStatus.textContent='ADMIN VERIFIED — choose an audio file to publish.';
 }
 verifyAdmin().catch(e=>{say('ADMIN CHECK: '+(e.message||String(e)));if(musicStatus)musicStatus.textContent='ADMIN CHECK: '+(e.message||String(e));});
 publish?.addEventListener('click',async()=>{
@@ -35,10 +35,10 @@ publish?.addEventListener('click',async()=>{
 
 musicPublish?.addEventListener('click',async()=>{
  const file=musicFile?.files?.[0];
- if(!file){if(musicStatus)musicStatus.textContent='Choose an MP3, WAV, OGG, or M4A audio file first.';return}
+ if(!file){if(musicStatus)musicStatus.textContent='Choose an MP3, MPEG audio, WAV, OGG, or M4A audio file first.';return}
  const ext=(file.name.split('.').pop()||'').toLowerCase();
- const formats={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4'};
- if(!formats[ext]){if(musicStatus)musicStatus.textContent='Unsupported file. Use MP3, WAV, OGG, or M4A.';return}
+ const formats={mp3:'audio/mpeg',mpeg:'audio/mpeg',mpg:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4'};
+ if(!formats[ext]){if(musicStatus)musicStatus.textContent='Unsupported file. Use MP3, MPEG audio, WAV, OGG, or M4A.';return}
  if(file.size>25*1024*1024){if(musicStatus)musicStatus.textContent='The audio file must be 25 MB or smaller.';return}
  musicPublish.disabled=true;
  try{
