@@ -143,6 +143,14 @@
         <label class="account-label" for="modelGlbFile">GLB FILE (MAX 40 MB)</label><input id="modelGlbFile" type="file" accept=".glb,model/gltf-binary">
         <button id="modelPublish" class="primary-btn" type="button" disabled>PUBLISH MODEL FOR EVERYONE</button>
         <p id="modelManagerStatus" aria-live="polite">Checking administrator access…</p>
+        <div class="music-manager">
+          <div class="skin-heading">SHARED MUSIC MANAGER</div>
+          <p>Upload an MP3 to replace the game's background soundtrack. The newest published song is used by everyone when they reload.</p>
+          <label class="account-label" for="musicFile">BACKGROUND SONG (MP3, MAX 25 MB)</label>
+          <input id="musicFile" type="file" accept=".mp3,audio/mpeg">
+          <button id="musicPublish" class="primary-btn" type="button" disabled>PUBLISH SHARED SONG</button>
+          <p id="musicManagerStatus" aria-live="polite">Checking administrator access…</p>
+        </div>
         <button id="closeCharacterStudio" class="secondary-btn" type="button">CLOSE MANAGER</button>
       </section>
 <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
@@ -389,7 +397,7 @@
     document.getElementById('introSkip')?.addEventListener('click', enter);
   })();
 </script>
-<script type="module" src="studio.js?v=18"></script>
-<script type="module" src="game.js?v=69"></script>
+<script type="module" src="studio.js?v=19"></script>
+<script type="module" src="game.js?v=70"></script>
 </body>
 </html>
