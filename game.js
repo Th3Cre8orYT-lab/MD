@@ -656,7 +656,7 @@ function updateEnemy(e,dt){
     toast(phase===1?'CORRUPTED SWIPE — DODGE THE MARK!':phase===2?'SOLVER DEBRIS — GET CLEAR!':'FULL MUTATION — SURVIVE THE CORRUPTION WAVE!');e.forgottenCooldown=phase===1?3.25:phase===2?2.55:1.9;return;}
   }
   if(e.type==='solver-stalker'&&e.attack<=0&&e.windup<=0){
-   e.stalkerCooldown-=dt;
+   const phase=e.phase||1;e.stalkerCooldown-=dt;
    if(e.stalkerCooldown<=0){
     const move=e.stalkerCycle++%4,old=e.mesh.position.clone();
     if(move===0&&near){
