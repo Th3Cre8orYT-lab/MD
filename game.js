@@ -26,6 +26,7 @@ async function latestCloudGLTF(folder,id){
   const buffer=await response.arrayBuffer();return await new Promise((resolve,reject)=>new GLTFLoader().parse(buffer,'',resolve,reject));
  })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);return null}
 }
+function playCloudAnimation(u,state){const actions=u.cloudActions;if(!actions)return;const next=actions[state]||actions.idle||Object.values(actions)[0];if(!next||next===u.cloudAction)return;u.cloudAction?.fadeOut(.12);next.reset().fadeIn(.12).play();u.cloudAction=next;}
 async function attachCloudWeapon(anchor,id){
  const gltf=await latestCloudGLTF('weapons',id);if(!gltf||!anchor?.parent)return;
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=.72/(Math.max(size.x,size.y,size.z)||1);
@@ -37,7 +38,7 @@ async function attachCloudCharacter(id,target){
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  const hidden=[u.body,u.headShell,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
- target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];if(clips.length)mixer.clipAction(clips.find(c=>/idle/i.test(c.name))||clips[0]).play();
+ target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];u.cloudActions={};for(const state of ['idle','walk','attack']){const clip=clips.find(c=>c.name.toLowerCase().includes(state));if(clip)u.cloudActions[state]=mixer.clipAction(clip);}const first=u.cloudActions.idle||Object.values(u.cloudActions)[0]||(clips[0]?mixer.clipAction(clips[0]):null);if(first){first.play();u.cloudAction=first;}
  const hand=new THREE.Group();hand.position.set(.38,1.18,.24);root.add(hand);u.cloudWeaponAnchor=hand;if(u.heldWeapon){hand.add(u.heldWeapon);u.heldWeapon.visible=true}attachCloudWeapon(hand,equippedWeaponId(id));
 }
 
@@ -672,7 +673,7 @@ async function restoreImportedNModel(){try{const b=await readNModelFile();if(b)a
 function applySkin(id,showToast=false,target=player,weaponId=equippedWeaponId(id)){
  const skin={...(SKINS[id]||SKINS.worker),...(window.COPPER9_DESIGNS?.[id]||{})};if(target===player)selectedSkin=id;const u=target.userData;
  // Take off any custom model first, and clear its weapon holder.
- if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden){u.cloudHidden.forEach(([o,v])=>o.visible=v);u.cloudHidden=null;}u.cloudCharacter=null;u.cloudWeaponAnchor=null;u.cloudMixer=null;u.cloudModelToken=(u.cloudModelToken||0)+1;
+ if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden){u.cloudHidden.forEach(([o,v])=>o.visible=v);u.cloudHidden=null;}u.cloudCharacter=null;u.cloudWeaponAnchor=null;u.cloudMixer=null;u.cloudActions=null;u.cloudAction=null;u.cloudModelToken=(u.cloudModelToken||0)+1;
  assets.detach(target);if(u.handHolder){u.handHolder.removeFromParent();u.handHolder=null}
  const previousBodyMaterial=u.bodyShell.material,bodyMaterial=new THREE.MeshStandardMaterial({color:skin.body,metalness:.58,roughness:.36});u.body.traverse(child=>{if(child.isMesh&&child.material===previousBodyMaterial)child.material=bodyMaterial});
  u.headShell.material=new THREE.MeshStandardMaterial({color:skin.head,metalness:.58,roughness:.3});
@@ -1551,7 +1552,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');assets.update(dt);player.position.y=Math.max(0,player.position.y);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');playCloudAnimation(player.userData,player.userData.attackTimer>0?'attack':moving?'walk':'idle');assets.update(dt);player.position.y=Math.max(0,player.position.y);
  if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}
  coopUpdate(dt);
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
