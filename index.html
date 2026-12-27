@@ -14,7 +14,7 @@
   <script>
     // Shows a message instead of a white screen if the game fails to start.
     (function(){var fail=function(reason){var l=document.getElementById('loading');if(l&&!l.classList.contains('hidden')){var e=document.getElementById('loadError');e.classList.remove('hidden');if(reason){var detail=reason.message||reason.reason?.message||String(reason.reason||reason);e.textContent='The game could not start: '+detail.slice(0,180)}document.getElementById('reloadBtn').classList.remove('hidden')}};
-    addEventListener('error',function(e){fail(e.error||e.message||'A script or asset failed to load')},true);addEventListener('unhandledrejection',function(e){fail(e.reason||'A module failed to load')});setTimeout(function(){fail('Loading timed out after 20 seconds')},20000)})();
+    addEventListener('error',function(e){var detail=e.error||e.message||'A script or asset failed to load';if(e.filename)detail=String(detail)+' ['+e.filename.split('/').pop()+':'+(e.lineno||'?')+':'+(e.colno||'?')+']';fail(detail)},true);addEventListener('unhandledrejection',function(e){var r=e.reason||'A module failed to load';fail(r&&r.stack?r.stack:r)});setTimeout(function(){fail('Loading timed out after 20 seconds')},20000)})();
   </script>
   <div id="hurtFlash"></div>
   <div id="bossBar" class="hidden"><span id="bossName">BOSS</span><div><i id="bossFill"></i></div></div>
@@ -416,7 +416,7 @@
     document.getElementById('introSkip')?.addEventListener('click', enter);
   })();
 </script>
-<script type="module" src="studio.js?v=26"></script>
-<script type="module" src="game.js?v=91"></script>
+<script type="module" src="studio.js?v=27"></script>
+<script type="module" src="game.js?v=92"></script>
 </body>
 </html>
