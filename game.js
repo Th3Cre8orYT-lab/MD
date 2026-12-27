@@ -1828,15 +1828,15 @@ try{Object.assign(musicSettings,JSON.parse(localStorage.getItem('copper9-music')
 let audio=null,master=null,band=null,trackName='',beatStep=0,nextBeat=0;
 const musicLevel=()=>musicSettings.muted?0:musicSettings.volume*(paused?.25:.6);
 function currentTrack(){if(inMenu||!gameStarted)return 'menu';return enemies.some(e=>e.boss&&e.alive&&e.mesh.position.distanceTo(player.position)<26)?'boss':'game'}
-// Use the newest MP3 uploaded in the shared Music Manager; keep the local song as fallback.
+// Use the newest supported audio file uploaded in the shared Music Manager; keep the local song as fallback.
 const menuSong=new Audio('knife-dance.mp3');menuSong.loop=true;menuSong.preload='auto';
 let songReady=false;menuSong.addEventListener('canplay',()=>songReady=true);menuSong.addEventListener('error',()=>songReady=false);
 async function loadSharedMusic(){
  try{
   const {data,error}=await cloudModels.storage.from('game-models').list('music',{limit:100,sortBy:{column:'created_at',order:'desc'}});
   if(error)throw error;
-  const files=(data||[]).filter(f=>/^song--.*\.mp3$/i.test(f.name||'')).sort((a,b)=>{
-   const at=Number(a.name.match(/--(\d+)\.mp3$/i)?.[1]||0),bt=Number(b.name.match(/--(\d+)\.mp3$/i)?.[1]||0);
+  const files=(data||[]).filter(f=>/^song--.*\.(mp3|wav|ogg|m4a)$/i.test(f.name||'')).sort((a,b)=>{
+   const at=Number(a.name.match(/--(\d+)\./i)?.[1]||0),bt=Number(b.name.match(/--(\d+)\./i)?.[1]||0);
    return bt-at||new Date(b.created_at||0)-new Date(a.created_at||0);
   });
   if(files.length){
