@@ -29,6 +29,19 @@ async function latestCloudGLTF(folder,id){
   const buffer=await response.arrayBuffer();const gltf=await new Promise((resolve,reject)=>(()=>{const loader=new GLTFLoader();loader.setDRACOLoader(sharedDracoLoader);loader.parse(buffer,'',resolve,reject)})());if(folder==='characters'&&id==='cyn')toast('LOADED SHARED CYN: '+file.name);return gltf;
  })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);if(folder==='characters'&&id==='cyn')toast('CYN MODEL LOAD FAILED: '+(error?.message||'Storage access error'));return null}
 }
+function updateCloudProceduralAnimation(u,time,moving){
+ const rig=u.cloudProceduralRig;if(!rig?.length)return;
+ const stride=moving?1:0,cycle=time*8;
+ for(const item of rig){
+  const {bone,base,kind,side}=item;bone.rotation.copy(base);
+  const phase=cycle+(side==='left'?Math.PI:0);
+  const swing=Math.sin(phase)*.48*stride;
+  if(kind==='arm')bone.rotation.x+=swing;
+  else if(kind==='leg')bone.rotation.x-=swing;
+  else if(kind==='head')bone.rotation.y+=Math.sin(time*1.7)*.045;
+  else if(kind==='tail')bone.rotation.x+=Math.sin(time*5)*.16;
+ }
+}
 function playCloudAnimation(u,state){const actions=u.cloudActions;if(!actions)return;const next=actions[state]||actions.idle||Object.values(actions)[0];if(!next||next===u.cloudAction)return;u.cloudAction?.fadeOut(.12);next.reset().fadeIn(.12).play();u.cloudAction=next;}
 async function attachCloudWeapon(anchor,skinId,weaponId){
  if(!anchor?.parent)return;
@@ -46,6 +59,15 @@ async function attachCloudCharacter(id,target){
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  const hidden=[u.body,u.head,u.headShell,u.eye,...(u.eyes||[]),u.face,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
  target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];u.cloudActions={};for(const state of ['idle','walk','attack']){const clip=clips.find(c=>c.name.toLowerCase().includes(state));if(clip)u.cloudActions[state]=mixer.clipAction(clip);}const first=u.cloudActions.idle||Object.values(u.cloudActions)[0]||(clips[0]?mixer.clipAction(clips[0]):null);if(first){first.play();u.cloudAction=first;}
+ u.cloudProceduralRig=[];
+ root.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();let kind=null;
+  if(/(upperarm|lowerarm|forearm|arm|hand)/.test(n))kind='arm';
+  else if(/(upleg|thigh|calf|lowerleg|shin|foot|leg)/.test(n))kind='leg';
+  else if(/(neck|head)/.test(n))kind='head';
+  else if(/tail/.test(n))kind='tail';
+  if(kind)u.cloudProceduralRig.push({bone:o,base:o.rotation.clone(),kind,side:/left|_l|\.l/.test(n)?'left':'right'});
+ });
+ if(clips.length===0&&u.cloudProceduralRig.length===0)console.warn('Cyn GLB has no animation clips or recognizable rig bones');
  const hand=new THREE.Group();hand.name='cyn-weapon-grip';root.add(hand);root.updateMatrixWorld(true);
  const handBone=root.getObjectByName('RightHand')||root.getObjectByName('rightHand')||root.getObjectByName('mixamorigRightHand')||root.getObjectByName('Hand_R')||root.getObjectByName('hand_r')||root.getObjectByName('R_Hand')||root.getObjectByName('hand.R');
  if(handBone&&handBone.isBone){handBone.attach(hand);hand.position.set(0,0,0);hand.rotation.set(0,0,0);}else{hand.position.set(.38,1.18,.24);}
@@ -1562,7 +1584,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
- player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');playCloudAnimation(player.userData,player.userData.attackTimer>0?'attack':moving?'walk':'idle');assets.update(dt);player.position.y=Math.max(0,player.position.y);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');playCloudAnimation(player.userData,player.userData.attackTimer>0?'attack':moving?'walk':'idle');if(!player.userData.cloudActions||Object.keys(player.userData.cloudActions).length===0)updateCloudProceduralAnimation(player.userData,clock.elapsedTime,moveAmount);assets.update(dt);player.position.y=Math.max(0,player.position.y);
  if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}
  coopUpdate(dt);
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
