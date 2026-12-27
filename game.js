@@ -8,7 +8,7 @@ try {
   THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
 }
 
-import { createLab } from './lab.js?v=1';
+import { createLab } from './lab.js?v=2';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=79';
