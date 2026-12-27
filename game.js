@@ -10,7 +10,7 @@ try {
 
 import { createLab } from './lab.js?v=3';
 import { createWeaponLab } from './weaponlab.js?v=3';
-import { createEnemyLab } from './enemyLab.js?v=1';
+import { createEnemyLab } from './enemyLab.js?v=2';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
@@ -174,7 +174,7 @@ if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3
 else if(MAP.theme==='factory'){box(0,.6,-12,6,1.2,3,mats.metal);box(0,1.8,-12.8,5,1.4,.4,mats.dark);for(let k=-2;k<=2;k++)box(k*.9,2,-12.55,.6,.5,.12,k%2?mats.red:mats.yellow);}
 else if(MAP.theme==='frost'){box(0,.7,-12,8,1.4,5,mats.ice);for(let x=-2;x<=2;x+=2)cylinder(x,2.4,-12,.12,.3,3,mats.metal);}
 else if(MAP.theme==='plant'){box(0,.6,-12,10,1.2,4,mats.dark);for(let x=-3;x<=3;x+=2)cylinder(x,2.4,-12,.35,.35,2.4,mats.red);}
-else if(MAP.theme==='lab'){cylinder(0,.5,-12,4,4,1,mats.dark);for(let a=0;a<6;a++){const p=box(Math.cos(a*Math.PI/3)*3,2,-12+Math.sin(a*Math.PI/3)*3,.3,4,.3,mats.red);p.rotation.z=.2}}
+else if(MAP.theme==='lab'||MAP.theme==='stalker-lab'){cylinder(0,.5,-12,4,4,1,mats.dark);for(let a=0;a<6;a++){const p=box(Math.cos(a*Math.PI/3)*3,2,-12+Math.sin(a*Math.PI/3)*3,.3,4,.3,mats.red);p.rotation.z=.2}}
 else if(MAP.theme==='absolute'){cylinder(0,.5,-12,5,5,1,mats.black);const seal=new THREE.Mesh(new THREE.TorusGeometry(4,.35,10,48),mats.red);seal.rotation.x=Math.PI/2;seal.position.set(0,1.2,-12);scene.add(seal);}
 else{cylinder(0,.4,-12,3.4,4,.8,mats.dark);cylinder(0,2,-12,.6,1.4,2.6,mats.metal);}
 cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon= new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon);
@@ -244,6 +244,22 @@ if(MAP.theme==='city'){
  for(let k=-60;k<=60;k+=15){box(k,.05,-8,.18,.04,120,mats.red);box(0,.06,k,120,.04,.18,mats.cyan)}
  for(let x of [-52,52])for(let z of [-48,0,48]){box(x,5,z,1,10,1,mats.metal);box(x,10.2,z,4,.4,4,mats.red)}
  scatter(30,(x,z)=>{const h=2+Math.random()*5;const shard=new THREE.Mesh(new THREE.OctahedronGeometry(h*.45),mats.ice);shard.position.set(x,h/2,z);shard.scale.y=1.8;scene.add(shard)},18);
+}else if(MAP.theme==='stalker-lab'){
+ // Abandoned lab set dressing: broken specimen tubes, violet hazard strips and suspended containment hardware.
+ const violet=new THREE.MeshStandardMaterial({color:0x9b4cff,emissive:0x5b1599,emissiveIntensity:1.1,metalness:.35,roughness:.3});
+ const glass=new THREE.MeshStandardMaterial({color:0x7ed9e8,emissive:0x164b64,transparent:true,opacity:.2,metalness:.25,roughness:.12});
+ for(let x=-48;x<=48;x+=16)for(let z=-48;z<=48;z+=24){
+  const broken=Math.random()<.38;cylinder(x,2.7,z,1.45,1.45,5.4,mats.dark);
+  if(!broken)cylinder(x,2.7,z,1.08,1.08,4.7,glass);
+  cylinder(x,5.55,z,1.5,1.5,.22,violet);
+  if(broken)for(let k=0;k<5;k++){const shard=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,4),glass);shard.position.set(x+(Math.random()-.5)*2,1+Math.random()*2,z+(Math.random()-.5)*2);shard.rotation.z=Math.random()*2;scene.add(shard)}
+ }
+ for(let k=-60;k<=60;k+=12){box(k,.045,-8,.16,.035,120,violet);box(0,.05,k,120,.035,.16,mats.red)}
+ for(const side of [-1,1]){for(let z=-50;z<=48;z+=18){box(side*56,5,z,.8,10,.8,mats.metal);box(side*56,10.2,z,3,.35,3,violet)}for(let z=-42;z<=42;z+=21){const cable=cylinder(side*(12+Math.random()*4),8,z,.07,.07,18,mats.dark);cable.rotation.z=Math.PI/2}}
+ for(let x=-2;x<=2;x++)box(x*5,7,18,4,.45,9,mats.dark,(Math.random()-.5)*.12);
+ const seal=new THREE.Mesh(new THREE.TorusGeometry(10,.28,8,64),violet);seal.rotation.x=Math.PI/2;seal.position.set(0,.18,-38);scene.add(seal);
+ const core=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2,1),violet);core.position.set(0,6,-38);scene.add(core);
+ scatter(34,(x,z)=>{const h=.4+Math.random()*2.2;box(x,h/2,z,.7+Math.random()*1.5,h,.7+Math.random()*1.5,mats.dark,Math.random()*3)},16);
 }else if(MAP.theme==='absolute'){
  // Absolute Facility: a vast ritual chamber with fractured rings, black spires and Solver rifts.
  for(let r of [16,27,40]){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.42,8,100),r===27?mats.red:mats.cyan);ring.rotation.x=Math.PI/2;ring.position.y=.12;scene.add(ring)}
