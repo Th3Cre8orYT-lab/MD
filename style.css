@@ -329,3 +329,15 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
   .action-buttons .action-btn.interact{height:43px!important;width:100%!important;}
 }
 @media (pointer:coarse) and (max-width:360px){.mobile-controls{left:4px!important;right:4px!important;gap:3px!important}#joystick.joystick{flex-basis:72px!important;width:72px!important;height:72px!important;min-width:72px!important;max-width:72px!important;min-height:72px!important;max-height:72px!important}#joystick.joystick::before{width:72px!important;height:72px!important}.action-buttons{gap:2px!important}.action-buttons .action-btn{font-size:13px!important}}
+
+
+/* Final phone-width fit: reserve space for the joystick, then size all six buttons inside the remaining row. */
+@media (pointer:coarse){
+ .mobile-controls{left:4px!important;right:4px!important;width:auto!important;max-width:none!important;box-sizing:border-box!important;display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;justify-content:flex-start!important;align-items:flex-end!important;gap:5px!important;}
+ #joystick.joystick{flex:0 0 clamp(58px,19vw,76px)!important;width:clamp(58px,19vw,76px)!important;height:clamp(58px,19vw,76px)!important;min-width:0!important;min-height:0!important;max-width:none!important;max-height:none!important;}
+ #joystick.joystick::before{width:100%!important;height:100%!important;}
+ .action-buttons{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;flex:1 1 0!important;width:auto!important;min-width:0!important;max-width:none!important;gap:clamp(1px,.8vw,4px)!important;box-sizing:border-box!important;}
+ .action-buttons .action-btn,.action-buttons .action-btn.attack,.action-buttons .action-btn.ability,.action-buttons .action-btn.interact,.action-buttons .action-btn.sprint,.action-buttons .action-btn.shift-lock{box-sizing:border-box!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;width:100%!important;min-width:0!important;max-width:100%!important;height:clamp(38px,12vw,46px)!important;min-height:0!important;padding:1px!important;margin:0!important;font-size:clamp(11px,3.6vw,15px)!important;overflow:hidden!important;}
+ .action-buttons .action-btn.attack{height:clamp(42px,13vw,50px)!important;}
+ .action-buttons .action-btn small{font-size:clamp(5px,1.55vw,7px)!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important;}
+}
