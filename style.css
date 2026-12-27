@@ -302,3 +302,8 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
 .mobile-controls .joystick{box-sizing:border-box;flex:0 0 100px!important;width:100px!important;height:100px!important;min-width:100px;min-height:100px;max-width:100px;max-height:100px;aspect-ratio:1/1;border-radius:50%;overflow:visible;}
 .mobile-controls .joystick .stick{left:50%!important;top:50%!important;transform:translate(-50%,-50%);}
 @media(orientation:landscape) and (max-height:500px){.mobile-controls .joystick{flex-basis:82px!important;width:82px!important;height:82px!important;min-width:82px;min-height:82px;max-width:82px;max-height:82px;}}
+
+/* Final mobile joystick geometry override: square touch pad, circular range and centered thumb. */
+@media (pointer:coarse){#joystick.joystick{display:block!important;box-sizing:border-box!important;flex:0 0 100px!important;width:100px!important;height:100px!important;min-width:100px!important;min-height:100px!important;max-width:100px!important;max-height:100px!important;aspect-ratio:1/1!important;border-radius:50%!important;transform:none!important;}}
+#joystick.joystick{border-radius:50%!important;}
+#joystick #stick{position:absolute!important;width:43px!important;height:43px!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);}
