@@ -127,6 +127,7 @@ const MAPS=[
   buildings:[[-24,-28,14,22,18],[24,-28,14,22,18],[-42,8,12,20,15],[42,8,12,20,15],[-22,42,18,14,13],[22,42,18,14,13],[-52,-48,14,14,20],[52,-48,14,14,20]],
   enemies:[[12,-8],[-12,10],[34,2],[-34,2],[8,-42],[-8,35],[-50,30],[50,30],[0,48]],boss:[0,-72]}
 ];
+MAPS.push({name:'ABANDONED LABORATORY',info:'A sealed research wing where the Solver escaped containment',sky:0x100b20,fog:.021,ground:0x242536,patch:0x792b9f,peak:0x171323,building:0x343047,flake:0xc58cff,drift:.2,theme:'stalker-lab',bossHp:430,power:1.7,find:'Reach the containment chamber and activate the violet research beacon.',buildings:[[-32,-24,18,22,16],[32,-24,18,22,16],[-44,22,16,22,12],[44,22,16,22,12],[-18,52,22,12,10],[18,52,22,12,10],[-52,-52,14,14,20],[52,-52,14,14,20]],enemies:[[14,-8],[-14,10],[36,2],[-36,2],[8,-42],[-8,35],[-50,30],[50,30]],boss:[0,-68]});
 MAPS.push(ESTATE_MAP);
 const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false,tessaUnlocked:false,secretUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
