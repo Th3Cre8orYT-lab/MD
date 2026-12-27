@@ -136,6 +136,7 @@
       <button id="animLabBtn" class="secondary-btn hidden" type="button" hidden>▦ ANIMATION FLOOR</button>
       <button id="weaponLabBtn" class="secondary-btn hidden" type="button" hidden>⚔ WEAPON ANIMATION BAY</button>
       <button id="enemyLabBtn" class="secondary-btn hidden" type="button" hidden>☠ ENEMY ANIMATION VIEWER</button>
+      <button id="enemyLabBtn" class="secondary-btn hidden" type="button" hidden>☠ ENEMY ANIMATION VIEWER</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">CHARACTER &amp; WEAPON MANAGER</div>
         <p>Upload a GLB and publish it to the shared game. Everyone receives published models when they load the game.</p>
@@ -145,8 +146,7 @@
         <select id="modelCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select></div>
         <div id="modelEnemyWrap" hidden><label class="account-label" for="modelEnemy">ENEMY TYPE</label><select id="modelEnemy" class="studio-select"><option value="crawler">Crawler</option><option value="sentry">Sentry</option><option value="brute">Brute</option><option value="boss">Boss</option><option value="eldritch-j">Eldritch J (Boss)</option></select><small>Uploaded enemy models replace the matching enemy type on every map.</small></div>
         <div id="modelWeaponWrap" hidden><label class="account-label" for="modelWeapon">WEAPON MODEL SLOT</label><select id="modelWeapon" class="studio-select">
-          <option value="worker-blaster">Colony Blaster</option><option value="worker-arc">Arc Carbine</option><option value="worker-cryo">Cryo Cannon</option><option value="uzi-railgun">Railgun</option><option value="uzi-scatter">Pulse Scattergun</option><option value="uzi-void">Void Lance</option><option value="n-sword">N’s Episode 1 Blaster</option><option value="n-spear">Sentinel Spear</option><option value="n-greatblade">Guardian Greatblade</option><option value="v-knife">Combat Knife</option><option value="v-twins">Twin Daggers</option><option value="v-claws">Executioner Claws</option><option value="j-sidearm">Precision Sidearm</option><option value="j-burst">Corporate Burst Rifle</option><option value="j-sniper">Longshot Rifle</option><option value="doll-dagger">Crimson Dagger</option><option value="doll-scythe">Crimson Scythe</option><option value="doll-orb">Solver Orb</option><option value="cyn-blade">Solver Blade</option><option value="cyn-null">Null Scythe</option><option value="cyn-core">Absolute Core</option><option value="tessa-white-blade">White Raygun</option><option value="tessa-bow-pulse">Bowlight Pulse</option><option value="tessa-null-edge">Null Edge</option>
-        </select><label class="account-label" for="modelWeaponCharacter">GIVE THIS WEAPON TO</label><select id="modelWeaponCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select><small>The uploaded model replaces the selected character’s equipped weapon.</small></div>
+          <option value="worker-blaster">Colony Blaster</option><option value="uzi-railgun">Railgun</option><option value="n-sword">N’s Episode 1 Blaster</option><option value="v-knife">Combat Knife</option><option value="j-sidearm">Precision Sidearm</option><option value="doll-dagger">Crimson Dagger</option><option value="cyn-blade">Solver Blade</option><option value="tessa-white-blade">White Raygun</option></select><label class="account-label" for="modelWeaponCharacter">GIVE THIS WEAPON TO</label><select id="modelWeaponCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select><small>The uploaded model replaces the selected character’s equipped weapon.</small></div>
         <label class="account-label" for="modelGlbFile">GLB FILE (MAX 40 MB)</label><input id="modelGlbFile" type="file" accept=".glb,model/gltf-binary">
         <button id="modelPublish" class="primary-btn" type="button" disabled>PUBLISH MODEL FOR EVERYONE</button>
         <p id="modelManagerStatus" aria-live="polite">Checking administrator access…</p>
@@ -318,6 +318,8 @@
       if (lab) { lab.hidden = !allowed; lab.classList.toggle('hidden', !allowed); }
       const weaponLab = byId('weaponLabBtn');
       if (weaponLab) { weaponLab.hidden = !allowed; weaponLab.classList.toggle('hidden', !allowed); }
+      const enemyLab = byId('enemyLabBtn');
+      if (enemyLab) { enemyLab.hidden = !allowed; enemyLab.classList.toggle('hidden', !allowed); }
       if (!allowed) window.dispatchEvent(new CustomEvent('copper9:owner-lost'));
       if (!allowed && studioPanel) { studioPanel.hidden = true; studioPanel.classList.add('hidden'); }
     }
