@@ -24,14 +24,30 @@ export function createFriends({client,panel,inviteRoom,joinRoom,toast}){
   list,status);
  const say=text=>{status.textContent=text};
 
+ // Each player marks themself present on their own channel; friends only watch it.
+ const online=new Set(),watching=new Map(),summary=panel.parentNode.querySelector('summary');
+ function watch(){
+  for(const [id,channel] of watching)if(!data.friends.some(f=>f.id===id)){client.removeChannel(channel);watching.delete(id);online.delete(id)}
+  for(const f of data.friends){
+   if(watching.has(f.id))continue;
+   const channel=client.channel('c9-here-'+f.id);watching.set(f.id,channel);
+   channel.on('presence',{event:'sync'},()=>{
+    const here=Object.keys(channel.presenceState()).length>0;
+    if(here===online.has(f.id))return;
+    here?online.add(f.id):online.delete(f.id);render();
+   }).subscribe(state=>{if(state!=='SUBSCRIBED'&&online.delete(f.id))render()});
+  }
+ }
  function render(){
-  list.replaceChildren(...data.friends.map(f=>make('div',{className:'friend-row'},make('p',{textContent:f.name}),
+  if(summary)summary.textContent=online.size?`FRIENDS (${online.size} ONLINE)`:'FRIENDS';
+  list.replaceChildren(...data.friends.map(f=>make('div',{className:'friend-row'},make('p',{},f.name,
+    make('small',{className:online.has(f.id)?'friend-state online':'friend-state',textContent:online.has(f.id)?'● Online':'○ Offline'})),
    button('INVITE',()=>invite(f)),
-   button('✕',()=>{if(confirm('Remove '+f.name+' from your friends?')){data.friends=data.friends.filter(x=>x.id!==f.id);save();render()}}))));
+   button('✕',()=>{if(confirm('Remove '+f.name+' from your friends?')){data.friends=data.friends.filter(x=>x.id!==f.id);save();watch();render()}}))));
  }
  function remember(id,name){
   data.friends=data.friends.filter(f=>f.id!==id);data.friends.push({id,name:cleanName(name)});
-  data.asked=data.asked.filter(x=>x!==id);save();render();
+  data.asked=data.asked.filter(x=>x!==id);save();watch();render();
  }
 
  // Send one message to another player's inbox.
@@ -93,7 +109,9 @@ export function createFriends({client,panel,inviteRoom,joinRoom,toast}){
    ask(`${friend.name} invited you to their game.`,'JOIN',()=>joinRoom(m.code,m.map));
   }
  }
- render();
+ render();watch();
+ const here=client.channel('c9-here-'+data.id);
+ here.subscribe(state=>{if(state==='SUBSCRIBED')here.track({at:Date.now()})});
  client.channel('c9-user-'+data.id).on('broadcast',{event:'msg'},({payload})=>receive(payload)).subscribe(state=>{
   if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')say('Friends are offline right now. Reload to try again.');
  });

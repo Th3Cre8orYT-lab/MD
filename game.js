@@ -15,7 +15,7 @@ import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js?v=2';
-import { createFriends } from './friends.js?v=1';
+import { createFriends } from './friends.js?v=2';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 
 const $ = id => document.getElementById(id);
