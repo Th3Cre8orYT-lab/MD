@@ -1828,19 +1828,33 @@ try{Object.assign(musicSettings,JSON.parse(localStorage.getItem('copper9-music')
 let audio=null,master=null,band=null,trackName='',beatStep=0,nextBeat=0;
 const musicLevel=()=>musicSettings.muted?0:musicSettings.volume*(paused?.25:.6);
 function currentTrack(){if(inMenu||!gameStarted)return 'menu';return enemies.some(e=>e.boss&&e.alive&&e.mesh.position.distanceTo(player.position)<26)?'boss':'game'}
-// Menu song: put your copy of the track next to index.html with this exact name.
-// Until it is there, the built-in menu music plays instead.
+// Use the newest MP3 uploaded in the shared Music Manager; keep the local song as fallback.
 const menuSong=new Audio('knife-dance.mp3');menuSong.loop=true;menuSong.preload='auto';
 let songReady=false;menuSong.addEventListener('canplay',()=>songReady=true);menuSong.addEventListener('error',()=>songReady=false);
+async function loadSharedMusic(){
+ try{
+  const {data,error}=await cloudModels.storage.from('game-models').list('music',{limit:100,sortBy:{column:'created_at',order:'desc'}});
+  if(error)throw error;
+  const files=(data||[]).filter(f=>/^song--.*\.mp3$/i.test(f.name||'')).sort((a,b)=>{
+   const at=Number(a.name.match(/--(\d+)\.mp3$/i)?.[1]||0),bt=Number(b.name.match(/--(\d+)\.mp3$/i)?.[1]||0);
+   return bt-at||new Date(b.created_at||0)-new Date(a.created_at||0);
+  });
+  if(files.length){
+   const f=files[0],url=cloudModels.storage.from('game-models').getPublicUrl('music/'+f.name).data.publicUrl;
+   menuSong.src=url+'?v='+encodeURIComponent(f.updated_at||f.created_at||f.name);menuSong.load();
+  }
+ }catch(e){console.warn('Shared background music unavailable; using fallback song.',e)}
+}
+loadSharedMusic();
 function playSong(){
- const want=songReady&&!musicSettings.muted&&!document.hidden&&currentTrack()==='menu';
+ const want=songReady&&!musicSettings.muted&&!document.hidden;
  if(want){menuSong.volume=musicSettings.volume;if(menuSong.paused)menuSong.play().catch(()=>{})}else if(!menuSong.paused)menuSong.pause();
  return songReady;
 }
 function musicTick(){
  if(!audio||audio.state!=='running')return;
  master.gain.setTargetAtTime(musicLevel(),audio.currentTime,.1);
- const name=currentTrack();if(playSong()&&name==='menu'){trackName=name;return}if(name!==trackName){trackName=name;beatStep=0;nextBeat=audio.currentTime+.05}
+ const name=currentTrack();if(playSong()){trackName='uploaded-song';return}if(name!==trackName){trackName=name;beatStep=0;nextBeat=audio.currentTime+.05}
  if(nextBeat<audio.currentTime)nextBeat=audio.currentTime+.05;
  while(nextBeat<audio.currentTime+.2){if(!musicSettings.muted)band(name,beatStep,nextBeat);nextBeat+=60/TRACKS[name].bpm/4/(name==='boss'&&enemies.some(e=>e.boss&&e.enraged)?1.15:1);beatStep++}
 }
