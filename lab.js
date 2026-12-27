@@ -1,5 +1,5 @@
 // Animation floor: every character and weapon on one baseplate. The menu button is only shown to the Studio Owner.
-export function createLab({THREE,renderer,home,assets,makeDrone,applySkin,animateDrone,playCloudAnimation,SKINS,WEAPON_SHOP}){
+export function createLab({THREE,renderer,home,assets,makeDrone,applySkin,animateDrone,playCloudAnimation,animateCloud,SKINS,WEAPON_SHOP}){
  const ids=Object.keys(SKINS);
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x0d1420);
  const camera=new THREE.PerspectiveCamera(40,1,.1,200);
@@ -63,7 +63,11 @@ export function createLab({THREE,renderer,home,assets,makeDrone,applySkin,animat
   const strike=state==='attack'&&time>=nextAttack;if(strike)nextAttack=time+1;
   for(const c of cast){
    const u=c.drone.userData;
-   if(u.cloudCharacter){u.cloudMixer?.update(dt);playCloudAnimation(u,state)}
+   if(u.cloudCharacter){
+    if(strike)u.attackTimer=.42;u.attackTimer=Math.max(0,u.attackTimer-dt);u.cloudMixer?.update(dt);
+    playCloudAnimation(u,u.attackTimer>0?'attack':state==='walk'?'walk':'idle');
+    if(!Object.keys(u.cloudActions||{}).length)animateCloud(u,time,state==='walk'?1:0);
+   }
    else if(u.custom){assets.setState(c.drone,state==='walk'?'walk':'idle');if(strike)assets.setState(c.drone,'attack')}
    else{if(strike)u.attackTimer=.34;animateDrone(c.drone,time,state==='walk'?1:0,dt)}
   }

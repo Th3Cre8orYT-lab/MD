@@ -13,7 +13,7 @@ export async function createAssets(THREE, scene, onError) {
   // legs and arms: [hip or shoulder, knee or elbow, foot or hand, radius, swing, lean]
   // feet: everything near a leg below this height moves with that foot.
   // tail: { root, boxes: [[minX, maxX, minY, maxY, maxZ]] } marks the vertices that swish.
-  function rigLimbs(scene, { legs, arms, feet = -.7, split, tail }) {
+  function rigLimbs(scene, { legs, arms, feet = -.7, split, tear, tail }) {
     const meshes = [];
     scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) meshes.push(o); });
     const V = p => new THREE.Vector3(...p), smooth = v => THREE.MathUtils.smoothstep(v, 0, 1);
@@ -25,7 +25,7 @@ export async function createAssets(THREE, scene, onError) {
       const geometry = mesh.geometry, pos = geometry.attributes.position, index = [], weight = [], owner = [];
       for (let i = 0; i < pos.count; i++) {
         p.fromBufferAttribute(pos, i);
-        let best = 0, limb = 0, lower = 0;
+        let best = 0, limb = 0, lower = 0, closest = Infinity;
         limbs.forEach((l, k) => {
           const up = measure(l.top, l.mid), down = measure(l.mid, l.end), isLower = down.d < up.d;
           let w = smooth(1 - (Math.min(up.d, down.d) - l.radius) / .05);
@@ -35,7 +35,9 @@ export async function createAssets(THREE, scene, onError) {
           if (k < 2 && p.y < feet && down.d < l.radius + .12) w = 1;
           // Big boots: with `split` set, everything below the ankle belongs to the foot on that side.
           if (split !== undefined && p.y < feet) w = k === (p.x < split ? 0 : 1) ? 1.001 : 0;
-          if (w > best) { best = w; limb = k; lower = isLower ? .5 + smooth(down.t / .2) * .5 : smooth((up.t - .8) / .2) * .5; }
+          // Where two limbs both claim a point (a hand beside a thigh), the nearer one gets it.
+          const gap = Math.min(up.d, down.d) - l.radius;
+          if (w > best || (tear && w === best && w > 0 && gap < closest)) { closest = gap; best = w; limb = k; lower = isLower ? .5 + smooth(down.t / .2) * .5 : smooth((up.t - .8) / .2) * .5; }
         });
         const inTail = tail && best < .5 && tail.boxes.some(([x0, x1, y0, y1, z1]) => p.x > x0 && p.x < x1 && p.y > y0 && p.y < y1 && p.z < z1);
         if (inTail) {
@@ -58,7 +60,10 @@ export async function createAssets(THREE, scene, onError) {
           const t = [old[i], old[i + 1], old[i + 2]];
           const low = t.every(v => pos.getY(v) < feet);
           const hasL = t.some(v => owner[v] === 0), hasR = t.some(v => owner[v] === 1), loose = t.some(v => owner[v] === -1);
-          if (!((hasL && hasR && t.some(v => pos.getY(v) < -.4)) || (low && loose && (hasL || hasR)))) kept.push(...t);
+          // With `tear` set, hands that were modelled touching the legs or skirt are cut free.
+          const side = v => weight[v * 4] > .5 ? -1 : (index[v * 4 + 1] - 1) / 2;
+          const torn = tear && t.every(v => pos.getY(v) < .1) && t.some(v => side(v) > 1) && t.some(v => side(v) !== side(t.find(u => side(u) > 1)));
+          if (!(torn || (hasL && hasR && t.some(v => pos.getY(v) < -.4)) || (low && loose && (hasL || hasR)))) kept.push(...t);
         }
         geometry.setIndex(kept);
       }
@@ -210,6 +215,9 @@ export async function createAssets(THREE, scene, onError) {
       const sway = Math.sin(inst.time * 2) * .035, strike = inst.hold > 0 ? Math.sin(Math.PI * inst.hold / .45) : 0;
       turn(armL.top, 'x', -swing * armL.swing * w + sway - (inst.weaponArm === 2 ? strike : 0));
       turn(armR.top, 'x', swing * armR.swing * w - sway - (inst.weaponArm === 2 ? 0 : strike));
+      // Arms with a lean are held that far out from the body.
+      turn(armL.top, 'z', armL.lean);
+      turn(armR.top, 'z', armR.lean);
       turn(armL.mid, 'x', -Math.max(0, swing) * .25 * w);
       turn(armR.mid, 'x', -Math.max(0, -swing) * .25 * w);
       if (inst.tail) {

@@ -8,11 +8,11 @@ try {
   THREE = await import('https://unpkg.com/three@0.160.0/build/three.module.js');
 }
 
-import { createLab } from './lab.js?v=2';
-import { createWeaponLab } from './weaponlab.js?v=2';
+import { createLab } from './lab.js?v=3';
+import { createWeaponLab } from './weaponlab.js?v=3';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { createAssets } from './assets.js?v=79';
+import { createAssets } from './assets.js?v=80';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
@@ -31,7 +31,12 @@ async function latestCloudGLTF(folder,id){
  })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);if(folder==='characters'&&id==='cyn')toast('CYN MODEL LOAD FAILED: '+(error?.message||'Storage access error'));return null}
 }
 function updateCloudProceduralAnimation(u,time,moving){
- const rig=u.cloudProceduralRig;if(!rig?.length)return;
+ const rig=u.cloudProceduralRig;
+ if(!rig?.length){
+  // A model with no bones can't move its limbs, so move the whole body: step bounce, waddle and lunge.
+  const root=u.cloudCharacter;if(!root)return;const rest=root.userData.restY??=root.position.y,w=moving?1:0,strike=Math.sin(Math.PI*Math.min(1,(u.attackTimer||0)/.42));
+  root.position.y=rest+Math.abs(Math.sin(time*8))*.09*w+Math.sin(time*2)*.012;root.rotation.z=Math.sin(time*8)*.07*w;root.rotation.x=.08*w+.28*strike;return;
+ }
  const stride=moving?1:0,cycle=time*8;
  for(const item of rig){
   const {bone,base,kind,side}=item;bone.rotation.copy(base);
@@ -48,15 +53,18 @@ async function attachCloudWeapon(anchor,skinId,weaponId){
  if(!anchor?.parent)return;
  const gltf=await latestCloudGLTF('weapons',weaponId);
  if(!anchor.parent)return;
+ // Without an uploaded weapon, keep the built-in one. Building a second one inside it pushed it out of the hand.
+ if(!gltf){if(anchor.name!=='character-held-weapon'){anchor.clear();buildHeldWeapon(anchor,skinId,weaponId).position.set(0,0,0);}return;}
  anchor.clear();
- if(!gltf){buildHeldWeapon(anchor,skinId,weaponId);return;}
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=.72/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.add(root);
 }
 async function attachCloudCharacter(id,target){
  const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf){if(u.cloudModelToken===token)attachCloudWeapon(u.heldWeapon,id,equippedWeaponId(id));return;}if(u.cloudModelToken!==token||!target.parent)return;
  if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
- const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
+ const {clone}=await import('three/addons/utils/SkeletonUtils.js');if(u.cloudModelToken!==token)return;
+ // A plain clone leaves a rigged model tied to the original skeleton, so it never moves.
+ const root=clone(gltf.scene);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  const hidden=[u.body,u.head,u.headShell,u.eye,...(u.eyes||[]),u.face,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
  target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];u.cloudActions={};for(const state of ['idle','walk','attack']){const clip=clips.find(c=>c.name.toLowerCase().includes(state));if(clip)u.cloudActions[state]=mixer.clipAction(clip);}const first=u.cloudActions.idle||Object.values(u.cloudActions)[0]||(clips[0]?mixer.clipAction(clips[0]):null);if(first){first.play();u.cloudAction=first;}
@@ -71,7 +79,7 @@ async function attachCloudCharacter(id,target){
  if(clips.length===0&&u.cloudProceduralRig.length===0)console.warn('Cyn GLB has no animation clips or recognizable rig bones');
  const hand=new THREE.Group();hand.name='cyn-weapon-grip';root.add(hand);root.updateMatrixWorld(true);
  const handBone=root.getObjectByName('RightHand')||root.getObjectByName('rightHand')||root.getObjectByName('mixamorigRightHand')||root.getObjectByName('Hand_R')||root.getObjectByName('hand_r')||root.getObjectByName('R_Hand')||root.getObjectByName('hand.R');
- if(handBone&&handBone.isBone){handBone.attach(hand);hand.position.set(0,0,0);hand.rotation.set(0,0,0);}else{hand.position.set(.38,1.18,.24);}
+ if(handBone&&handBone.isBone){handBone.attach(hand);hand.position.set(0,0,0);hand.rotation.set(0,0,0);}else{target.add(hand);hand.position.set(.38,1.18,.24);hand.rotation.set(0,0,0);hand.scale.setScalar(1);target.updateMatrixWorld(true);root.attach(hand);}
  u.cloudWeaponAnchor=hand;attachCloudWeapon(hand,id,equippedWeaponId(id));
 }
 
@@ -1571,7 +1579,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
 // Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
-const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,SKINS,WEAPON_SHOP});
+const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,animateCloud:updateCloudProceduralAnimation,SKINS,WEAPON_SHOP});
 const weaponLab=createWeaponLab({THREE,renderer,home:$('game'),loadWeaponModel:id=>latestCloudGLTF('weapons',id)});
 $('animLabBtn')?.addEventListener('click',lab.open);
 $('weaponLabBtn')?.addEventListener('click',weaponLab.open);
