@@ -22,13 +22,19 @@ publish?.addEventListener('click',async()=>{
  publish.disabled=true;
  try{
   await verifyAdmin();
-  const isWeapon=type.value==='weapon',id=isWeapon?$('modelWeapon').value:$('modelCharacter').value;
+  const isWeapon=type.value==='weapon';
+  const characterId=isWeapon?$('modelWeaponCharacter')?.value:$('modelCharacter').value;
+  const selectedWeaponId=isWeapon?$('modelWeapon').value:null;
+  // Store the uploaded GLB under the weapon slot that the chosen character actually equips.
+  // Uzi's signature railgun remains her default slot.
+  const equippedSlot={worker:'worker-blaster',uzi:'uzi-railgun',n:'n-sword',v:'v-knife',j:'j-sidearm',doll:'doll-dagger',cyn:'cyn-blade',tessa:'tessa-white-blade'};
+  const id=isWeapon?(equippedSlot[characterId]||selectedWeaponId):characterId;
   const folder=isWeapon?'weapons':'characters',path=folder+'/'+id+'--'+Date.now()+'.glb';
   say('Uploading '+file.name+'…');
   const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:'model/gltf-binary',cacheControl:'0'});
   if(error)throw error;
   fileInput.value='';
-  say((isWeapon?'WEAPON':'CHARACTER')+' MODEL PUBLISHED ✓ Everyone receives it when they load the game.');
+  say(isWeapon?'WEAPON MODEL ASSIGNED TO '+characterId.toUpperCase()+' ✓ Everyone receives it when they load the game.':'CHARACTER MODEL PUBLISHED ✓ Everyone receives it when they load the game.');
  }catch(e){console.error(e);say('PUBLISH FAILED: '+(e.message||String(e)))}
  finally{publish.disabled=false}
 });
