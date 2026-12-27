@@ -35,15 +35,17 @@ publish?.addEventListener('click',async()=>{
 
 musicPublish?.addEventListener('click',async()=>{
  const file=musicFile?.files?.[0];
- if(!file){if(musicStatus)musicStatus.textContent='Choose an MP3 file first.';return}
- if(!/\.mp3$/i.test(file.name)||!(file.type==='audio/mpeg'||!file.type)){if(musicStatus)musicStatus.textContent='Please choose an MP3 audio file.';return}
- if(file.size>25*1024*1024){if(musicStatus)musicStatus.textContent='The MP3 must be 25 MB or smaller.';return}
+ if(!file){if(musicStatus)musicStatus.textContent='Choose an MP3, WAV, OGG, or M4A audio file first.';return}
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ const formats={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4'};
+ if(!formats[ext]){if(musicStatus)musicStatus.textContent='Unsupported file. Use MP3, WAV, OGG, or M4A.';return}
+ if(file.size>25*1024*1024){if(musicStatus)musicStatus.textContent='The audio file must be 25 MB or smaller.';return}
  musicPublish.disabled=true;
  try{
   await verifyAdmin();
-  const path='music/song--'+Date.now()+'.mp3';
+  const path='music/song--'+Date.now()+'.'+ext;
   if(musicStatus)musicStatus.textContent='Uploading '+file.name+'…';
-  const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:'audio/mpeg',cacheControl:'0'});
+  const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:formats[ext],cacheControl:'0'});
   if(error)throw error;
   musicFile.value='';
   if(musicStatus)musicStatus.textContent='SHARED SONG PUBLISHED ✓ Everyone will hear it after reloading the game.';
