@@ -708,7 +708,8 @@ function useSpecial(){
   effect(new THREE.SphereGeometry(.72,18,14),0xffffff,end,{life:.55,grow:3.5});
   effect(new THREE.TorusGeometry(1.05,.055,8,24),0xf8fbff,end,{life:.6,grow:2.4,spin:2});
   hits=alive.filter(e=>{const to=e.mesh.position.clone().sub(here);const along=to.x*fwd.x+to.z*fwd.z;const side=Math.abs(to.x*fwd.z-to.z*fwd.x);return along>0&&along<22&&side<2.8});
-  hits.forEach(e=>hurt(e,62,'skill'));
+  let tessaCritical=false;hits.forEach(e=>{if(e.boss&&Math.random()<.15){tessaCritical=true;const burst=effect(new THREE.SphereGeometry(.9,24,18),0xffffff,mid(e),{life:.9,grow:5,spin:3});burst.material.emissive?.setHex?.(0xaaaaff);ringEffect(mid(e),7,0xffffff);hurt(e,Math.ceil(e.maxHp*.5),'skill',true);toast('TESSA SOLVER SURGE — 50% BOSS INTEGRITY ERASED!')}else hurt(e,62,'skill')});
+  if(!hits.some(e=>e.boss))toast('BOWLIGHT BURST — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
  }else{hits=alive.filter(e=>dist(e)<14);ringEffect(here.clone().setY(1),14,k.color);hits.forEach(e=>{effect(new THREE.IcosahedronGeometry(1.1,0),k.color,mid(e),{life:.8,spin:6}).material.wireframe=true;hurt(e,Math.min(Math.floor(e.hp/2),e.hp-1),'skill',true)})}
  specialCooldown=k.cooldown;attackCooldown=.7;updateSlots();sfx('special',selectedSkin);assets.setState(player,'attack');
  toast(k.name.toUpperCase()+' — '+(hits.length?hits.length+' HIT(S)':'NO TARGET'));
