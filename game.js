@@ -598,7 +598,7 @@ function hurt(e,damage,source='skill',exact=false){
  finishHit(e);
 }
 function finishHit(e){
- if(e.hp<=0){e.alive=false;e.mesh.visible=false;clearWarning(e);kills++;sfx('kill');if(e.boss){bossDown=enemies.filter(other=>other.boss&&other.alive).length===0;if(MAP.theme==='elliott'){progress.tessaUnlocked=true;progress.skin='tessa';saveProgress();const tb=document.querySelector('[data-skin="tessa"]');if(tb)tb.hidden=false;toast('SECRET CLEARED - TESSA UNLOCKED!');}}else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
+ if(e.hp<=0){e.alive=false;e.mesh.visible=e.type==='forgotten-worker';clearWarning(e);kills++;sfx('kill');if(e.type==='forgotten-worker'){openDialogue('LONE WORKER','You... shouldn’t have come here. It knows you’re here now...',[{label:'What knows?',action:()=>toast('A faint Solver signal pulses beneath the shelter.')}]);}if(e.boss){bossDown=enemies.filter(other=>other.boss&&other.alive).length===0;if(MAP.theme==='elliott'){progress.tessaUnlocked=true;progress.skin='tessa';saveProgress();const tb=document.querySelector('[data-skin="tessa"]');if(tb)tb.hidden=false;toast('SECRET CLEARED - TESSA UNLOCKED!');}}else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});if(e.type!=='forgotten-worker')toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
 }
 const floatPoint=new THREE.Vector3();
 function floatText(pos,text,kind=''){
@@ -1500,10 +1500,12 @@ function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);se
 async function attachCloudEnemy(group,type){
  const gltf=await latestCloudGLTF('enemies',type);if(!gltf||!group.parent||group.userData.custom)return;
  const u=group.userData;
- // Keep the procedural rig hidden as a safe fallback while preserving its combat hit/flash data.
- if(u.body)u.body.visible=false;
- [...(u.legs||[]),...(u.spinners||[]),...(u.tendrils||[])].forEach(o=>o.visible=false);
- if(u.solverHalo)u.solverHalo.visible=false;if(u.solverCore)u.solverCore.visible=false;if(u.stalkerCore)u.stalkerCore.visible=false;
+ // Keep the Lone Worker's procedural body visible so he never renders as an invisible map encounter.
+ if(type!=='forgotten-worker'){
+  if(u.body)u.body.visible=false;
+  [...(u.legs||[]),...(u.spinners||[]),...(u.tendrils||[])].forEach(o=>o.visible=false);
+  if(u.solverHalo)u.solverHalo.visible=false;if(u.solverCore)u.solverCore.visible=false;if(u.stalkerCore)u.stalkerCore.visible=false;
+ }
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const targetHeight=type==='crawler'?1.15:type==='sentry'?2.0:type==='brute'?2.5:type==='eldritch-j'?3.6:type==='solver-stalker'?3.8:type==='forgotten-worker'?3.2:3.0;
