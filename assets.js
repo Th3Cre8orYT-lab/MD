@@ -90,9 +90,12 @@ export async function createAssets(THREE, scene, onError) {
   let cloneScene = s => s.clone();
   if (entries.length) {
     try {
-      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const [{ GLTFLoader }, { DRACOLoader }] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js')]);
+      const draco = new DRACOLoader();
+      draco.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
       cloneScene = (await import('three/addons/utils/SkeletonUtils.js')).clone;
       const loader = new GLTFLoader();
+      loader.setDRACOLoader(draco);
       await Promise.all(entries.map(async ([id, cfg]) => {
         try {
           const gltf = await loader.loadAsync('assets/' + cfg.file);
