@@ -125,6 +125,7 @@
           <button id="accountSignIn" class="secondary-btn" type="button">SIGN IN</button>
           <button id="accountSignUp" class="secondary-btn" type="button">CREATE ACCOUNT</button>
         </div>
+        <button id="accountResend" class="secondary-btn" type="button">RESEND CONFIRMATION EMAIL</button>
         <button id="accountSignOut" class="secondary-btn hidden" type="button">SIGN OUT</button>
       </section>
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER STUDIO</button>
@@ -294,6 +295,7 @@
     const password = byId('accountPassword');
     const signIn = byId('accountSignIn');
     const signUp = byId('accountSignUp');
+    const resend = byId('accountResend');
     const signOut = byId('accountSignOut');
     const studioButton = byId('characterStudioBtn');
     const studioPanel = byId('characterStudioPanel');
@@ -353,6 +355,20 @@
       if (error) return showStatus(friendlyError(error));
       if (data.session && data.user) await refreshAccount(data.user);
       else showStatus('Account created. Check your email for a confirmation link, then return here and sign in.');
+    });
+    resend?.addEventListener('click', async () => {
+      const e = email.value.trim();
+      if (!e) return showStatus('Enter your email address first.');
+      resend.disabled = true;
+      showStatus('Sending a new confirmation email…');
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: e,
+        options: { emailRedirectTo: new URL('./', window.location.href).href }
+      });
+      resend.disabled = false;
+      if (error) return showStatus(friendlyError(error));
+      showStatus('If this account is awaiting confirmation, a new email has been sent. Check your inbox and spam folder.');
     });
     signIn?.addEventListener('click', async () => {
       const e = email.value.trim(), p = password.value;
