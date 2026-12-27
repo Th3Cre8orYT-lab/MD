@@ -648,11 +648,29 @@ function updateEnemy(e,dt){
  }
  if(d>=(e.boss?26:19)&&!e.engaged){assets.setState(e.mesh,'idle');return}
  if(e.boss){
-  e.engaged=d<34;if(!e.engaged)return;
+  e.engaged=d<38;if(!e.engaged)return;
+  if(e.type==='solver-stalker'&&e.attack<=0&&e.windup<=0){
+   e.stalkerCooldown-=dt;
+   if(e.stalkerCooldown<=0){
+    const move=e.stalkerCycle++%4,old=e.mesh.position.clone();
+    if(move===0&&near){
+     const behind=near.pos.clone().add(new THREE.Vector3(0,0,-3));
+     e.mesh.position.set(behind.x,0,behind.z);ringEffect(old.clone().setY(.25),4,0x922dff);ringEffect(e.mesh.position.clone().setY(.25),4,0x922dff);
+     showWarning(e,4.8);e.windup=.72;toast('SHADOW HUNT — THE STALKER TELEPORTED!');
+    }else if(move===1){
+     showWarning(e,10);e.windup=1.25;toast('GRAVITY CRUSH — ESCAPE THE PURPLE FIELD!');
+    }else if(move===2&&near){
+     showWarning(e,5.2);e.warning.position.set(near.pos.x,.12,near.pos.z);e.windup=.9;toast('SOLVER CLAWS — MOVE OUT OF THE MARKED ZONE!');
+    }else{
+     showWarning(e,12);e.windup=1.45;toast('CORRUPTION WAVE — RUN BEYOND THE RING!');
+    }
+    e.stalkerCooldown=e.enraged?4.1:5.6;return;
+   }
+  }
   const ratio=e.hp/e.maxHp,phase=MAP.cynBoss?(ratio<=.34?3:ratio<=.68?2:1):(ratio<=.5?2:1);
-  if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:1.18;e.damage*=MAP.cynBoss?1.22:1.12;e.slam=1;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
+  if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:1.18;e.damage*=MAP.cynBoss?1.22:1.12;e.slam=1;if(e.type==='solver-stalker')e.stalkerCooldown=1.2;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':e.type==='solver-stalker'?'THE STALKER IS HUNTING FASTER':'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
   e.slam-=dt;const attackRange=MAP.cynBoss?16:13;
-  if(e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
+  if(e.type!=='solver-stalker'&&e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
  }
  to.normalize();const moving=d>2.3;if(moving)e.mesh.position.addScaledVector(to,e.speed*dt);
  e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,moving?1:0);assets.setState(e.mesh,moving?'walk':'idle');
