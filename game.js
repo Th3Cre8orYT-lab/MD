@@ -40,7 +40,7 @@ async function attachCloudCharacter(id,target){
  if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- const hidden=[u.body,u.headShell,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
+ const hidden=[u.body,u.headShell,u.eye,...(u.eyes||[]),u.face,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
  target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];u.cloudActions={};for(const state of ['idle','walk','attack']){const clip=clips.find(c=>c.name.toLowerCase().includes(state));if(clip)u.cloudActions[state]=mixer.clipAction(clip);}const first=u.cloudActions.idle||Object.values(u.cloudActions)[0]||(clips[0]?mixer.clipAction(clips[0]):null);if(first){first.play();u.cloudAction=first;}
  const hand=new THREE.Group();hand.position.set(.38,1.18,.24);root.add(hand);u.cloudWeaponAnchor=hand;if(u.heldWeapon){hand.add(u.heldWeapon);u.heldWeapon.visible=true}attachCloudWeapon(hand,equippedWeaponId(id));
 }
@@ -689,7 +689,7 @@ function applySkin(id,showToast=false,target=player,weaponId=equippedWeaponId(id
  if(target===player)setImportedCharacterVisibility(id);
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
  u.heldWeapon=buildHeldWeapon(u.limbs[3],id,weaponId);
- if(target===player){cloudGLTFCache.delete('characters:'+id);attachCloudCharacter(id,target);}
+ if(target===player)cloudGLTFCache.delete('characters:'+id);attachCloudCharacter(id,target);
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
  const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.SphereGeometry(1,16,12),color,x,y,z,rx,0,rz).scale.set(sx*1.15,sy*.72,sz*1.15);
  const hair=skin.accent, dark=skin.head, silver=0xdce3e8;
@@ -1564,7 +1564,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
 // Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
-const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,SKINS,WEAPON_SHOP});
+const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,SKINS,WEAPON_SHOP});
 $('animLabBtn')?.addEventListener('click',lab.open);
 addEventListener('copper9:owner-lost',lab.close);
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
