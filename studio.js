@@ -13,7 +13,7 @@ async function verifyAdmin(){
  if(!data)throw new Error('This account is not listed as a Studio Admin.');
  publish.disabled=false;if(musicPublish)musicPublish.disabled=false;say('ADMIN VERIFIED — choose a GLB file to publish.');if(musicStatus)musicStatus.textContent='ADMIN VERIFIED — choose an MP3 to publish.';
 }
-verifyAdmin().catch(e=>say('ADMIN CHECK: '+(e.message||String(e))));
+verifyAdmin().catch(e=>{say('ADMIN CHECK: '+(e.message||String(e)));if(musicStatus)musicStatus.textContent='ADMIN CHECK: '+(e.message||String(e));});
 publish?.addEventListener('click',async()=>{
  const file=fileInput?.files?.[0];
  if(!file){say('Choose a .glb file first.');return}
@@ -50,4 +50,5 @@ musicPublish?.addEventListener('click',async()=>{
  }catch(e){console.error(e);if(musicStatus)musicStatus.textContent='MUSIC PUBLISH FAILED: '+(e.message||String(e))}
  finally{musicPublish.disabled=false}
 });
-\n$('closeCharacterStudio')?.addEventListener('click',()=>{const p=$('characterStudioPanel');if(p){p.hidden=true;p.classList.add('hidden')}});
+
+$('closeCharacterStudio')?.addEventListener('click',()=>{const p=$('characterStudioPanel');if(p){p.hidden=true;p.classList.add('hidden')}});
