@@ -650,7 +650,7 @@ function updateEnemy(e,dt){
  if(d>=(e.boss?26:19)&&!e.engaged){assets.setState(e.mesh,'idle');return}
  if(e.boss){
   e.engaged=d<38;if(!e.engaged)return;
-  if(e.type==='eldritch-j'&&e.attack<=0&&e.windup<=0){
+  if(e.type==='eldritch-j'&&e.attack<=0&&e.windup<=0&&d<18){
    e.jCooldown=(e.jCooldown??1.5)-dt;
    if(e.jCooldown<=0){
     const phase=e.phase||1,move=e.jCycle=(e.jCycle||0)+1,kind=move%4;
@@ -660,12 +660,12 @@ function updateEnemy(e,dt){
     e.windup=phase===1?.72:phase===2?.53:.36;e.jCooldown=phase===1?3.4:phase===2?2.35:1.55;return;
    }
   }
-  if(e.type==='forgotten-worker'&&e.attack<=0&&e.windup<=0){
+  if(e.type==='forgotten-worker'&&e.attack<=0&&e.windup<=0&&d<18){
    e.forgottenCooldown=(e.forgottenCooldown??1.8)-dt;
    if(e.forgottenCooldown<=0){const phase=e.phase||1,cycle=e.forgottenCycle=(e.forgottenCycle||0)+1;const radius=phase===1?(cycle%2?6.2:8.4):phase===2?(cycle%3?9.8:7.2):(cycle%3?13:8.5);showWarning(e,radius);e.windup=phase===1?.68:phase===2?.52:.4;
     toast(phase===1?'CORRUPTED SWIPE — DODGE THE MARK!':phase===2?'SOLVER DEBRIS — GET CLEAR!':'FULL MUTATION — SURVIVE THE CORRUPTION WAVE!');e.forgottenCooldown=phase===1?3.25:phase===2?2.55:1.9;return;}
   }
-  if(e.type==='solver-stalker'&&e.attack<=0&&e.windup<=0){
+  if(e.type==='solver-stalker'&&e.attack<=0&&e.windup<=0&&d<18){
    const phase=e.phase||1;e.stalkerCooldown-=dt;
    if(e.stalkerCooldown<=0){
     const move=e.stalkerCycle++%4,old=e.mesh.position.clone();
