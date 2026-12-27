@@ -64,10 +64,12 @@ progress.tessaUnlocked=progress.tessaUnlocked===true;
 try{if(localStorage.getItem('copper9-estate-unlocked')==='true')progress.secretUnlocked=true}catch(e){}
 progress.secretUnlocked=progress.secretUnlocked===true;
 // The secret estate is an independently unlocked bonus map, not part of the normal campaign count.
-if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);progress.map=MAPS.length-1;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
+if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
 if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';if(!progress.tessaUnlocked&&progress.skin==='tessa')progress.skin='worker';
+// Reload to apply a new map or setting, without sitting through the intro again.
+function reloadToMenu(){try{sessionStorage.setItem('copper9-skip-intro','1')}catch(e){}location.reload()}
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // The standalone terminal in index.html writes the unlock to localStorage.
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
@@ -1479,8 +1481,8 @@ if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progres
 renderWeaponShop();
 MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
  b.innerHTML=`<b>${m.name}</b><small>${isSecret?(locked?'🔒 CLASSIFIED SIGNAL':m.info):(locked?'🔒 Beat the map before':m.info)}</small>`;
- b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(i===mapIndex)return;progress.map=i;saveProgress();location.reload()};$('mapGrid').appendChild(b)});
-$('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();location.reload()};
+ b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(locked||i===mapIndex)return;progress.map=i;saveProgress();reloadToMenu()};$('mapGrid').appendChild(b)});
+$('nextBtn').onclick=()=>{progress.map=mapIndex+1;saveProgress();reloadToMenu()};
 const syncEstateUnlock=()=>{
  let savedUnlock=false;
  try{savedUnlock=localStorage.getItem('copper9-estate-unlocked')==='true'}catch(e){}
@@ -1493,15 +1495,15 @@ const syncEstateUnlock=()=>{
  if(card){
   card.classList.remove('locked');
   card.innerHTML='<b>'+MAPS[estateIndex].name+'</b><small>'+MAPS[estateIndex].info+'</small>';
-  card.onclick=()=>{progress.map=estateIndex;saveProgress();location.reload()};
+  card.onclick=()=>{progress.map=estateIndex;saveProgress();reloadToMenu()};
  }
 };
 window.addEventListener('copper9:estate-unlocked',syncEstateUnlock);
 // The terminal may unlock while this module is still loading; recheck storage
 // after registering the listener so an early event cannot be missed.
 syncEstateUnlock();
-$('menuBtn').onclick=()=>location.reload();
-function togglePause(){if(!gameStarted)return;paused=!paused;if(paused){renderUpgrades();saveRun()}$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>location.reload();$('quitBtn').onclick=()=>{if(confirm('Quit to menu? Your level, scrap, upgrades and current objective are saved.')){saveRun();location.reload()}};
+$('menuBtn').onclick=()=>reloadToMenu();
+function togglePause(){if(!gameStarted)return;paused=!paused;if(paused){renderUpgrades();saveRun()}$('pauseScreen').classList.toggle('hidden',!paused);for(const k in keys)keys[k]=false;dragId=null;document.activeElement?.blur();if(paused&&document.pointerLockElement)document.exitPointerLock()}$('pauseBtn').onclick=togglePause;$('resumeBtn').onclick=togglePause;$('restartBtn').onclick=()=>reloadToMenu();$('quitBtn').onclick=()=>{if(confirm('Quit to menu? Your level, scrap, upgrades and current objective are saved.')){saveRun();reloadToMenu()}};
 // Esc releases the mouse without sending a key press, so pause when the lock is lost.
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&gameStarted&&!paused&&!dialogueOpen)togglePause()});
 const sens=$('sensRange'),distanceRange=$('distanceRange'),followCheck=$('followCheck'),invertCheck=$('invertCheck');
@@ -1557,8 +1559,8 @@ function applyQuality(){const q=QUALITY[settings.quality]||QUALITY.medium;render
 $('qualitySelect').value=QUALITY[settings.quality]?settings.quality:'medium';$('qualitySelect').onchange=e=>{settings.quality=e.target.value;saveSettings();applyQuality()};
 addEventListener('resize',applyQuality);applyQuality();
 $('sfxRange').value=sfxVolume;$('sfxRange').oninput=e=>{sfxVolume=Number(e.target.value);try{localStorage.setItem('copper9-sfx',sfxVolume)}catch(err){}};
-$('difficultySelect').value=progress.difficulty;$('difficultySelect').onchange=e=>{progress.difficulty=e.target.value;saveRun(false);location.reload()};
-$('eraseBtn').onclick=()=>{if(!confirm('Erase ALL saved progress? This cannot be undone.'))return;try{localStorage.removeItem('copper9-progress')}catch(e){}progress.erased=true;location.reload()};
+$('difficultySelect').value=progress.difficulty;$('difficultySelect').onchange=e=>{progress.difficulty=e.target.value;saveRun(false);reloadToMenu()};
+$('eraseBtn').onclick=()=>{if(!confirm('Erase ALL saved progress? This cannot be undone.'))return;try{localStorage.removeItem('copper9-progress')}catch(e){}progress.erased=true;reloadToMenu()};
 hud();updateQuest();drawMap();renderUpgrades();
 if(assetProblems.length)toast(assetProblems[0]);
 
