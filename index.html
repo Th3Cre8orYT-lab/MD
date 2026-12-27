@@ -130,6 +130,7 @@
       </section>
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER &amp; WEAPON MANAGER</button>
       <button id="animLabBtn" class="secondary-btn hidden" type="button" hidden>▦ ANIMATION FLOOR</button>
+      <button id="weaponLabBtn" class="secondary-btn hidden" type="button" hidden>⚔ WEAPON ANIMATION BAY</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">CHARACTER &amp; WEAPON MANAGER</div>
         <p>Upload a GLB and publish it to the shared game. Everyone receives published models when they load the game.</p>
@@ -309,6 +310,8 @@
       
       const lab = byId('animLabBtn');
       if (lab) { lab.hidden = !allowed; lab.classList.toggle('hidden', !allowed); }
+      const weaponLab = byId('weaponLabBtn');
+      if (weaponLab) { weaponLab.hidden = !allowed; weaponLab.classList.toggle('hidden', !allowed); }
       if (!allowed) window.dispatchEvent(new CustomEvent('copper9:owner-lost'));
       if (!allowed && studioPanel) { studioPanel.hidden = true; studioPanel.classList.add('hidden'); }
     }
@@ -407,6 +410,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=23"></script>
-<script type="module" src="game.js?v=72"></script>
+<script type="module" src="game.js?v=73"></script>
 </body>
 </html>
