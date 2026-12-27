@@ -288,3 +288,6 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
 @keyframes intro-button-arrive{from{opacity:0;transform:translateY(15px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes intro-button-glow{0%,100%{filter:drop-shadow(0 0 0 #75e8f2)}50%{filter:drop-shadow(0 0 13px #75e8f2aa)}}
 @media(prefers-reduced-motion:reduce){#introScreen *,#introScreen::before,#introScreen::after{animation:none!important;transition:none!important}}
+
+/* Shared background music uploader */
+.music-manager{margin:14px 0 4px;padding:12px;background:#071421cc;border:1px solid #75e8f255;text-align:left}.music-manager>p{margin:7px 0 10px;color:#b7cad8;font-size:13px;line-height:1.35}.music-manager input[type=file]{display:block;width:100%;min-width:0;margin:8px 0;padding:9px;background:#08111d;border:1px solid #7896ad88;color:#f1f8ff;font:12px Rajdhani,sans-serif}.music-manager .primary-btn{width:100%;margin:8px 0 2px}.music-manager .primary-btn:disabled{opacity:.45}
