@@ -9,6 +9,7 @@ try {
 }
 
 import { createLab } from './lab.js?v=2';
+import { createWeaponLab } from './weaponlab.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=79';
@@ -1594,9 +1595,11 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
 }
 // Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
 const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,SKINS,WEAPON_SHOP});
+const weaponLab=createWeaponLab({THREE,renderer,home:$('game'),loadWeaponModel:id=>latestCloudGLTF('weapons',id)});
 $('animLabBtn')?.addEventListener('click',lab.open);
-addEventListener('copper9:owner-lost',lab.close);
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
+$('weaponLabBtn')?.addEventListener('click',weaponLab.open);
+addEventListener('copper9:owner-lost',()=>{lab.close();weaponLab.close()});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(weaponLab.active){weaponLab.frame(dt);return}if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 function saveRun(checkpoint=true){
  progress.run={level,xp,scrap};
