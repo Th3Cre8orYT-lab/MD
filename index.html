@@ -133,9 +133,9 @@
         <select id="modelAssetType" class="studio-select"><option value="character">CHARACTER MODEL</option><option value="weapon">WEAPON MODEL</option></select>
         <div id="modelCharacterWrap"><label class="account-label" for="modelCharacter">CHARACTER</label>
         <select id="modelCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select></div>
-        <div id="modelWeaponWrap" hidden><label class="account-label" for="modelWeapon">WEAPON</label><select id="modelWeapon" class="studio-select">
+        <div id="modelWeaponWrap" hidden><label class="account-label" for="modelWeapon">WEAPON MODEL SLOT</label><select id="modelWeapon" class="studio-select">
           <option value="worker-blaster">Colony Blaster</option><option value="worker-arc">Arc Carbine</option><option value="worker-cryo">Cryo Cannon</option><option value="uzi-railgun">Railgun</option><option value="uzi-scatter">Pulse Scattergun</option><option value="uzi-void">Void Lance</option><option value="n-sword">N’s Episode 1 Blaster</option><option value="n-spear">Sentinel Spear</option><option value="n-greatblade">Guardian Greatblade</option><option value="v-knife">Combat Knife</option><option value="v-twins">Twin Daggers</option><option value="v-claws">Executioner Claws</option><option value="j-sidearm">Precision Sidearm</option><option value="j-burst">Corporate Burst Rifle</option><option value="j-sniper">Longshot Rifle</option><option value="doll-dagger">Crimson Dagger</option><option value="doll-scythe">Crimson Scythe</option><option value="doll-orb">Solver Orb</option><option value="cyn-blade">Solver Blade</option><option value="cyn-null">Null Scythe</option><option value="cyn-core">Absolute Core</option><option value="tessa-white-blade">White Raygun</option><option value="tessa-bow-pulse">Bowlight Pulse</option><option value="tessa-null-edge">Null Edge</option>
-        </select></div>
+        </select><label class="account-label" for="modelWeaponCharacter">GIVE THIS WEAPON TO</label><select id="modelWeaponCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select><small>The uploaded model replaces the selected character’s equipped weapon.</small></div>
         <label class="account-label" for="modelGlbFile">GLB FILE (MAX 40 MB)</label><input id="modelGlbFile" type="file" accept=".glb,model/gltf-binary">
         <button id="modelPublish" class="primary-btn" type="button" disabled>PUBLISH MODEL FOR EVERYONE</button>
         <p id="modelManagerStatus" aria-live="polite">Checking administrator access…</p>
@@ -404,7 +404,7 @@
     document.getElementById('introSkip')?.addEventListener('click', enter);
   })();
 </script>
-<script type="module" src="studio.js?v=23"></script>
+<script type="module" src="studio.js?v=24"></script>
 <script type="module" src="game.js?v=75"></script>
 </body>
 </html>
