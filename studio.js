@@ -1,6 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
-const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('modelWeaponWrap'),characterWrap=$('modelCharacterWrap'),fileInput=$('modelGlbFile'),publish=$('modelPublish'),status=$('modelManagerStatus');
+const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('modelWeaponWrap'),characterWrap=$('modelCharacterWrap'),fileInput=$('modelGlbFile'),publish=$('modelPublish'),status=$('modelManagerStatus'),musicFile=$('musicFile'),musicPublish=$('musicPublish'),musicStatus=$('musicManagerStatus');
 const say=s=>{if(status)status.textContent=s};
 function updateFields(){const weapon=type?.value==='weapon';if(weaponWrap)weaponWrap.hidden=!weapon;if(characterWrap)characterWrap.hidden=weapon;}
 type?.addEventListener('change',updateFields);updateFields();
@@ -11,7 +11,7 @@ async function verifyAdmin(){
  const {data,error}=await supabase.from('studio_admins').select('user_id').eq('user_id',user.id).maybeSingle();
  if(error)throw error;
  if(!data)throw new Error('This account is not listed as a Studio Admin.');
- publish.disabled=false;say('ADMIN VERIFIED — choose a GLB file to publish.');
+ publish.disabled=false;if(musicPublish)musicPublish.disabled=false;say('ADMIN VERIFIED — choose a GLB file to publish.');if(musicStatus)musicStatus.textContent='ADMIN VERIFIED — choose an MP3 to publish.';
 }
 verifyAdmin().catch(e=>say('ADMIN CHECK: '+(e.message||String(e))));
 publish?.addEventListener('click',async()=>{
@@ -32,4 +32,22 @@ publish?.addEventListener('click',async()=>{
  }catch(e){console.error(e);say('PUBLISH FAILED: '+(e.message||String(e)))}
  finally{publish.disabled=false}
 });
-$('closeCharacterStudio')?.addEventListener('click',()=>{const p=$('characterStudioPanel');if(p){p.hidden=true;p.classList.add('hidden')}});
+
+musicPublish?.addEventListener('click',async()=>{
+ const file=musicFile?.files?.[0];
+ if(!file){if(musicStatus)musicStatus.textContent='Choose an MP3 file first.';return}
+ if(!/\.mp3$/i.test(file.name)||!(file.type==='audio/mpeg'||!file.type)){if(musicStatus)musicStatus.textContent='Please choose an MP3 audio file.';return}
+ if(file.size>25*1024*1024){if(musicStatus)musicStatus.textContent='The MP3 must be 25 MB or smaller.';return}
+ musicPublish.disabled=true;
+ try{
+  await verifyAdmin();
+  const path='music/song--'+Date.now()+'.mp3';
+  if(musicStatus)musicStatus.textContent='Uploading '+file.name+'…';
+  const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:'audio/mpeg',cacheControl:'0'});
+  if(error)throw error;
+  musicFile.value='';
+  if(musicStatus)musicStatus.textContent='SHARED SONG PUBLISHED ✓ Everyone will hear it after reloading the game.';
+ }catch(e){console.error(e);if(musicStatus)musicStatus.textContent='MUSIC PUBLISH FAILED: '+(e.message||String(e))}
+ finally{musicPublish.disabled=false}
+});
+\n$('closeCharacterStudio')?.addEventListener('click',()=>{const p=$('characterStudioPanel');if(p){p.hidden=true;p.classList.add('hidden')}});
