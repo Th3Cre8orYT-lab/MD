@@ -54,7 +54,7 @@ musicPublish?.addEventListener('click',async()=>{
   if(uploadResult.error)throw uploadResult.error;
   musicFile.value='';
   if(musicStatus)musicStatus.textContent='SHARED SONG PUBLISHED ✓ Everyone will hear it after reloading the game.';
- }catch(e){console.error(e);if(musicStatus)musicStatus.textContent='MUSIC PUBLISH FAILED: '+(e.message||String(e))}
+ }catch(e){console.error(e);const msg=e.message||String(e);if(musicStatus)musicStatus.textContent=/mime|content.?type|not supported/i.test(msg)?'MPEG upload blocked by the Storage bucket MIME allow-list. The bucket must allow audio/mpeg and application/octet-stream. Error: '+msg:'MUSIC PUBLISH FAILED: '+msg}
  finally{musicPublish.disabled=false}
 });
 
