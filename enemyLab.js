@@ -1,6 +1,6 @@
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 export function createEnemyLab({THREE,renderer,home,loadEnemyModel}){
- const IDS=[['crawler','Crawler'],['sentry','Sentry'],['brute','Brute'],['boss','Boss'],['eldritch-j','Eldritch J (Boss)']];
+ const IDS=[['crawler','Crawler'],['sentry','Sentry'],['brute','Brute'],['boss','Boss'],['eldritch-j','Eldritch J (Boss)'],['solver-stalker','Solver Stalker (Boss)']];
  const scene=new THREE.Scene();scene.background=new THREE.Color(0x090f19);
  const camera=new THREE.PerspectiveCamera(42,1,.1,100);
  scene.add(new THREE.HemisphereLight(0xdff4ff,0x30394c,2.2));
