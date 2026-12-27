@@ -651,9 +651,9 @@ function updateEnemy(e,dt){
  if(e.boss){
   e.engaged=d<38;if(!e.engaged)return;
   if(e.type==='forgotten-worker'&&e.attack<=0&&e.windup<=0){
-   e.forgottenCooldown=(e.forgottenCooldown??2.8)-dt;
-   if(e.forgottenCooldown<=0){const phase=e.phase||1,cycle=e.forgottenCycle=(e.forgottenCycle||0)+1;const radius=phase===1?(cycle%2?4.8:7.2):phase===2?(cycle%3?8.5:5.2):(cycle%3?11:6.2);showWarning(e,radius);e.windup=phase===1?.95:phase===2?.72:.55;
-    toast(phase===1?'CORRUPTED SWIPE — DODGE THE MARK!':phase===2?'SOLVER DEBRIS — GET CLEAR!':'FULL MUTATION — SURVIVE THE CORRUPTION WAVE!');e.forgottenCooldown=phase===1?4.8:phase===2?3.6:2.5;return;}
+   e.forgottenCooldown=(e.forgottenCooldown??1.8)-dt;
+   if(e.forgottenCooldown<=0){const phase=e.phase||1,cycle=e.forgottenCycle=(e.forgottenCycle||0)+1;const radius=phase===1?(cycle%2?6.2:8.4):phase===2?(cycle%3?9.8:7.2):(cycle%3?13:8.5);showWarning(e,radius);e.windup=phase===1?.68:phase===2?.52:.4;
+    toast(phase===1?'CORRUPTED SWIPE — DODGE THE MARK!':phase===2?'SOLVER DEBRIS — GET CLEAR!':'FULL MUTATION — SURVIVE THE CORRUPTION WAVE!');e.forgottenCooldown=phase===1?3.25:phase===2?2.55:1.9;return;}
   }
   if(e.type==='solver-stalker'&&e.attack<=0&&e.windup<=0){
    e.stalkerCooldown-=dt;
@@ -662,19 +662,19 @@ function updateEnemy(e,dt){
     if(move===0&&near){
      const behind=near.pos.clone().add(new THREE.Vector3(0,0,-3));
      e.mesh.position.set(behind.x,0,behind.z);ringEffect(old.clone().setY(.25),4,0x922dff);ringEffect(e.mesh.position.clone().setY(.25),4,0x922dff);
-     showWarning(e,4.8);e.windup=.72;toast('SHADOW HUNT — THE STALKER TELEPORTED!');
+     showWarning(e,phase===1?6.2:phase===2?8:10);e.windup=phase===1?.58:phase===2?.46:.34;toast('SHADOW HUNT — THE STALKER TELEPORTED!');
     }else if(move===1){
-     showWarning(e,10);e.windup=1.25;toast('GRAVITY CRUSH — ESCAPE THE PURPLE FIELD!');
+     showWarning(e,phase===1?12:phase===2?14:16);e.windup=phase===1?.72:phase===2?.55:.42;toast('GRAVITY CRUSH — ESCAPE THE PURPLE FIELD!');
     }else if(move===2&&near){
-     showWarning(e,5.2);e.warning.position.set(near.pos.x,.12,near.pos.z);e.windup=.9;toast('SOLVER CLAWS — MOVE OUT OF THE MARKED ZONE!');
+     showWarning(e,phase===1?7:phase===2?8.5:10);e.warning.position.set(near.pos.x,.12,near.pos.z);e.windup=phase===1?.58:phase===2?.44:.32;toast('SOLVER CLAWS — MOVE OUT OF THE MARKED ZONE!');
     }else{
-     showWarning(e,12);e.windup=1.45;toast('CORRUPTION WAVE — RUN BEYOND THE RING!');
+     showWarning(e,phase===1?14:phase===2?17:20);e.windup=phase===1?.82:phase===2?.62:.48;toast('CORRUPTION WAVE — RUN BEYOND THE RING!');
     }
-    e.stalkerCooldown=e.enraged?4.1:5.6;return;
+    e.stalkerCooldown=phase===1?3.8:phase===2?2.8:2.0;return;
    }
   }
-  const ratio=e.hp/e.maxHp,phase=(MAP.cynBoss||e.type==='forgotten-worker')?(ratio<=.34?3:ratio<=.68?2:1):(ratio<=.5?2:1);
-  if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:e.type==='forgotten-worker'?1.16:1.18;e.damage*=MAP.cynBoss?1.22:e.type==='forgotten-worker'?1.18:1.12;e.slam=1;if(e.type==='solver-stalker')e.stalkerCooldown=1.2;if(e.type==='forgotten-worker')e.forgottenCooldown=.8;if(e.type==='forgotten-worker')e.forgottenCooldown=.8;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':e.type==='solver-stalker'?'THE STALKER IS HUNTING FASTER':e.type==='forgotten-worker'?'FORGOTTEN WORKER — MUTATION PHASE '+phase:'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
+  const ratio=e.hp/e.maxHp,phase=(MAP.cynBoss||e.type==='forgotten-worker'||e.type==='solver-stalker')?(ratio<=.38?3:ratio<=.72?2:1):(ratio<=.5?2:1);
+  if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:e.type==='forgotten-worker'?1.16:1.18;e.damage*=MAP.cynBoss?1.22:e.type==='forgotten-worker'?1.18:1.12;e.slam=1;if(e.type==='solver-stalker')e.stalkerCooldown=.55;if(e.type==='forgotten-worker')e.forgottenCooldown=.45;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':e.type==='solver-stalker'?'THE STALKER IS HUNTING FASTER':e.type==='forgotten-worker'?'FORGOTTEN WORKER — MUTATION PHASE '+phase:'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
   e.slam-=dt;const attackRange=MAP.cynBoss?16:13;
   if(e.type!=='solver-stalker'&&e.type!=='forgotten-worker'&&e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
  }
@@ -1501,7 +1501,7 @@ async function attachCloudEnemy(group,type){
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  group.add(root);u.cloudEnemyModel=root;
 }
-const enemies=[];function addEnemy(x,z,boss=false){const type=boss?(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss'):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});}
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss'):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:(type==='forgotten-worker'||type==='solver-stalker'?3.6:2.15)):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);if(MAP.theme==='forgotten-worker'){const hiddenBoss=enemies[enemies.length-1];hiddenBoss.alive=false;hiddenBoss.mesh.visible=false;hiddenBoss.dormant=true;}
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
