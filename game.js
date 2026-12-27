@@ -1284,7 +1284,7 @@ function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringi
 let inMenu=true,lastLook=-10;
 const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter');
 // Each enemy type has its own shape, toughness, speed and bite.
-const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'eldritch-j':{hp:0,speed:2.25,damage:18}};
+const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'eldritch-j':{hp:0,speed:2.25,damage:18},'solver-stalker':{hp:0,speed:2.65,damage:21}};
 // A box with softened edges: pull each corner in, then push it back out along a curve.
 function roundedBox(w,h,d){
  const r=Math.min(w,h,d)*.42,geo=new THREE.BoxGeometry(w,h,d,6,6,6),pos=geo.attributes.position,normal=geo.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),half=new THREE.Vector3(w/2-r,h/2-r,d/2-r),low=half.clone().negate();
@@ -1293,7 +1293,7 @@ function roundedBox(w,h,d){
 }
 function makeEnemy(type,variant='standard'){
  const g=new THREE.Group(),body=new THREE.Group();g.add(body);
- const colors={crawler:0x3f4a2e,sentry:0x6d7280,brute:0x7a4a22,boss:0x2a1020};
+ const colors={crawler:0x3f4a2e,sentry:0x6d7280,brute:0x7a4a22,boss:0x2a1020,'solver-stalker':0x21102f};
  const hull=new THREE.MeshStandardMaterial({color:colors[type]||0x53606d,metalness:.7,roughness:.35,emissive:0x000000});
  const eye=new THREE.MeshStandardMaterial({color:0xff3b4e,emissive:0xff1030,emissiveIntensity:1.5});
  const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
@@ -1363,6 +1363,26 @@ function makeEnemy(type,variant='standard'){
   for(const x of [-.38,.38]){const leg=new THREE.Group();leg.position.set(x,.8,0);g.add(leg);legs.push(leg);add(leg,B(.34,.8,.4),mats.dark,0,-.35,0);add(leg,B(.46,.18,.6),hull,0,-.71,.08)}
   add(body,B(1.3,.95,.8),hull,0,1.35,0);add(body,B(1.34,.12,.84),mats.yellow,0,1.05,0);add(body,B(.5,.34,.4),mats.dark,0,2,.1);add(body,B(.36,.08,.05),eye,0,2,.32);
   for(const x of [-1,1]){add(body,S(.3),mats.metal,x*.8,1.7,0);add(body,B(.3,1,.34),mats.dark,x*.9,1.15,.1);add(body,B(.46,.46,.52),hull,x*.9,.55,.18)}
+ }else if(type==='solver-stalker'){
+  // Solver Stalker: skeletal drone, cracked visor, violet eye, exposed core and four levitating arms.
+  const voidMat=new THREE.MeshStandardMaterial({color:0x100b19,metalness:.82,roughness:.24});
+  const purple=new THREE.MeshStandardMaterial({color:0x7629c7,emissive:0x4a0c91,emissiveIntensity:1.7,metalness:.55,roughness:.25});
+  const glow=new THREE.MeshStandardMaterial({color:0xd18aff,emissive:0x9a35ff,emissiveIntensity:2.8});
+  add(body,B(.78,1.12,.48),voidMat,0,1.55,0);add(body,B(.9,.12,.56),purple,0,2.05,0);add(body,C(.12,.2,.5),voidMat,0,2.28,0);
+  const skull=new THREE.Group();skull.position.set(0,2.72,.08);body.add(skull);
+  add(skull,S(.43),voidMat,0,0,0).scale.set(.82,1.08,.78);add(skull,B(.62,.18,.08),purple,0,.05,.36,0,0,-.12);
+  add(skull,S(.18),glow,.06,.02,.42).scale.set(1,.78,.42);add(skull,B(.34,.035,.035),mats.red,-.08,-.2,.39,0,0,-.12);
+  const core=add(body,new THREE.IcosahedronGeometry(.34,1),glow,0,1.48,.32);core.userData.stalkerCore=true;g.userData.stalkerCore=core;
+  for(const side of [-1,1]){
+   const arm=new THREE.Group();arm.position.set(side*.92,2.12,.02);g.add(arm);tendrils.push(arm);add(arm,S(.18),purple,0,0,0);
+   add(arm,C(.1,.15,.72),voidMat,side*.18,-.42,.04,0,0,side*.22);add(arm,S(.13),glow,side*.34,-.78,.08);
+   add(arm,C(.07,.12,.48),purple,side*.42,-1.05,.14,0,0,side*.35);
+   for(let claw=-1;claw<=1;claw++)add(arm,K(.075,.34),glow,side*.43+claw*.13,-1.42,.2,Math.PI,0,claw*.3);
+  }
+  for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.68,1.2,-.28);g.add(arm);tendrils.push(arm);add(arm,C(.08,.13,.8),voidMat,side*.2,-.34,0,0,0,side*.3);add(arm,S(.13),purple,side*.38,-.72,.02);add(arm,K(.1,.5),glow,side*.43,-1.02,.1,Math.PI,0,side*.18)}
+  for(let i=0;i<4;i++){const seg=add(body,C(.11,.18,.62),i%2?purple:voidMat,0,1.35,-.55-i*.48,.32,0,0);seg.rotation.x=-.55}
+  const tail=add(body,K(.12,1.35),purple,0,1.18,-2.35,Math.PI,0,0);tail.rotation.x=-.85;add(body,S(.12),glow,0,.62,-2.95);
+  g.userData.solverStalker=true;
  }else if(type==='eldritch-j'){
   // Eldritch J: long centipede-like Solver body with a raised head and many grasping limbs.
   for(let i=0;i<7;i++){const z=.95-i*.48,r=.34+(i===0?.08:0);add(body,S(r),i%2?mats.dark:hull,0,1.05-i*.035,z).scale.set(1,.92,1.25);}
