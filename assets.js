@@ -234,5 +234,5 @@ export async function createAssets(THREE, scene, onError) {
     }
   }
 
-  return { attach, detach, setState, update, sounds: manifest.sounds || {} };
+  return { attach, detach, setState, update, has: id => !!loaded[id], sounds: manifest.sounds || {} };
 }

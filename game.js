@@ -12,7 +12,7 @@ import { createLab } from './lab.js?v=3';
 import { createWeaponLab } from './weaponlab.js?v=3';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { createAssets } from './assets.js?v=80';
+import { createAssets } from './assets.js?v=81';
 import { createSfx } from './sfx.js';
 import { createCoop } from './coop.js';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
@@ -60,7 +60,8 @@ async function attachCloudWeapon(anchor,skinId,weaponId){
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.add(root);
 }
 async function attachCloudCharacter(id,target){
- const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf){if(u.cloudModelToken===token)attachCloudWeapon(u.heldWeapon,id,equippedWeaponId(id));return;}if(u.cloudModelToken!==token||!target.parent)return;
+ const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;// A character with its own rigged model in the game ignores any online upload, or both would show.
+ const gltf=await(assets.has(id)?null:latestCloudGLTF('characters',id));if(!gltf){if(u.cloudModelToken===token)attachCloudWeapon(u.heldWeapon,id,equippedWeaponId(id));return;}if(u.cloudModelToken!==token||!target.parent)return;
  if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
  const {clone}=await import('three/addons/utils/SkeletonUtils.js');if(u.cloudModelToken!==token)return;
  // A plain clone leaves a rigged model tied to the original skeleton, so it never moves.
@@ -352,7 +353,52 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  // The grip sits in the drone's palm; the business end points forward (+Z).
  part(new THREE.CylinderGeometry(.045,.055,.28,8),dark,[0,-.02,0],[0,0,0]);
  part(new THREE.BoxGeometry(.13,.07,.09),metal,[0,.13,0]);
- if((id==='n'||id==='uzi')&&visual==='default'){
+ if(['j','doll','cyn','tessa'].includes(id)&&visual==='default'){
+  // Built around the palm: the handle passes through (0,0,0), so nothing floats above the hand.
+  group.clear();
+  const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.22,emissive:0x1a2028});
+  // Shape points are [forward, up].
+  const flat=(points,depth,bevel,mat)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const q of points.slice(1))q.length===4?s.quadraticCurveTo(...q):s.lineTo(...q);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:14});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return part(geo,mat,[0,0,0]);};
+  const rod=(r1,r2,len,mat,y,z)=>part(new THREE.CylinderGeometry(r1,r2,len,18),mat,[0,y,z],[Math.PI/2,0,0]);
+  const ring=(r,t,mat,y,z)=>part(new THREE.TorusGeometry(r,t,8,22),mat,[0,y,z]);
+  const handle=()=>{rod(.032,.035,.22,dark,0,-.01);for(let i=0;i<5;i++)ring(.036,.007,metal,0,-.09+i*.04);};
+  if(id==='j'){
+   // Sidearm: slanted grip, long slide, trigger guard and red accent lines.
+   flat([[-.07,-.12],[.01,-.12],[.05,.05],[-.04,.05]],.055,.01,dark);
+   flat([[-.09,.04],[.24,.04],[.26,.07],[.24,.09],[-.09,.09]],.062,.008,metal);
+   flat([[-.1,.09],[.3,.09],[.32,.11],[.3,.16],[-.06,.16],[-.1,.13]],.07,.01,dark);
+   part(new THREE.TorusGeometry(.045,.008,8,20,Math.PI),metal,[0,.04,.085],[0,Math.PI/2,Math.PI]);
+   rod(.022,.022,.07,steel,.125,.345);ring(.022,.006,glow,.125,.382);
+   for(const x of [-.047,.047])part(new THREE.BoxGeometry(.006,.014,.28),glow,[x,.122,.1]);
+   for(const z of [-.07,.27])part(new THREE.BoxGeometry(.02,.03,.025),steel,[0,.18,z]);
+  }else if(id==='doll'){
+   // Ritual dagger: wavy blade with a crimson core and a cut crystal pommel.
+   handle();
+   part(new THREE.OctahedronGeometry(.055),glow,[0,0,-.16]);
+   flat([[.09,-.1],[.15,-.12],[.13,-.03,.15,0],[.13,.03,.15,.12],[.09,.1],[.11,0,.09,-.1]],.045,.008,metal);
+   flat([[.13,-.04],[.23,-.075,.32,-.035],[.41,.005,.5,-.035],[.6,-.04,.68,.03],[.56,.025,.48,.04],[.39,.08,.3,.04],[.21,.005,.13,.045]],.016,.009,steel);
+   flat([[.16,-.008],[.25,-.035,.32,-.004],[.41,.036,.5,0],[.58,-.008,.64,.022],[.57,.012,.5,.018],[.41,.052,.32,.012],[.25,-.018,.16,.01]],.032,.003,glow);
+  }else if(id==='cyn'){
+   // Solver blade: a hooked dark spine carrying three orange edge segments.
+   handle();
+   ring(.075,.016,metal,0,.14);part(new THREE.OctahedronGeometry(.038),glow,[0,0,.14]);
+   flat([[.2,-.025],[.5,-.02,.68,.06],[.76,.12,.72,.2],[.68,.09,.54,.05],[.4,.03,.2,.03]],.034,.008,dark);
+   for(const [z,y,s] of [[.24,-.03,1],[.39,-.018,.9],[.53,.012,.8]])flat([[z,y],[z+.13*s,y-.075*s],[z+.14*s,y-.005]],.018,.006,glow);
+  }else{
+   // Ray gun: smooth white shell, ringed barrel, small fins and a lit emitter.
+   const shell=new THREE.MeshStandardMaterial({color:0xe9eef5,metalness:.35,roughness:.3});
+   const light=new THREE.MeshStandardMaterial({color:0x9fe8ff,emissive:0x6fd8ff,emissiveIntensity:1.2});
+   flat([[-.08,-.12],[0,-.12],[.05,.06],[-.05,.06]],.055,.012,dark);
+   const body=part(new THREE.SphereGeometry(.085,24,18),shell,[0,.115,.04]);body.scale.set(.9,1,1.7);
+   part(new THREE.ConeGeometry(.05,.11,18),metal,[0,.115,-.15],[-Math.PI/2,0,0]);
+   rod(.028,.042,.22,shell,.115,.28);
+   for(let i=0;i<3;i++)ring(.058-i*.007,.01,metal,.115,.22+i*.06);
+   rod(.048,.03,.05,metal,.115,.405);part(new THREE.SphereGeometry(.036,18,14),light,[0,.115,.44]);
+   flat([[-.08,.18],[.02,.19],[-.11,.27]],.012,.004,shell);
+   for(const x of [-.078,.078])part(new THREE.BoxGeometry(.006,.018,.15),light,[x,.115,.04]);
+   part(new THREE.TorusGeometry(.043,.008,8,20,Math.PI),metal,[0,.04,.09],[0,Math.PI/2,Math.PI]);
+  }
+ }else if((id==='n'||id==='uzi')&&visual==='default'){
   group.clear();
   const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.2,emissive:0x1a2028});
   const flat=(points,depth,bevel)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const p of points.slice(1))s.lineTo(...p);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return geo;};
