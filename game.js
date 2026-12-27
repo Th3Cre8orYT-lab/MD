@@ -14,7 +14,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
 import { createSfx } from './sfx.js';
-import { createCoop } from './coop.js?v=2';
+import { createCoop } from './coop.js?v=3';
 import { createFriends } from './friends.js?v=2';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 
