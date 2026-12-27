@@ -445,7 +445,7 @@ function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  group.scale.setScalar(id==='uzi'?1.08:1);
  return group;
 }
-const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:'N's Blaster',v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade',tessa:'White Raygun'};
+const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:"N's Blaster",v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade',tessa:'White Raygun'};
 // Starting-weapon locker. Each drone has its own color-coded unlock tree.
 const WEAPON_SHOP={
  worker:[{id:'worker-blaster',name:'Colony Blaster',cost:0,type:'ranged',range:14,damage:25,visual:'default'},{id:'worker-arc',name:'Arc Carbine',cost:30,type:'ranged',range:19,damage:34,visual:'rifle'},{id:'worker-cryo',name:'Cryo Cannon',cost:55,type:'ranged',range:12,damage:43,visual:'cannon'}],
