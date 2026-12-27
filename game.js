@@ -1560,7 +1560,7 @@ const QUESTS={
   {type:'use',title:'JAM THE CRUSHER SEQUENCE',desc:'Reach the three control stations and jam the crusher motors.',goal:3,label:'CRUSHERS JAMMED',points:[[-34,-38],[34,-38],[0,34]]},
   {type:'hold',title:'SURVIVE THE SCRAP COMPACTOR',desc:'Hold the marked safe platform for 35 seconds while the compactor cycles.',goal:35,label:'SECONDS SURVIVED',points:[[0,20]]},
   BOSS('THE SCRAP TITAN','Destroy the colossal machine assembled from the plant wreckage.')],
- forgotten-worker:[BEACON,BOSS('THE FORGOTTEN WORKER','Confront the friendly drone hiding a corrupted Solver creature in the outpost.')],
+ 'forgotten-worker':[BEACON,BOSS('THE FORGOTTEN WORKER','Confront the friendly drone hiding a corrupted Solver creature in the outpost.')],
  lab:[
   {type:'use',title:'LOCK DOWN SPECIMEN WING',desc:'Seal all 4 unstable Solver containment pods before they rupture.',goal:4,label:'PODS SEALED',points:[[-34,-38],[34,-38],[-34,32],[34,32]]},
   {type:'scrap',title:'RECOVER RESEARCH BLACK BOXES',desc:'Collect 6 data cores scattered through the abandoned laboratories.',goal:6,label:'DATA CORES RECOVERED'},
