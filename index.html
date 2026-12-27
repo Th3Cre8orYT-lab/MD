@@ -129,16 +129,6 @@
         <button id="accountSignOut" class="secondary-btn hidden" type="button">SIGN OUT</button>
       </section>
       <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER &amp; WEAPON MANAGER</button>
-      <button id="musicManagerBtn" class="secondary-btn hidden" type="button" hidden>♫ MUSIC MANAGER</button>
-      <section id="musicManagerPanel" class="account-panel hidden" hidden aria-live="polite">
-        <div class="skin-heading">SHARED MUSIC MANAGER</div>
-        <p>Upload an MP3 to replace the game background soundtrack. The newest published song is used by everyone when they reload.</p>
-        <label class="account-label" for="musicFile">BACKGROUND SONG (MP3, MAX 25 MB)</label>
-        <input id="musicFile" type="file" accept=".mp3,audio/mpeg">
-        <button id="musicPublish" class="primary-btn" type="button" disabled>PUBLISH SHARED SONG</button>
-        <p id="musicManagerStatus" aria-live="polite">Checking administrator access…</p>
-        <button id="closeMusicManager" class="secondary-btn" type="button">CLOSE MUSIC MANAGER</button>
-      </section>
       <button id="animLabBtn" class="secondary-btn hidden" type="button" hidden>▦ ANIMATION FLOOR</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
         <div class="skin-heading">CHARACTER &amp; WEAPON MANAGER</div>
@@ -157,6 +147,16 @@
       </section>
 <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
+      <button id="musicManagerBtn" class="secondary-btn hidden" type="button" hidden>♫ MUSIC MANAGER</button>
+      <section id="musicManagerPanel" class="account-panel hidden" hidden aria-live="polite">
+        <div class="skin-heading">SHARED MUSIC MANAGER</div>
+        <p>Upload an MP3 to replace the game background soundtrack. The newest published song is used by everyone when they reload.</p>
+        <label class="account-label" for="musicFile">BACKGROUND SONG (MP3, MAX 25 MB)</label>
+        <input id="musicFile" type="file" accept=".mp3,audio/mpeg">
+        <button id="musicPublish" class="primary-btn" type="button" disabled>PUBLISH SHARED SONG</button>
+        <p id="musicManagerStatus" aria-live="polite">Checking administrator access…</p>
+        <button id="closeMusicManager" class="secondary-btn" type="button">CLOSE MUSIC MANAGER</button>
+      </section>
       <details class="how-to"><summary>HOW TO PLAY</summary>
         <dl>
           <dt>Move</dt><dd>WASD / arrows · joystick</dd>
