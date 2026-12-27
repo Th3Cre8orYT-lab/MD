@@ -1,8 +1,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const supabase=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
-const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('modelWeaponWrap'),characterWrap=$('modelCharacterWrap'),fileInput=$('modelGlbFile'),publish=$('modelPublish'),status=$('modelManagerStatus'),musicFile=$('musicFile'),musicPublish=$('musicPublish'),musicStatus=$('musicManagerStatus');
+const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('modelWeaponWrap'),characterWrap=$('modelCharacterWrap'),enemyWrap=$('modelEnemyWrap'),fileInput=$('modelGlbFile'),publish=$('modelPublish'),status=$('modelManagerStatus'),musicFile=$('musicFile'),musicPublish=$('musicPublish'),musicStatus=$('musicManagerStatus');
 const say=s=>{if(status)status.textContent=s};
-function updateFields(){const weapon=type?.value==='weapon';if(weaponWrap)weaponWrap.hidden=!weapon;if(characterWrap)characterWrap.hidden=weapon;}
+function updateFields(){const mode=type?.value||'character';if(weaponWrap)weaponWrap.hidden=mode!=='weapon';if(characterWrap)characterWrap.hidden=mode!=='character';if(enemyWrap)enemyWrap.hidden=mode!=='enemy';}
 type?.addEventListener('change',updateFields);updateFields();
 async function verifyAdmin(){
  const {data:{user},error:authError}=await supabase.auth.getUser();
@@ -22,19 +22,18 @@ publish?.addEventListener('click',async()=>{
  publish.disabled=true;
  try{
   await verifyAdmin();
-  const isWeapon=type.value==='weapon';
-  const characterId=isWeapon?$('modelWeaponCharacter')?.value:$('modelCharacter').value;
+  const mode=type.value;
+  const isWeapon=mode==='weapon',isEnemy=mode==='enemy';
+  const characterId=isWeapon?$('modelWeaponCharacter')?.value:null;
   const selectedWeaponId=isWeapon?$('modelWeapon').value:null;
-  // Store the uploaded GLB under the weapon slot that the chosen character actually equips.
-  // Uzi's signature railgun remains her default slot.
   const equippedSlot={worker:'worker-blaster',uzi:'uzi-railgun',n:'n-sword',v:'v-knife',j:'j-sidearm',doll:'doll-dagger',cyn:'cyn-blade',tessa:'tessa-white-blade'};
-  const id=isWeapon?(equippedSlot[characterId]||selectedWeaponId):characterId;
-  const folder=isWeapon?'weapons':'characters',path=folder+'/'+id+'--'+Date.now()+'.glb';
+  const id=isEnemy?$('modelEnemy').value:isWeapon?(equippedSlot[characterId]||selectedWeaponId):$('modelCharacter').value;
+  const folder=isEnemy?'enemies':isWeapon?'weapons':'characters',path=folder+'/'+id+'--'+Date.now()+'.glb';
   say('Uploading '+file.name+'…');
   const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:'model/gltf-binary',cacheControl:'0'});
   if(error)throw error;
   fileInput.value='';
-  say(isWeapon?'WEAPON MODEL ASSIGNED TO '+characterId.toUpperCase()+' ✓ Everyone receives it when they load the game.':'CHARACTER MODEL PUBLISHED ✓ Everyone receives it when they load the game.');
+  say(isEnemy?'ENEMY MODEL PUBLISHED ✓ '+id.toUpperCase()+' enemies will use it after reloading.':isWeapon?'WEAPON MODEL ASSIGNED TO '+characterId.toUpperCase()+' ✓ Everyone receives it when they load the game.':'CHARACTER MODEL PUBLISHED ✓ Everyone receives it when they load the game.');
  }catch(e){console.error(e);say('PUBLISH FAILED: '+(e.message||String(e)))}
  finally{publish.disabled=false}
 });
