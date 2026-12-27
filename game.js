@@ -30,19 +30,26 @@ async function latestCloudGLTF(folder,id){
  })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);if(folder==='characters'&&id==='cyn')toast('CYN MODEL LOAD FAILED: '+(error?.message||'Storage access error'));return null}
 }
 function playCloudAnimation(u,state){const actions=u.cloudActions;if(!actions)return;const next=actions[state]||actions.idle||Object.values(actions)[0];if(!next||next===u.cloudAction)return;u.cloudAction?.fadeOut(.12);next.reset().fadeIn(.12).play();u.cloudAction=next;}
-async function attachCloudWeapon(anchor,id){
- const gltf=await latestCloudGLTF('weapons',id);if(!gltf||!anchor?.parent)return;
+async function attachCloudWeapon(anchor,skinId,weaponId){
+ if(!anchor?.parent)return;
+ const gltf=await latestCloudGLTF('weapons',weaponId);
+ if(!anchor.parent)return;
+ anchor.clear();
+ if(!gltf){buildHeldWeapon(anchor,skinId,weaponId);return;}
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=.72/(Math.max(size.x,size.y,size.z)||1);
- root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.clear();anchor.add(root);
+ root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.add(root);
 }
 async function attachCloudCharacter(id,target){
- const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf){if(u.cloudModelToken===token)attachCloudWeapon(u.heldWeapon,equippedWeaponId(id));return;}if(u.cloudModelToken!==token||!target.parent)return;
+ const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf){if(u.cloudModelToken===token)attachCloudWeapon(u.heldWeapon,id,equippedWeaponId(id));return;}if(u.cloudModelToken!==token||!target.parent)return;
  if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  const hidden=[u.body,u.head,u.headShell,u.eye,...(u.eyes||[]),u.face,...(u.limbs||[]),...(u.wings||[]),u.accessory,u.heldWeapon].filter(Boolean);u.cloudHidden=hidden.map(o=>[o,o.visible]);hidden.forEach(o=>o.visible=false);
  target.add(root);u.cloudCharacter=root;const mixer=new THREE.AnimationMixer(root);u.cloudMixer=mixer;const clips=gltf.animations||[];u.cloudActions={};for(const state of ['idle','walk','attack']){const clip=clips.find(c=>c.name.toLowerCase().includes(state));if(clip)u.cloudActions[state]=mixer.clipAction(clip);}const first=u.cloudActions.idle||Object.values(u.cloudActions)[0]||(clips[0]?mixer.clipAction(clips[0]):null);if(first){first.play();u.cloudAction=first;}
- const hand=new THREE.Group();hand.position.set(.38,1.18,.24);root.add(hand);u.cloudWeaponAnchor=hand;attachCloudWeapon(hand,equippedWeaponId(id));
+ const hand=new THREE.Group();hand.name='cyn-weapon-grip';root.add(hand);root.updateMatrixWorld(true);
+ const handBone=root.getObjectByName('RightHand')||root.getObjectByName('rightHand')||root.getObjectByName('mixamorigRightHand')||root.getObjectByName('Hand_R')||root.getObjectByName('hand_r')||root.getObjectByName('R_Hand')||root.getObjectByName('hand.R');
+ if(handBone&&handBone.isBone){handBone.attach(hand);hand.position.set(0,0,0);hand.rotation.set(0,0,0);}else{hand.position.set(.38,1.18,.24);}
+ u.cloudWeaponAnchor=hand;attachCloudWeapon(hand,id,equippedWeaponId(id));
 }
 
 
