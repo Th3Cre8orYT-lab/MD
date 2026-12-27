@@ -143,7 +143,7 @@
         <select id="modelAssetType" class="studio-select"><option value="character">CHARACTER MODEL</option><option value="weapon">WEAPON MODEL</option><option value="enemy">ENEMY MODEL</option></select>
         <div id="modelCharacterWrap"><label class="account-label" for="modelCharacter">CHARACTER</label>
         <select id="modelCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select></div>
-        <div id="modelEnemyWrap" hidden><label class="account-label" for="modelEnemy">ENEMY TYPE</label><select id="modelEnemy" class="studio-select"><option value="crawler">Crawler</option><option value="sentry">Sentry</option><option value="brute">Brute</option><option value="boss">Boss</option><option value="eldritch-j">Eldritch J (Boss)</option><option value="solver-stalker">Solver Stalker (Boss)</option></select><small>Uploaded enemy models replace the matching enemy type on every map.</small></div>
+        <div id="modelEnemyWrap" hidden><label class="account-label" for="modelEnemy">ENEMY TYPE</label><select id="modelEnemy" class="studio-select"><option value="crawler">Crawler</option><option value="sentry">Sentry</option><option value="brute">Brute</option><option value="boss">Boss</option><option value="eldritch-j">Eldritch J (Boss)</option><option value="solver-stalker">Solver Stalker (Boss)</option><option value="forgotten-worker">Forgotten Worker (Boss)</option></select><small>Uploaded enemy models replace the matching enemy type on every map.</small></div>
         <div id="modelWeaponWrap" hidden><label class="account-label" for="modelWeapon">WEAPON MODEL SLOT</label><select id="modelWeapon" class="studio-select">
           <option value="worker-blaster">Colony Blaster</option><option value="uzi-railgun">Railgun</option><option value="n-sword">N’s Episode 1 Blaster</option><option value="v-knife">Combat Knife</option><option value="j-sidearm">Precision Sidearm</option><option value="doll-dagger">Crimson Dagger</option><option value="cyn-blade">Solver Blade</option><option value="tessa-white-blade">White Raygun</option></select><label class="account-label" for="modelWeaponCharacter">GIVE THIS WEAPON TO</label><select id="modelWeaponCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select><small>The uploaded model replaces the selected character’s equipped weapon.</small></div>
         <label class="account-label" for="modelGlbFile">GLB FILE (MAX 40 MB)</label><input id="modelGlbFile" type="file" accept=".glb,model/gltf-binary">
@@ -417,6 +417,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=26"></script>
-<script type="module" src="game.js?v=88"></script>
+<script type="module" src="game.js?v=89"></script>
 </body>
 </html>
