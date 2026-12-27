@@ -4,6 +4,13 @@ const $=id=>document.getElementById(id),type=$('modelAssetType'),weaponWrap=$('m
 const say=s=>{if(status)status.textContent=s};
 function updateFields(){const mode=type?.value||'character';if(weaponWrap)weaponWrap.hidden=mode!=='weapon';if(characterWrap)characterWrap.hidden=mode!=='character';if(enemyWrap)enemyWrap.hidden=mode!=='enemy';}
 type?.addEventListener('change',updateFields);updateFields();
+const weaponByCharacter={worker:'worker-blaster',uzi:'uzi-railgun',n:'n-sword',v:'v-knife',j:'j-sidearm',doll:'doll-dagger',cyn:'cyn-blade',tessa:'tessa-white-blade'};
+const weaponCharacterById=Object.fromEntries(Object.entries(weaponByCharacter).map(([character,id])=>[id,character]));
+const weaponSelect=$('modelWeapon'),weaponCharacter=$('modelWeaponCharacter');
+weaponCharacter?.addEventListener('change',()=>{if(weaponSelect)weaponSelect.value=weaponByCharacter[weaponCharacter.value]||weaponByCharacter.worker;});
+weaponSelect?.addEventListener('change',()=>{if(weaponCharacter)weaponCharacter.value=weaponCharacterById[weaponSelect.value]||'worker';});
+if(weaponSelect&&weaponCharacter)weaponSelect.value=weaponByCharacter[weaponCharacter.value]||weaponByCharacter.worker;
+
 async function verifyAdmin(){
  const {data:{user},error:authError}=await supabase.auth.getUser();
  if(authError)throw authError;
@@ -26,8 +33,7 @@ publish?.addEventListener('click',async()=>{
   const isWeapon=mode==='weapon',isEnemy=mode==='enemy';
   const characterId=isWeapon?$('modelWeaponCharacter')?.value:null;
   const selectedWeaponId=isWeapon?$('modelWeapon').value:null;
-  const equippedSlot={worker:'worker-blaster',uzi:'uzi-railgun',n:'n-sword',v:'v-knife',j:'j-sidearm',doll:'doll-dagger',cyn:'cyn-blade',tessa:'tessa-white-blade'};
-  const id=isEnemy?$('modelEnemy').value:isWeapon?(equippedSlot[characterId]||selectedWeaponId):$('modelCharacter').value;
+  const id=isEnemy?$('modelEnemy').value:isWeapon?selectedWeaponId:$('modelCharacter').value;
   const folder=isEnemy?'enemies':isWeapon?'weapons':'characters',path=folder+'/'+id+'--'+Date.now()+'.glb';
   say('Uploading '+file.name+'…');
   const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:'model/gltf-binary',cacheControl:'0'});
