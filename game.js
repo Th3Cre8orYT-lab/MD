@@ -184,6 +184,18 @@ const snowGeo=new THREE.BufferGeometry(), snowPos=[];for(let i=0;i<900;i++)snowP
 
 // ---- Extra world detail ----
 const blocked=(x,z,pad=1)=>buildings.some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad);
+// Keep mission markers and rings in walkable outdoor space.
+function safeQuestSpot(x,z){
+ const clamp=v=>THREE.MathUtils.clamp(v,-72,72);x=clamp(x);z=clamp(z);
+ if(!blocked(x,z,2.8))return [x,z];
+ for(let radius=3;radius<=30;radius+=3){
+  const steps=Math.max(8,Math.round(radius*2));
+  for(let i=0;i<steps;i++){const a=i/steps*Math.PI*2,px=clamp(x+Math.cos(a)*radius),pz=clamp(z+Math.sin(a)*radius);if(!blocked(px,pz,2.8))return [px,pz]}
+ }
+ let best=null,bestD=Infinity;
+ for(let gx=-70;gx<=70;gx+=3)for(let gz=-70;gz<=70;gz+=3){if(blocked(gx,gz,2.8))continue;const d=(gx-x)**2+(gz-z)**2;if(d<bestD){bestD=d;best=[gx,gz]}}
+ return best||[0,0];
+}
 function scatter(n,fn,clear=12){for(let i=0,made=0;made<n&&i<n*20;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z-2)<clear||blocked(x,z,2))continue;fn(x,z);made++}}
 // Doors, window rows, corner trim and rooftop gear on every building
 for(const [x,z,w,d,h] of MAP.buildings){
@@ -1409,7 +1421,7 @@ function updateWorldEvents(dt){
  worldEventClock-=dt;
  if(worldEventClock<=0){worldEventClock=95+Math.random()*35;startWorldEvent()}
 }
-addPickup(...(MAP.theme==='elliott'?ESTATE_MAP.entrance:[2,-13]),'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
+addPickup(...safeQuestSpot(...(MAP.theme==='elliott'?ESTATE_MAP.entrance:[2,-13])),'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
 
 const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
 const BEACON={type:'beacon',title:'RECOVER THE DISTRESS SIGNAL',desc:'Locate the crashed convoy beacon and recover its final transmission.',goal:1,label:'SIGNAL RECOVERED'};
@@ -1456,8 +1468,8 @@ const quests=QUESTS[MAP.theme];quests[0]={...BEACON,desc:MAP.find};
 // Sets up the markers or ring an objective needs, at the moment it begins.
 function enterStage(q){
  if(holdZone){scene.remove(holdZone);holdZone=null}
- if(q.type==='use'&&net.role!=='guest')for(const [x,z] of q.points){addPickup(x,z,'target');const g=pickups[pickups.length-1].mesh;g.scale.setScalar(1.6);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,6),mats.white);beam.position.y=5;g.add(beam)}
- if(q.type==='hold'){const [x,z]=q.points[0];holdTime=0;reinforce=0;holdZone=new THREE.Mesh(new THREE.TorusGeometry(6,.18,8,48),mats.yellow);holdZone.rotation.x=Math.PI/2;holdZone.position.set(x,.2,z);scene.add(holdZone)}
+ if(q.type==='use'&&net.role!=='guest')for(const [rawX,rawZ] of q.points){const [x,z]=safeQuestSpot(rawX,rawZ);addPickup(x,z,'target');const g=pickups[pickups.length-1].mesh;g.scale.setScalar(1.6);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,6),mats.white);beam.position.y=5;g.add(beam)}
+ if(q.type==='hold'){const [x,z]=safeQuestSpot(...q.points[0]);holdTime=0;reinforce=0;holdZone=new THREE.Mesh(new THREE.TorusGeometry(6,.18,8,48),mats.yellow);holdZone.rotation.x=Math.PI/2;holdZone.position.set(x,.2,z);scene.add(holdZone)}
 }
 function updateHold(dt){
  if(!holdZone||net.role==='guest'||!targets().some(t=>Math.hypot(t.pos.x-holdZone.position.x,t.pos.z-holdZone.position.z)<=6))return;
