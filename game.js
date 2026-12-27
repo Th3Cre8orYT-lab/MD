@@ -623,7 +623,7 @@ function showWarning(e,radius){
 }
 function clearWarning(e){e.windup=0;if(!e.warning)return;scene.remove(e.warning);e.warning.geometry.dispose();e.warning.material.dispose();e.warning=null}
 function damagePlayer(base){
- takeDamage(Math.round(base*MAP.power*DIFF.damage));
+ takeDamage(Math.round(base*MAP.power*DIFF.damage*.75));
 }
 function takeDamage(amount){
  if(downed>0||health<=0)return;health=Math.max(0,health-amount);hud();sfx('hurt',selectedSkin);floatText(player.position,'-'+amount,'mine');
@@ -654,8 +654,8 @@ function updateEnemy(e,dt){
    e.jCooldown=(e.jCooldown??1.5)-dt;
    if(e.jCooldown<=0){
     const phase=e.phase||1,move=e.jCycle=(e.jCycle||0)+1,kind=move%4;
-    if(kind===1&&near){const old=e.mesh.position.clone();e.mesh.position.set(near.pos.x+(Math.random()-.5)*5,0,near.pos.z+(Math.random()-.5)*5);ringEffect(old.setY(.25),5,0xff263f);showWarning(e,phase===1?6:phase===2?8:10);/* Keep the warning anchored to the attacker, not directly under the player. */toast('ELDRITCH J: HUNTER LUNGE — BREAK LINE OF SIGHT!');}
-    else if(kind===2&&near){showWarning(e,phase===1?9:phase===2?12:15);/* Keep the warning anchored to the attacker, not directly under the player. */toast('ELDRITCH J: TARGETED CLAW BURST — MOVE!');}
+    if(kind===1&&near){const old=e.mesh.position.clone();e.mesh.position.set(near.pos.x+(Math.random()-.5)*5,0,near.pos.z+(Math.random()-.5)*5);ringEffect(old.setY(.25),5,0xff263f);showWarning(e,phase===1?6:phase===2?8:10);toast('ELDRITCH J: HUNTER LUNGE — BREAK LINE OF SIGHT!');}
+    else if(kind===2&&near){showWarning(e,phase===1?9:phase===2?12:15);toast('ELDRITCH J: TARGETED CLAW BURST — MOVE!');}
     else{showWarning(e,phase===1?11:phase===2?15:19);toast(kind===3?'ELDRITCH J: CENTIPEDE TAIL SWEEP!':'ELDRITCH J: SOLVER SHOCKWAVE — GET OUT!');}
     e.windup=phase===1?.72:phase===2?.53:.36;e.jCooldown=phase===1?3.4:phase===2?2.35:1.55;return;
    }
@@ -676,7 +676,7 @@ function updateEnemy(e,dt){
     }else if(move===1){
      showWarning(e,phase===1?12:phase===2?14:16);e.windup=phase===1?.72:phase===2?.55:.42;toast('GRAVITY CRUSH — ESCAPE THE PURPLE FIELD!');
     }else if(move===2&&near){
-     showWarning(e,phase===1?7:phase===2?8.5:10);/* Keep the warning anchored to the attacker, not directly under the player. */e.windup=phase===1?.58:phase===2?.44:.32;toast('SOLVER CLAWS — MOVE OUT OF THE MARKED ZONE!');
+     showWarning(e,phase===1?7:phase===2?8.5:10);e.windup=phase===1?.58:phase===2?.44:.32;toast('SOLVER CLAWS — MOVE OUT OF THE MARKED ZONE!');
     }else{
      showWarning(e,phase===1?14:phase===2?17:20);e.windup=phase===1?.82:phase===2?.62:.48;toast('CORRUPTION WAVE — RUN BEYOND THE RING!');
     }
@@ -1512,16 +1512,13 @@ async function attachCloudEnemy(group,type){
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  group.add(root);u.cloudEnemyModel=root;
 }
-const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.65,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
+const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.42,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));
-const primaryBossType=MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss';
-if(primaryBossType!=='forgotten-worker')addEnemy(...MAP.boss,true,primaryBossType);
-const roamingBossTypes=['boss','eldritch-j','solver-stalker'].filter(t=>t!==primaryBossType);
-const roamingBossType=roamingBossTypes[Math.floor(Math.random()*roamingBossTypes.length)];
-addEnemy(MAP.boss[0]+22,MAP.boss[1]+20,true,roamingBossType);
-const loneWorkerBoss=addEnemy(MAP.boss[0]-22,MAP.boss[1]+20,true,'forgotten-worker');
-loneWorkerBoss.alive=false;loneWorkerBoss.mesh.visible=false;loneWorkerBoss.dormant=true;
+const bossChoices=['boss','eldritch-j','solver-stalker','forgotten-worker'];
+const chosenBossType=bossChoices[Math.floor(Math.random()*bossChoices.length)];
+const chosenBoss=addEnemy(...MAP.boss,true,chosenBossType);
+if(chosenBossType==='forgotten-worker'){chosenBoss.alive=false;chosenBoss.mesh.visible=false;chosenBoss.dormant=true;}
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
 // Timed world events add optional exploration/reward moments between story objectives.
 let worldEventClock=55, worldEventActive=false, worldEventSerial=0;
