@@ -107,6 +107,14 @@
         <button id="coopHost" class="secondary-btn">HOST A ROOM</button>
         <div class="coop-join"><input id="coopCode" maxlength="5" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Room code"><button id="coopJoin" class="secondary-btn">JOIN</button></div>
         <p id="coopStatus">One player hosts. The other types the room code and joins.</p>
+        <section class="coop-turn-settings">
+          <label class="account-label" for="turnUsername">TURN USERNAME</label>
+          <input id="turnUsername" type="text" autocomplete="off" autocapitalize="none" placeholder="Paste Metered username">
+          <label class="account-label" for="turnPassword">TURN PASSWORD</label>
+          <input id="turnPassword" type="password" autocomplete="new-password" placeholder="Paste Metered password">
+          <div class="account-actions"><button id="turnSave" class="secondary-btn" type="button">SAVE TURN SETTINGS ON THIS DEVICE</button><button id="turnClear" class="secondary-btn" type="button">CLEAR</button></div>
+          <small id="turnStatus" aria-live="polite">Optional: enter your Metered TURN username and password privately on this device to improve cross-network connections.</small>
+        </section>
         <button id="coopLeave" class="secondary-btn hidden">LEAVE ROOM</button>
       </details>
       <details class="coop"><summary>FRIENDS</summary><div id="friendsPanelBody"></div></details>
