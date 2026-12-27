@@ -21,10 +21,10 @@ const cloudGLTFCache=new Map();
 async function latestCloudGLTF(folder,id){
  const key=folder+':'+id;if(cloudGLTFCache.has(key))return cloudGLTFCache.get(key);
  const task=(async()=>{const {data,error}=await cloudModels.storage.from('game-models').list(folder,{limit:100,sortBy:{column:'created_at',order:'desc'}});if(error)throw error;
-  const file=(data||[]).filter(x=>x.name?.startsWith(id+'--')&&x.name.toLowerCase().endsWith('.glb')).sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0))[0];if(!file)return null;
+  const file=(data||[]).filter(x=>x.name?.startsWith(id+'--')&&x.name.toLowerCase().endsWith('.glb')).sort((a,b)=>{const at=Number(a.name.match(/--(\\d+)\\.glb$/i)?.[1]||0),bt=Number(b.name.match(/--(\\d+)\\.glb$/i)?.[1]||0);return bt-at||new Date(b.created_at||0)-new Date(a.created_at||0)})[0];if(!file)return null;
   const url=cloudModels.storage.from('game-models').getPublicUrl(folder+'/'+file.name).data.publicUrl,response=await fetch(url+'?v='+encodeURIComponent(file.updated_at||file.created_at||file.name));if(!response.ok)throw new Error('Could not download '+folder+'/'+file.name);
   const buffer=await response.arrayBuffer();return await new Promise((resolve,reject)=>new GLTFLoader().parse(buffer,'',resolve,reject));
- })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);return null}
+ })();cloudGLTFCache.set(key,task);try{return await task}catch(error){cloudGLTFCache.delete(key);console.warn('Shared model unavailable:',key,error);if(folder==='characters'&&id==='cyn')toast('CYN MODEL LOAD FAILED: '+(error?.message||'Storage access error'));return null}
 }
 function playCloudAnimation(u,state){const actions=u.cloudActions;if(!actions)return;const next=actions[state]||actions.idle||Object.values(actions)[0];if(!next||next===u.cloudAction)return;u.cloudAction?.fadeOut(.12);next.reset().fadeIn(.12).play();u.cloudAction=next;}
 async function attachCloudWeapon(anchor,id){
@@ -686,7 +686,7 @@ function applySkin(id,showToast=false,target=player,weaponId=equippedWeaponId(id
  if(target===player)setImportedCharacterVisibility(id);
  if(u.heldWeapon)u.heldWeapon.parent?.remove(u.heldWeapon);
  u.heldWeapon=buildHeldWeapon(u.limbs[3],id,weaponId);
- if(target===player)attachCloudCharacter(id,target);
+ if(target===player){cloudGLTFCache.delete('characters:'+id);attachCloudCharacter(id,target);}
  const add=(geo,color,x,y,z,rx=0,ry=0,rz=0,metalness=.35)=>{const m=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color,metalness,roughness:.42,emissive:color,emissiveIntensity:.055}));m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;u.accessory.add(m);return m};
  const spike=(color,x,y,z,sx,sy,sz,rx=0,rz=0)=>add(new THREE.SphereGeometry(1,16,12),color,x,y,z,rx,0,rz).scale.set(sx*1.15,sy*.72,sz*1.15);
  const hair=skin.accent, dark=skin.head, silver=0xdce3e8;
