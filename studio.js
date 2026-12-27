@@ -45,8 +45,13 @@ musicPublish?.addEventListener('click',async()=>{
   await verifyAdmin();
   const path='music/song--'+Date.now()+'.'+ext;
   if(musicStatus)musicStatus.textContent='Uploading '+file.name+'…';
-  const {error}=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:formats[ext],cacheControl:'0'});
-  if(error)throw error;
+  let uploadResult=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:formats[ext],cacheControl:'0'});
+  // Some Storage buckets reject audio/mpeg even though it is the correct MP3 MIME type.
+  // Retry as a generic binary stream while keeping the real .mp3/.wav/etc extension.
+  if(uploadResult.error && /mime|content.?type|not supported/i.test(uploadResult.error.message||'')){
+   uploadResult=await supabase.storage.from('game-models').upload(path,file,{upsert:false,contentType:'application/octet-stream',cacheControl:'0'});
+  }
+  if(uploadResult.error)throw uploadResult.error;
   musicFile.value='';
   if(musicStatus)musicStatus.textContent='SHARED SONG PUBLISHED ✓ Everyone will hear it after reloading the game.';
  }catch(e){console.error(e);if(musicStatus)musicStatus.textContent='MUSIC PUBLISH FAILED: '+(e.message||String(e))}
