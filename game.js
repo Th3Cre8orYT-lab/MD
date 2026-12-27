@@ -376,160 +376,40 @@ const SKINS={
 let selectedSkin='worker';
 function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
  const group=new THREE.Group();group.name='character-held-weapon';parent.add(group);
- const metal=new THREE.MeshStandardMaterial({color:0x596b7a,metalness:.82,roughness:.24});
- const dark=new THREE.MeshStandardMaterial({color:0x111925,metalness:.72,roughness:.3});
- const glowColor=({worker:0x75e8f2,uzi:0xa56cff,n:0xffd34f,v:0xff5d9a,j:0xff526d,doll:0xff343f,cyn:0xff8a36,tessa:0xf8fbff})[id]||0x75e8f2;
- const visual=(WEAPON_SHOP[id]||[]).find(w=>w.id===weaponId)?.visual||'default';
- const glow=new THREE.MeshStandardMaterial({color:glowColor,emissive:glowColor,emissiveIntensity:1.15,metalness:.35,roughness:.2});
- const part=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;};
- // The grip sits in the drone's palm; the business end points forward (+Z).
- part(new THREE.CylinderGeometry(.045,.055,.28,8),dark,[0,-.02,0],[0,0,0]);
- part(new THREE.BoxGeometry(.13,.07,.09),metal,[0,.13,0]);
- if(['j','doll','cyn','tessa'].includes(id)&&visual==='default'){
-  // Built around the palm: the handle passes through (0,0,0), so nothing floats above the hand.
-  group.clear();
-  const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.22,emissive:0x1a2028});
-  // Shape points are [forward, up].
-  const flat=(points,depth,bevel,mat)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const q of points.slice(1))q.length===4?s.quadraticCurveTo(...q):s.lineTo(...q);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:14});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return part(geo,mat,[0,0,0]);};
-  const rod=(r1,r2,len,mat,y,z)=>part(new THREE.CylinderGeometry(r1,r2,len,18),mat,[0,y,z],[Math.PI/2,0,0]);
-  const ring=(r,t,mat,y,z)=>part(new THREE.TorusGeometry(r,t,8,22),mat,[0,y,z]);
-  const handle=()=>{rod(.032,.035,.22,dark,0,-.01);for(let i=0;i<5;i++)ring(.036,.007,metal,0,-.09+i*.04);};
-  if(id==='j'){
-   // Sidearm: slanted grip, long slide, trigger guard and red accent lines.
-   flat([[-.07,-.12],[.01,-.12],[.05,.05],[-.04,.05]],.055,.01,dark);
-   flat([[-.09,.04],[.24,.04],[.26,.07],[.24,.09],[-.09,.09]],.062,.008,metal);
-   flat([[-.1,.09],[.3,.09],[.32,.11],[.3,.16],[-.06,.16],[-.1,.13]],.07,.01,dark);
-   part(new THREE.TorusGeometry(.045,.008,8,20,Math.PI),metal,[0,.04,.085],[0,Math.PI/2,Math.PI]);
-   rod(.022,.022,.07,steel,.125,.345);ring(.022,.006,glow,.125,.382);
-   for(const x of [-.047,.047])part(new THREE.BoxGeometry(.006,.014,.28),glow,[x,.122,.1]);
-   for(const z of [-.07,.27])part(new THREE.BoxGeometry(.02,.03,.025),steel,[0,.18,z]);
-  }else if(id==='doll'){
-   // Ritual dagger: wavy blade with a crimson core and a cut crystal pommel.
-   handle();
-   part(new THREE.OctahedronGeometry(.055),glow,[0,0,-.16]);
-   flat([[.09,-.1],[.15,-.12],[.13,-.03,.15,0],[.13,.03,.15,.12],[.09,.1],[.11,0,.09,-.1]],.045,.008,metal);
-   flat([[.13,-.04],[.23,-.075,.32,-.035],[.41,.005,.5,-.035],[.6,-.04,.68,.03],[.56,.025,.48,.04],[.39,.08,.3,.04],[.21,.005,.13,.045]],.016,.009,steel);
-   flat([[.16,-.008],[.25,-.035,.32,-.004],[.41,.036,.5,0],[.58,-.008,.64,.022],[.57,.012,.5,.018],[.41,.052,.32,.012],[.25,-.018,.16,.01]],.032,.003,glow);
-  }else if(id==='cyn'){
-   // Solver blade: a hooked dark spine carrying three orange edge segments.
-   handle();
-   ring(.075,.016,metal,0,.14);part(new THREE.OctahedronGeometry(.038),glow,[0,0,.14]);
-   flat([[.2,-.025],[.5,-.02,.68,.06],[.76,.12,.72,.2],[.68,.09,.54,.05],[.4,.03,.2,.03]],.034,.008,dark);
-   for(const [z,y,s] of [[.24,-.03,1],[.39,-.018,.9],[.53,.012,.8]])flat([[z,y],[z+.13*s,y-.075*s],[z+.14*s,y-.005]],.018,.006,glow);
-  }else{
-   // Ray gun: smooth white shell, ringed barrel, small fins and a lit emitter.
-   const shell=new THREE.MeshStandardMaterial({color:0xe9eef5,metalness:.35,roughness:.3});
-   const light=new THREE.MeshStandardMaterial({color:0x9fe8ff,emissive:0x6fd8ff,emissiveIntensity:1.2});
-   flat([[-.08,-.12],[0,-.12],[.05,.06],[-.05,.06]],.055,.012,dark);
-   const body=part(new THREE.SphereGeometry(.085,24,18),shell,[0,.115,.04]);body.scale.set(.9,1,1.7);
-   part(new THREE.ConeGeometry(.05,.11,18),metal,[0,.115,-.15],[-Math.PI/2,0,0]);
-   rod(.028,.042,.22,shell,.115,.28);
-   for(let i=0;i<3;i++)ring(.058-i*.007,.01,metal,.115,.22+i*.06);
-   rod(.048,.03,.05,metal,.115,.405);part(new THREE.SphereGeometry(.036,18,14),light,[0,.115,.44]);
-   flat([[-.08,.18],[.02,.19],[-.11,.27]],.012,.004,shell);
-   for(const x of [-.078,.078])part(new THREE.BoxGeometry(.006,.018,.15),light,[x,.115,.04]);
-   part(new THREE.TorusGeometry(.043,.008,8,20,Math.PI),metal,[0,.04,.09],[0,Math.PI/2,Math.PI]);
-  }
- }else if((id==='n'||id==='uzi')&&visual==='default'){
-  group.clear();
-  const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.2,emissive:0x1a2028});
-  const flat=(points,depth,bevel)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const p of points.slice(1))s.lineTo(...p);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return geo;};
-  const rod=(r,len,mat,y,z,x=0)=>part(new THREE.CylinderGeometry(r,r,len,14),mat,[x,y,z],[Math.PI/2,0,0]);
-  // Shape points are [forward, up].
-  if(id==='n'){
-   // Sword: wrapped grip, swept guard and a long split blade with a glowing core.
-   rod(.032,.26,dark,0,-.02);
-   for(let i=0;i<6;i++)part(new THREE.TorusGeometry(.035,.007,8,18),metal,[0,0,-.12+i*.04]);
-   part(new THREE.OctahedronGeometry(.055),glow,[0,0,-.18]);
-   part(flat([[.11,-.13],[.19,-.1],[.15,0],[.19,.1],[.11,.13],[.09,0]],.05,.008),metal,[0,0,0]);
-   for(const k of [-1,1])part(flat([[.16,k*.022],[.19,k*.066],[.68,k*.05],[.9,0],[.66,k*.018]],.016,.008),steel,[0,0,0]);
-   part(flat([[.16,-.014],[.68,-.01],[.76,0],[.68,.01],[.16,.014]],.012,.003),glow,[0,0,0]);
-  }else{
-   // Rail rifle: angled body, twin rails, charge coils, scope and grip.
-   part(flat([[-.2,-.02],[-.16,.12],[.2,.13],[.32,.08],[.3,-.01],[.06,-.02],[.02,-.06],[-.08,-.02]],.11,.012),dark,[0,0,0]);
-   part(flat([[-.06,0],[.02,0],[-.01,-.17],[-.09,-.16]],.06,.01),metal,[0,0,0]);
-   part(flat([[.1,-.02],[.2,-.02],[.21,-.13],[.11,-.13]],.07,.01),metal,[0,0,0]);
-   for(const y of [.025,.1])part(new THREE.BoxGeometry(.05,.026,.56),steel,[0,y,.56]);
-   rod(.014,.54,glow,.062,.56);
-   for(let i=0;i<5;i++)part(new THREE.TorusGeometry(.062,.012,8,20),metal,[0,.062,.37+i*.1]);
-   rod(.035,.22,metal,.18,.02);rod(.026,.008,glow,.18,.134);
-   for(const x of [-.064,.064])part(new THREE.BoxGeometry(.006,.022,.22),glow,[x,.06,.02]);
-  }
+ const colors={worker:0xffa33c,uzi:0xb56cff,n:0xffd34f,v:0xff5d9a,j:0xff8ba8,doll:0xff526d,cyn:0xf2bd45,tessa:0x8df5ff};
+ const accent=colors[id]||0x75e8f2;
+ const dark=new THREE.MeshStandardMaterial({color:0x151c2a,metalness:.68,roughness:.32});
+ const steel=new THREE.MeshStandardMaterial({color:0xbfcbd5,metalness:.82,roughness:.24});
+ const pale=new THREE.MeshStandardMaterial({color:0xe8edf2,metalness:.38,roughness:.3});
+ const trim=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.85,metalness:.3,roughness:.24});
+ const gold=new THREE.MeshStandardMaterial({color:0xd6a83e,metalness:.72,roughness:.28});
+ const pink=new THREE.MeshStandardMaterial({color:0xff4e9b,emissive:0x6b123d,emissiveIntensity:.4,metalness:.35,roughness:.3});
+ const part=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;group.add(m);return m};
+ const box=(mat,pos,size)=>part(new THREE.BoxGeometry(...size),mat,pos);
+ const rod=(r,len,mat,z,y=0)=>part(new THREE.CylinderGeometry(r,r,len,10),mat,[0,y,z],[Math.PI/2,0,0]);
+ const ring=(r,t,mat,z,y=0)=>part(new THREE.TorusGeometry(r,t,7,16),mat,[0,y,z]);
+ const profile=(points,depth,mat,bevel=.008)=>{const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))shape.lineTo(p[0],p[1]);shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1,curveSegments:5});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return part(geo,mat,[0,0,0])};
+ const grip=(z=-.08,mat=dark)=>{rod(.035,.23,mat,z);for(let k=0;k<5;k++)ring(.037,.006,steel,z-.085+k*.042)};
+ const muzzle=(z,y=0,mat=steel,r=.052)=>{rod(r,.08,mat,z,y);ring(r*.88,.009,trim,z+.045,y)};
+ const gunBody=(width,length,mat)=>box(mat,[0,.12,length*.28],[width,.17,length*.72]);
+ if(id==='worker'){
+  gunBody(.22,.62,dark);box(new THREE.MeshStandardMaterial({color:0xd98a2e,metalness:.35,roughness:.35}),[0,.17,.19],[.17,.12,.28]);box(steel,[0,.25,.17],[.12,.045,.36]);box(trim,[0,.035,.08],[.12,.16,.13]);box(dark,[0,-.09,.09],[.105,.25,.12]);muzzle(.56,.12,trim,.055);for(let x of [-.07,.07])box(trim,[x,.04,.16],[.018,.035,.17]);box(steel,[0,.29,-.02],[.15,.045,.12]);
+ }else if(id==='uzi'){
+  gunBody(.25,.9,dark);box(new THREE.MeshStandardMaterial({color:0x673c9c,metalness:.5,roughness:.3}),[0,.17,.22],[.2,.13,.48]);box(trim,[0,.27,.2],[.08,.035,.55]);box(dark,[0,.12,-.24],[.28,.18,.16]);box(dark,[0,-.08,.1],[.11,.27,.14]);box(steel,[0,.32,.1],[.07,.045,.18]);rod(.022,.55,trim,.53,.17);for(let k=0;k<5;k++)ring(.075,.014,trim,.18+k*.095,.17);muzzle(.72,.17,steel,.064);box(trim,[0,.015,.24],[.12,.035,.3]);
  }else if(id==='n'){
-  // N carries a bright, compact worker-sword with a guarded hilt.
-  part(new THREE.BoxGeometry(.055,.08,.12),metal,[0,.15,.02]);
-  part(new THREE.CylinderGeometry(.018,.045,.58,7),glow,[0,.18,.43],[Math.PI/2,0,0]);
-  part(new THREE.ConeGeometry(.045,.2,7),metal,[0,.18,.82],[Math.PI/2,0,0]);
-  part(new THREE.BoxGeometry(.32,.055,.08),glow,[0,.15,.02]);
- }else if(id==='v'&&visual==='default'){
-  // Combat knife: wrapped grip, curved crossguard and a bevelled blade with a glowing edge.
-  group.clear();
-  const steel=new THREE.MeshStandardMaterial({color:0xcfd8e3,metalness:.85,roughness:.2,emissive:0x1a2028});
-  const flat=(points,depth,bevel)=>{const s=new THREE.Shape();s.moveTo(...points[0]);for(const p of points.slice(1))p.length===4?s.quadraticCurveTo(...p):s.lineTo(...p);const geo=new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:2,curveSegments:16});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return geo;};
-  // Shape points are [along the blade, up].
-  part(new THREE.CylinderGeometry(.032,.036,.22,16),dark,[0,0,-.01],[Math.PI/2,0,0]);
-  for(let i=0;i<5;i++)part(new THREE.TorusGeometry(.036,.007,8,20),metal,[0,0,-.09+i*.04]);
-  part(new THREE.SphereGeometry(.042,16,12),metal,[0,0,-.14]);
-  part(flat([[.1,-.09],[.14,-.09],[.13,0,.16,.09],[.12,.09],[.09,0,.1,-.09]],.045,.008),metal,[0,0,0]);
-  part(flat([[.13,-.045],[.46,-.05],[.58,-.04,.66,.035],[.5,.045],[.13,.045]],.014,.01),steel,[0,0,0]);
-  part(flat([[.16,-.062],[.46,-.067],[.58,-.057,.66,.035],[.55,-.035,.46,-.047],[.16,-.042]],.01,.003),glow,[0,0,0]);
-  for(const side of [-1,1])part(new THREE.BoxGeometry(.004,.012,.3),dark,[side*.019,.012,.3]);
+  gunBody(.2,.55,dark);box(gold,[0,.2,.2],[.18,.12,.3]);box(trim,[0,.27,.15],[.12,.045,.24]);box(dark,[0,-.09,.05],[.11,.25,.13]);box(gold,[0,.31,.03],[.24,.045,.08]);rod(.024,.34,steel,.49,.17);for(let k=0;k<4;k++)ring(.065,.012,steel,.29+k*.07,.17);muzzle(.57,.17,trim,.06);box(trim,[0,.02,.18],[.035,.035,.26]);
+ }else if(id==='j'){
+  gunBody(.2,.58,pale);box(dark,[0,.22,.18],[.22,.11,.43]);box(pink,[0,.29,.2],[.11,.025,.39]);box(dark,[0,-.09,.05],[.12,.25,.13]);box(steel,[0,.04,.13],[.17,.035,.22]);box(steel,[0,.32,.02],[.09,.04,.12]);muzzle(.55,.14,pink,.045);for(let k=0;k<3;k++)box(dark,[.105,.17,.04+k*.1],[.018,.055,.035]);
+ }else if(id==='v'){
+  grip(-.12,dark);profile([[.02,-.045],[.13,-.065],[.22,-.025],[.55,-.01],[.66,.045],[.52,.055],[.34,.04],[.2,.025],[.1,.06]],.045,steel,.01);profile([[.12,.005],[.48,.012],[.61,.04],[.32,.025]],.012,pale,.002);box(pink,[0,0,-.18],[.095,.075,.09]);for(let k=0;k<4;k++)box(steel,[0,.06,.2+k*.075],[.065,.025,.025]);ring(.045,.012,pink,-.2);
  }else if(id==='doll'){
-  // Doll's crimson ritual dagger.
-  part(new THREE.BoxGeometry(.24,.045,.07),glow,[0,.14,.04]);
-  part(new THREE.BoxGeometry(.07,.05,.46),metal,[0,.15,.31]);
-  part(new THREE.ConeGeometry(.055,.2,5),glow,[0,.15,.64],[Math.PI/2,0,0]);
+  grip(-.12,dark);profile([[.03,-.06],[.16,-.08],[.28,-.02],[.42,.045],[.6,.1],[.76,.16],[.67,.07],[.5,.015],[.34,-.025],[.18,-.015]],.04,steel,.012);profile([[.18,-.025],[.39,.015],[.58,.07],[.72,.135],[.54,.08],[.36,.035]],.018,pink,.004);profile([[.05,-.12],[.1,-.02],[.13,.1],[.07,.13],[.015,.02]],.07,gold,.008);ring(.05,.012,gold,-.17);part(new THREE.OctahedronGeometry(.045),pink,[0,0,-.23]);
  }else if(id==='cyn'){
-  // Cyn's orange segmented Solver blade.
-  part(new THREE.BoxGeometry(.12,.07,.12),dark,[0,.14,.04]);
-  for(let k=0;k<4;k++)part(new THREE.ConeGeometry(.075,.22,6),glow,[0,.15,.2+k*.16],[Math.PI/2,0,0]);
-  part(new THREE.TorusGeometry(.12,.025,6,12),glow,[0,.15,.08],[Math.PI/2,0,0]);
- }else if(id==='tessa'){
-  // Tessa's signature white raygun: compact white casing, luminous barrel and sight.
-  part(new THREE.BoxGeometry(.2,.17,.62),dark,[0,.16,.28]);
-  part(new THREE.BoxGeometry(.22,.13,.48),glow,[0,.27,.31]);
-  part(new THREE.BoxGeometry(.1,.1,.72),metal,[0,.2,.35]);
-  part(new THREE.CylinderGeometry(.075,.075,.18,12),glow,[0,.2,.7],[Math.PI/2,0,0]);
-  part(new THREE.BoxGeometry(.1,.22,.16),dark,[0,-.08,.08]);
-  part(new THREE.BoxGeometry(.28,.055,.16),glow,[0,.38,.18]);
-  part(new THREE.SphereGeometry(.055,10,8),glow,[0,.2,.79]);
+  grip(-.12,dark);profile([[.04,-.06],[.22,-.08],[.42,-.045],[.63,.015],[.76,.14],[.7,.18],[.58,.09],[.39,.035],[.22,.02]],.05,dark,.012);profile([[.18,-.035],[.38,-.01],[.59,.05],[.68,.13],[.55,.07],[.35,.025]],.012,gold,.003);for(let k=0;k<5;k++)part(new THREE.SphereGeometry(.014,7,6),gold,[0,.015,.22+k*.095]);profile([[.03,-.13],[.1,-.13],[.13,.13],[.07,.13]],.06,gold,.006);
  }else{
-  // Uzi gets a long purple railgun; J a precise red-accent sidearm; worker a cyan blaster.
-  const isUzi=id==='uzi', isJ=id==='j';
-  const length=isUzi?.78:.48, accent=isUzi?glow:isJ?glow:glow;
-  part(new THREE.BoxGeometry(isUzi?.2:.16,.14,length),dark,[0,.16,length*.34]);
-  part(new THREE.BoxGeometry(.07,.07,length*.92),metal,[0,.25,length*.34]);
-  part(new THREE.BoxGeometry(.045,.045,length*.86),accent,[0,.25,length*.36+.015]);
-  part(new THREE.BoxGeometry(.11,.22,.12),dark,[0,-.08,.05]);
-  part(new THREE.CylinderGeometry(.035,.035,.16,8),accent,[0,.16,length*.78],[Math.PI/2,0,0]);
-  if(isUzi){part(new THREE.BoxGeometry(.28,.08,.2),glow,[0,.34,.13]);part(new THREE.BoxGeometry(.08,.22,.12),metal,[0,-.12,.28]);}
-  if(isJ){part(new THREE.BoxGeometry(.2,.07,.12),glow,[0,.27,.08]);}
+  gunBody(.23,.66,pale);box(steel,[0,.21,.18],[.18,.12,.38]);box(trim,[0,.29,.19],[.055,.035,.48]);box(dark,[0,-.09,.05],[.11,.25,.13]);box(pale,[0,.34,.04],[.24,.055,.13]);rod(.025,.3,steel,.52,.17);for(let k=0;k<3;k++)ring(.06,.012,steel,.28+k*.075,.17);muzzle(.62,.17,trim,.052);part(new THREE.ConeGeometry(.11,.2,5),pale,[0,.2,.68],[Math.PI/2,0,0]);for(let x of [-.11,.11])box(trim,[x,.12,.12],[.018,.09,.22]);
  }
- // Unlocked variants get their own unmistakable silhouette while retaining
- // the character's signature glow color.
- if(visual!=='default'){
-  if(['spear','lance','greatblade','scythe'].includes(visual)){
-   const long=visual==='spear'||visual==='lance';
-   part(new THREE.CylinderGeometry(.025,.04,long?.95:.62,7),metal,[0,.12,long?.38:.3],[Math.PI/2,0,0]);
-   if(visual==='scythe')part(new THREE.TorusGeometry(.32,.055,6,12,Math.PI*1.12),glow,[.2,.2,.58],[Math.PI/2,0,Math.PI/2]);
-   else part(new THREE.ConeGeometry(long?.1:.16,long?.42:.48,5),glow,[0,.17,long?.95:.72],[Math.PI/2,0,0]);
-  }else if(visual==='twins'||visual==='claws'){
-   for(const side of [-1,1])part(new THREE.ConeGeometry(.075,.48,5),glow,[side*.14,.12,.38],[Math.PI/2,0,side*.18]);
-  }else if(visual==='orb'){
-   part(new THREE.SphereGeometry(.2,12,10),glow,[0,.2,.43]);
-   part(new THREE.TorusGeometry(.28,.035,6,16),glow,[0,.2,.43],[0,0,0]);
-  }else{
-   const wide=visual==='shotgun'||visual==='cannon';
-   part(new THREE.BoxGeometry(wide?.27:.18,.18,visual==='sniper'?.95:wide?.7:.82),dark,[0,.16,.42]);
-   part(new THREE.BoxGeometry(wide?.2:.09,.07,.78),glow,[0,.28,.46]);
-   if(visual==='sniper')part(new THREE.CylinderGeometry(.045,.045,.28,8),glow,[0,.34,.18],[Math.PI/2,0,0]);
-   if(visual==='cannon')part(new THREE.CylinderGeometry(.12,.16,.38,10),metal,[0,.16,.88],[Math.PI/2,0,0]);
-  }
- }
- group.position.set(0,-.62,.16);
- group.rotation.x=-.18;
- group.scale.setScalar(id==='uzi'?1.08:1);
- return group;
+ group.position.set(0,-.62,.16);group.rotation.x=-.18;group.scale.setScalar(id==='uzi'?1.08:1);return group;
 }
 const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:"N's Blaster",v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade',tessa:'White Raygun'};
 // Starting-weapon locker. Each drone has its own color-coded unlock tree.
