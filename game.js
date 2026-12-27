@@ -569,7 +569,7 @@ function updateEffects(dt){
  if(specialCooldown>0){specialCooldown=Math.max(0,specialCooldown-dt);updateSlots()}
 }
 // Each drone type takes more from one kind of attack and less from another.
-const MATCHUPS={crawler:{melee:1.4,ranged:.8},sentry:{ranged:1.4,melee:.8},brute:{skill:1.5,ranged:.75},boss:{}};
+const MATCHUPS={crawler:{melee:1.4,ranged:.8},sentry:{ranged:1.4,melee:.8},brute:{skill:1.5,ranged:.75},boss:{},'eldritch-j':{}};
 function hurt(e,damage,source='skill',exact=false){
  if(!e.alive)return;
  const factor=exact?1:(MATCHUPS[e.type][source]||1),amount=Math.max(0,Math.round(damage*factor*(exact?1:powerBonus())));
@@ -1266,7 +1266,7 @@ function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringi
 let inMenu=true,lastLook=-10;
 const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter');
 // Each enemy type has its own shape, toughness, speed and bite.
-const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15}};
+const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'eldritch-j':{hp:0,speed:2.25,damage:18}};
 // A box with softened edges: pull each corner in, then push it back out along a curve.
 function roundedBox(w,h,d){
  const r=Math.min(w,h,d)*.42,geo=new THREE.BoxGeometry(w,h,d,6,6,6),pos=geo.attributes.position,normal=geo.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),half=new THREE.Vector3(w/2-r,h/2-r,d/2-r),low=half.clone().negate();
@@ -1345,6 +1345,14 @@ function makeEnemy(type,variant='standard'){
   for(const x of [-.38,.38]){const leg=new THREE.Group();leg.position.set(x,.8,0);g.add(leg);legs.push(leg);add(leg,B(.34,.8,.4),mats.dark,0,-.35,0);add(leg,B(.46,.18,.6),hull,0,-.71,.08)}
   add(body,B(1.3,.95,.8),hull,0,1.35,0);add(body,B(1.34,.12,.84),mats.yellow,0,1.05,0);add(body,B(.5,.34,.4),mats.dark,0,2,.1);add(body,B(.36,.08,.05),eye,0,2,.32);
   for(const x of [-1,1]){add(body,S(.3),mats.metal,x*.8,1.7,0);add(body,B(.3,1,.34),mats.dark,x*.9,1.15,.1);add(body,B(.46,.46,.52),hull,x*.9,.55,.18)}
+ }else if(type==='eldritch-j'){
+  // Eldritch J: long centipede-like Solver body with a raised head and many grasping limbs.
+  for(let i=0;i<7;i++){const z=.95-i*.48,r=.34+(i===0?.08:0);add(body,S(r),i%2?mats.dark:hull,0,1.05-i*.035,z).scale.set(1,.92,1.25);}
+  add(body,S(.46),hull,0,1.38,1.28).scale.set(1.05,.9,1.05);
+  add(body,S(.22),eye,0,1.43,1.68);for(const x of [-.22,.22])add(body,S(.085),eye,x,1.57,1.57);
+  for(let i=0;i<6;i++){const z=.72-i*.48;for(const side of [-1,1]){const limb=new THREE.Group();limb.position.set(side*.2,1.0,z);body.add(limb);legs.push(limb);add(limb,K(.09,.68),mats.dark,side*.28,-.18,0,0,0,side*.75);add(limb,K(.065,.42),hull,side*.52,-.52,.05,0,0,side*.35);add(limb,K(.045,.26),mats.red,side*.66,-.78,.1,0,0,side*.2);}}
+  for(let i=0;i<4;i++){const z=.2-i*.48;const tail=add(body,K(.07,.68),mats.red,(i%2?-.18:.18),1.25,z,0,0,(i%2?-.5:.5));tail.scale.set(.8,1.15,1);}
+  const core=add(body,new THREE.IcosahedronGeometry(.3,1),mats.red,0,1.16,-.45);core.userData.eldritchCore=true;
  }else{
   spiderLegs(8,1.2,1.3);add(body,S(.85),hull,0,1.35,-.25).scale.set(1,.7,1.25);add(body,C(.32,.5,1),mats.dark,0,2,.35,.35);add(body,S(.42),hull,0,2.65,.55);
   add(body,S(.17),eye,0,2.68,.93);for(const x of [-.24,.24])add(body,S(.07),eye,x,2.8,.86);
@@ -1402,13 +1410,13 @@ async function attachCloudEnemy(group,type){
  if(u.solverHalo)u.solverHalo.visible=false;if(u.solverCore)u.solverCore.visible=false;
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
- const targetHeight=type==='crawler'?1.15:type==='sentry'?2.0:type==='brute'?2.5:3.0;
+ const targetHeight=type==='crawler'?1.15:type==='sentry'?2.0:type==='brute'?2.5:type==='eldritch-j'?3.6:3.0;
  const scale=targetHeight/(size.y||Math.max(size.x,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  group.add(root);u.cloudEnemyModel=root;
 }
-const enemies=[];function addEnemy(x,z,boss=false){const type=boss?'boss':['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
+const enemies=[];function addEnemy(x,z,boss=false){const type=boss?(MAP.cynBoss?'boss':'eldritch-j'):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?1.28:1),damage:kind.damage*(boss?1.55:1),phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z)});}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));addEnemy(...MAP.boss,true);
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
