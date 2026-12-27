@@ -670,7 +670,7 @@ function updateEnemy(e,dt){
   const ratio=e.hp/e.maxHp,phase=(MAP.cynBoss||e.type==='forgotten-worker')?(ratio<=.34?3:ratio<=.68?2:1):(ratio<=.5?2:1);
   if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:e.type==='forgotten-worker'?1.16:1.18;e.damage*=MAP.cynBoss?1.22:e.type==='forgotten-worker'?1.18:1.12;e.slam=1;if(e.type==='solver-stalker')e.stalkerCooldown=1.2;if(e.type==='forgotten-worker')e.forgottenCooldown=.8;if(e.type==='forgotten-worker')e.forgottenCooldown=.8;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':e.type==='solver-stalker'?'THE STALKER IS HUNTING FASTER':e.type==='forgotten-worker'?'FORGOTTEN WORKER — MUTATION PHASE '+phase:'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
   e.slam-=dt;const attackRange=MAP.cynBoss?16:13;
-  if(e.type!=='solver-stalker'&&e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
+  if(e.type!=='solver-stalker'&&e.type!=='forgotten-worker'&&e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
  }
  to.normalize();const moving=d>2.3;if(moving)e.mesh.position.addScaledVector(to,e.speed*dt);
  e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,moving?1:0);assets.setState(e.mesh,moving?'walk':'idle');
@@ -678,7 +678,7 @@ function updateEnemy(e,dt){
 }
 function updateBossBar(){
  const b=enemies.find(e=>e.boss&&e.alive&&e.engaged);$('bossBar').classList.toggle('hidden',!b);if(!b)return;
- $('bossName').textContent=(b.type==='solver-stalker'?'SOLVER STALKER':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
+ $('bossName').textContent=(b.type==='solver-stalker'?'SOLVER STALKER':b.type==='forgotten-worker'?'THE FORGOTTEN WORKER':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
 }
 function useSpecial(){
  if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;
