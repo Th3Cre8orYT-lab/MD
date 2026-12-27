@@ -694,7 +694,7 @@ function updateEnemy(e,dt){
 }
 function updateBossBar(){
  const b=enemies.find(e=>e.boss&&e.alive&&e.engaged);$('bossBar').classList.toggle('hidden',!b);if(!b)return;
- $('bossName').textContent=(b.type==='solver-stalker'?'SOLVER STALKER':b.type==='forgotten-worker'?'THE FORGOTTEN WORKER':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
+ $('bossName').textContent=(b.type==='solver-stalker'?'SOLVER STALKER':b.type==='forgotten-worker'?'THE FORGOTTEN WORKER':b.type==='eldritch-j'?'ELDRITCH J':MAP.cynBoss?'CYN':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
 }
 function useSpecial(){
  if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;
@@ -1498,7 +1498,7 @@ function animateEnemy(mesh,time,move){
 function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
 
 async function attachCloudEnemy(group,type){
- const gltf=await latestCloudGLTF('enemies',type);if(!gltf||!group.parent)return;
+ const gltf=await latestCloudGLTF('enemies',type);if(!gltf||!group.parent||group.userData.custom)return;
  const u=group.userData;
  // Keep the procedural rig hidden as a safe fallback while preserving its combat hit/flash data.
  if(u.body)u.body.visible=false;
@@ -1512,7 +1512,7 @@ async function attachCloudEnemy(group,type){
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
  group.add(root);u.cloudEnemyModel=root;
 }
-const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);if(boss)g.scale.setScalar(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.42,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
+const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);g.scale.setScalar(boss?(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35):.72);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.42,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
 
 MAP.enemies.forEach(([x,z])=>addEnemy(x,z));
 // Exactly one boss entity is created for this run; the Lone Worker is one of the random choices.
