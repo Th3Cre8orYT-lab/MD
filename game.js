@@ -1790,6 +1790,23 @@ function coopClose(role){
  else if(wasGuest){gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();$('coopLost').classList.remove('hidden')}
 }
 net=createCoop({onStatus:coopStatus,onOpen:coopOpen,onData:coopData,onClose:coopClose});
+function loadTurnSettings(){
+ try {
+  const saved=JSON.parse(localStorage.getItem('copper9-turn-credentials')||'null');
+  if(saved){$('turnUsername').value=saved.username||'';$('turnPassword').value=saved.credential||'';$('turnStatus').textContent='TURN credentials are saved on this device.';}
+ }catch(e){}
+}
+$('turnSave').onclick=()=>{
+ const username=$('turnUsername').value.trim(),credential=$('turnPassword').value;
+ if(!username||!credential){$('turnStatus').textContent='Enter both the TURN username and password.';return;}
+ try{localStorage.setItem('copper9-turn-credentials',JSON.stringify({username,credential}));$('turnStatus').textContent='Saved privately on this device. Rejoin co-op to use the TURN relay.';toast('TURN SETTINGS SAVED');}
+ catch(e){$('turnStatus').textContent='Could not save on this device. Check browser storage settings.';}
+};
+$('turnClear').onclick=()=>{
+ try{localStorage.removeItem('copper9-turn-credentials');}catch(e){}
+ $('turnUsername').value='';$('turnPassword').value='';$('turnStatus').textContent='Saved TURN credentials cleared from this device.';toast('TURN SETTINGS CLEARED');
+};
+loadTurnSettings();
 $('coopHost').onclick=()=>net.host();
 $('coopJoin').onclick=()=>net.join($('coopCode').value);
 $('coopLeave').onclick=()=>{net.leave();removeFriend()};
