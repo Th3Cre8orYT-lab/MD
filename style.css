@@ -307,3 +307,10 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
 @media (pointer:coarse){#joystick.joystick{display:block!important;box-sizing:border-box!important;flex:0 0 100px!important;width:100px!important;height:100px!important;min-width:100px!important;min-height:100px!important;max-width:100px!important;max-height:100px!important;aspect-ratio:1/1!important;border-radius:50%!important;transform:none!important;}}
 #joystick.joystick{border-radius:50%!important;}
 #joystick #stick{position:absolute!important;width:43px!important;height:43px!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%);}
+
+
+/* Draw the joystick range as its own fixed circle so flex sizing cannot stretch the outline. */
+#joystick.joystick{position:relative!important;box-sizing:border-box!important;flex:0 0 100px!important;width:100px!important;height:100px!important;min-width:100px!important;max-width:100px!important;min-height:100px!important;max-height:100px!important;aspect-ratio:1/1!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important;}
+#joystick.joystick::before{content:"";position:absolute;left:50%;top:50%;width:100px;height:100px;box-sizing:border-box;border:1px solid #8bddeb88;border-radius:50%;background:#07152388;transform:translate(-50%,-50%);pointer-events:none;}
+#joystick.joystick #stick{position:absolute!important;left:50%!important;top:50%!important;width:43px!important;height:43px!important;margin:0!important;border-radius:50%!important;transform:translate(-50%,-50%);}
+@media(orientation:landscape) and (max-height:500px){#joystick.joystick{flex-basis:82px!important;width:82px!important;height:82px!important;min-width:82px!important;max-width:82px!important;min-height:82px!important;max-height:82px!important;}#joystick.joystick::before{width:82px;height:82px;}}
