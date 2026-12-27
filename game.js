@@ -10,6 +10,7 @@ try {
 
 import { createLab } from './lab.js?v=3';
 import { createWeaponLab } from './weaponlab.js?v=3';
+import { createEnemyLab } from './enemyLab.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
@@ -1684,10 +1685,12 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
 // Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
 const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,animateCloud:updateCloudProceduralAnimation,SKINS,WEAPON_SHOP});
 const weaponLab=createWeaponLab({THREE,renderer,home:$('game'),loadWeaponModel:id=>latestCloudGLTF('weapons',id)});
+const enemyLab=createEnemyLab({THREE,renderer,home:$('game'),loadEnemyModel:id=>latestCloudGLTF('enemies',id)});
 $('animLabBtn')?.addEventListener('click',lab.open);
 $('weaponLabBtn')?.addEventListener('click',weaponLab.open);
-addEventListener('copper9:owner-lost',()=>{lab.close();weaponLab.close()});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(weaponLab.active){weaponLab.frame(dt);return}if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
+$('enemyLabBtn')?.addEventListener('click',enemyLab.open);
+addEventListener('copper9:owner-lost',()=>{lab.close();weaponLab.close();enemyLab.close()});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(enemyLab.active){enemyLab.frame(dt);return}if(weaponLab.active){weaponLab.frame(dt);return}if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 function saveRun(checkpoint=true){
  progress.run={level,xp,scrap};
