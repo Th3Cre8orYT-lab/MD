@@ -598,7 +598,7 @@ function hurt(e,damage,source='skill',exact=false){
  finishHit(e);
 }
 function finishHit(e){
- if(e.hp<=0){e.alive=false;e.mesh.visible=false;clearWarning(e);kills++;sfx('kill');if(e.boss){bossDown=true;if(MAP.theme==='elliott'){progress.tessaUnlocked=true;progress.skin='tessa';saveProgress();const tb=document.querySelector('[data-skin="tessa"]');if(tb)tb.hidden=false;toast('SECRET CLEARED - TESSA UNLOCKED!');}}else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
+ if(e.hp<=0){e.alive=false;e.mesh.visible=false;clearWarning(e);kills++;sfx('kill');if(e.boss){bossDown=enemies.filter(other=>other.boss&&other.alive).length===0;if(MAP.theme==='elliott'){progress.tessaUnlocked=true;progress.skin='tessa';saveProgress();const tb=document.querySelector('[data-skin="tessa"]');if(tb)tb.hidden=false;toast('SECRET CLEARED - TESSA UNLOCKED!');}}else dropLoot(e.mesh.position);gainXP(e.boss?180:45);net.send({t:'xp',n:e.boss?180:45});toast(e.boss?'THREAT NEUTRALIZED — BOSS DOWN':'HOSTILE DISMANTLED');updateQuest();saveRun();hud()}
 }
 const floatPoint=new THREE.Vector3();
 function floatText(pos,text,kind=''){
