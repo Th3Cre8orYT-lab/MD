@@ -17,6 +17,21 @@ async function loadIceServers() {
       if (!Array.isArray(servers) || !servers.length) throw new Error('TURN service returned no ICE servers');
       return servers;
     }
+    // Credentials are entered by each player in the co-op menu and kept only
+    // in that browser's local storage; never publish them in the repository.
+    try {
+      const saved = JSON.parse(localStorage.getItem('copper9-turn-credentials') || 'null');
+      if (saved?.username && saved?.credential) {
+        return [
+          { urls: 'stun:stun.relay.metered.ca:80' },
+          { urls: [
+            'turn:global.relay.metered.ca:80',
+            'turn:global.relay.metered.ca:80?transport=tcp',
+            'turns:global.relay.metered.ca:443?transport=tcp'
+          ], username: saved.username, credential: saved.credential }
+        ];
+      }
+    } catch (e) { console.warn('Saved TURN settings could not be read:', e); }
     if (Array.isArray(window.COPPER9_ICE_SERVERS) && window.COPPER9_ICE_SERVERS.length) {
       return window.COPPER9_ICE_SERVERS;
     }
