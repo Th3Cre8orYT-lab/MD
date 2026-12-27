@@ -32,7 +32,7 @@ async function attachCloudWeapon(anchor,id){
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.clear();anchor.add(root);
 }
 async function attachCloudCharacter(id,target){
- const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf||u.cloudModelToken!==token||!target.parent)return;
+ const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;const gltf=await latestCloudGLTF('characters',id);if(!gltf){if(u.cloudModelToken===token)attachCloudWeapon(u.heldWeapon,equippedWeaponId(id));return;}if(u.cloudModelToken!==token||!target.parent)return;
  if(u.cloudCharacter)u.cloudCharacter.removeFromParent();if(u.cloudHidden)u.cloudHidden.forEach(([o,v])=>o.visible=v);
  const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=2.55/(Math.max(size.x,size.y,size.z)||1);
  root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
