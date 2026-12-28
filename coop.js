@@ -66,27 +66,120 @@ function loadPeer() {
   });
 }
 
-export function createCoop({ onStatus, onOpen, onData, onClose }) {
-  let peer = null, conn = null, timer = null, retry = null;
+// A tab keeps the same id across reloads, so the host can tell a returning friend from a stranger.
+function tabId() {
+  const fresh = Math.random().toString(36).slice(2, 10);
+  try { const kept = sessionStorage.getItem('copper9-tab'); if (kept) return kept; sessionStorage.setItem('copper9-tab', fresh); } catch (e) {}
+  return fresh;
+}
+
+export function createCoop({ onStatus, onOpen, onData, onClose, relay }) {
+  let peer = null, conn = null, timer = null, retry = null, room = null;
   const net = { role: null, connected: false };
+  const who = tabId();
+
+  // A connection that passes messages through the online service. It looks like a
+  // PeerJS connection to the rest of this file, and works when two phones can't connect directly.
+  function relayConn(channel, other) {
+    const handlers = {}, last = {};
+    let heard = Date.now();
+    const post = m => channel.send({ type: 'broadcast', event: 'c9', payload: { ...m, from: who, to: other } });
+    const beat = setInterval(() => { if (Date.now() - heard > 30000) c.close(); else post({ k: 'p' }); }, 3000);
+    const c = {
+      who: other, open: false,
+      on: (name, fn) => { handlers[name] = fn; },
+      send: d => {
+        // Positions and world updates go often; space them out so the service keeps up.
+        if (d.t === 'me' || d.t === 'world') { if (Date.now() - (last[d.t] || 0) < 140) return; last[d.t] = Date.now(); }
+        post({ k: 'd', d });
+      },
+      opened: () => { c.open = true; handlers.open?.(); },
+      receive: m => { heard = Date.now(); if (m.k === 'd') handlers.data?.(m.d); else if (m.k === 'bye') c.close(true); },
+      close: quiet => {
+        clearInterval(beat);
+        if (!c.open) return;
+        if (quiet !== true) post({ k: 'bye' });
+        c.open = false;
+        handlers.close?.();
+      }
+    };
+    return c;
+  }
+
+  function openRoom(code, onMessage, onReady) {
+    const channel = relay.channel('c9-room-' + code);
+    room = channel;
+    channel.on('broadcast', { event: 'c9' }, ({ payload: m }) => { if (room === channel && m) onMessage(m, channel); })
+      .subscribe(state => { if (state === 'SUBSCRIBED' && room === channel) onReady?.(channel); });
+  }
+
+  function hostRelay(code) {
+    if (!relay) return;
+    openRoom(code, (m, channel) => {
+      if (m.k !== 'hi') { if (conn?.receive && conn.who === m.from && m.to === who) conn.receive(m); return; }
+      if (conn && conn.who !== m.from && conn.open) return;
+      if (conn?.receive && conn.who === m.from && conn.open) return;
+      const old = conn;
+      conn = null;
+      old?.close();
+      const c = relayConn(channel, m.from);
+      wire(c);
+      channel.send({ type: 'broadcast', event: 'c9', payload: { k: 'ok', from: who, to: m.from } });
+      c.opened();
+    });
+  }
+
+  function joinRelay(code) {
+    if (net.role !== 'guest' || room) return;
+    clearTimeout(timer);
+    const p = peer;
+    peer = conn = null;
+    p?.destroy();
+    onStatus('Direct connection blocked. Trying the backup route…');
+    let asking = null;
+    openRoom(code, m => {
+      if (m.to !== who) return;
+      if (m.k === 'ok' && !conn) {
+        clearInterval(asking);
+        const c = relayConn(room, m.from);
+        wire(c);
+        c.opened();
+      } else if (conn?.receive && conn.who === m.from) conn.receive(m);
+    }, channel => {
+      let tries = 0;
+      const ask = () => {
+        if (room !== channel || conn) { clearInterval(asking); return; }
+        if (++tries > 15) { clearInterval(asking); stop('Could not reach the host. Both refresh the game and try again.'); return; }
+        channel.send({ type: 'broadcast', event: 'c9', payload: { k: 'hi', from: who } });
+      };
+      asking = setInterval(ask, 2000);
+      ask();
+    });
+    timer = setTimeout(() => { if (!net.connected) stop('Could not reach the online service. Check your internet and try again.'); }, 45000);
+  }
 
   function stop(message) {
     clearTimeout(timer);
     clearTimeout(retry);
     net.ready = false;
     const p = peer;
-    peer = conn = null;
+    const c = conn, r = room;
+    peer = conn = room = null;
     net.role = null;
     net.connected = false;
+    c?.close?.();
+    if (r) setTimeout(() => relay.removeChannel(r), 300);
     p?.destroy();
     if (message) onStatus(message);
   }
 
   function wire(c) {
     conn = c;
+    let opened = false;
     c.on('open', () => {
       if (conn !== c) return;
       clearTimeout(timer);
+      opened = true;
       net.connected = true;
       onStatus('Connected! Both players are online.');
       onOpen();
@@ -95,6 +188,9 @@ export function createCoop({ onStatus, onOpen, onData, onClose }) {
     const lost = () => {
       if (conn !== c) return;
       const role = net.role;
+      // Never got through: the two networks can't talk directly, so use the backup route.
+      if (!opened && role === 'guest' && relay) { joinRelay(net.code); return; }
+      if (!opened) { conn = null; return; }
       conn = null;
       net.connected = false;
       clearTimeout(timer);
@@ -130,12 +226,21 @@ export function createCoop({ onStatus, onOpen, onData, onClose }) {
     if (!await start('host')) return;
     const code = wanted || Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
     peer = new window.Peer(PREFIX + code, peerOptions(await loadIceServers()));
+    hostRelay(code);
     net.code = code;
     peer.on('open', () => (net.ready = true) && onStatus(`Room code: ${code}. Send this to your friend in the other house, then both start the game.`, code));
-    peer.on('connection', c => { if (conn) c.on('open', () => c.close()); else { wire(c); timer = setTimeout(() => { if (!net.connected) stop('Connection timed out. A TURN relay may be needed on one or both networks.'); }, 30000); } });
+    peer.on('connection', c => {
+      c.who = c.metadata?.who;
+      // The same friend coming back after a reload replaces their old connection.
+      if (conn && (!c.who || conn.who !== c.who)) { c.on('open', () => c.close()); return; }
+      const old = conn;
+      conn = null;
+      old?.close();
+      wire(c);
+    });
     peer.on('error', e => {
       if (e?.type === 'unavailable-id' && wanted && tries > 0) { stop(); retry = setTimeout(() => net.host(wanted, tries - 1), 2500); return; }
-      if (!net.connected) stop(e?.type === 'unavailable-id' ? 'That room code is already in use. Host again for a new code.' : 'Could not create the online room. Check your connection and try again.');
+      if (!net.ready) stop(e?.type === 'unavailable-id' ? 'That room code is already in use. Host again for a new code.' : 'Could not create the online room. Check your connection and try again.');
     });
   };
 
@@ -147,17 +252,21 @@ export function createCoop({ onStatus, onOpen, onData, onClose }) {
     peer = new window.Peer(peerOptions(await loadIceServers()));
     peer.on('open', () => {
       onStatus('Room found. Negotiating connection with the host…');
-      wire(peer.connect(PREFIX + code, { serialization: 'json', reliable: true }));
-      timer = setTimeout(() => { if (!net.connected) stop('Could not connect to that room. Check the code; if you are in different houses, configure the TURN relay in the project README.'); }, 30000);
+      wire(peer.connect(PREFIX + code, { serialization: 'json', reliable: true, metadata: { who } }));
+      timer = setTimeout(() => { if (!net.connected) relay ? joinRelay(code) : stop('Could not connect to that room.'); }, 10000);
     });
     peer.on('error', e => {
       // The host may still be loading the map: keep knocking for a while.
       if (e?.type === 'peer-unavailable' && tries > 0) { stop(); onStatus('Waiting for the host…'); retry = setTimeout(() => net.join(code, tries - 1), 3000); return; }
-      if (!net.connected) stop(e?.type === 'peer-unavailable' ? 'No room with that code. Ask the host to create a new room.' : 'Could not connect to the online service. Try again.');
+      if (room || net.connected) return;
+      if (e?.type !== 'peer-unavailable' && relay) { joinRelay(code); return; }
+      stop(e?.type === 'peer-unavailable' ? 'No room with that code. Ask the host to create a new room.' : 'Could not connect to the online service. Try again.');
     });
   };
 
   net.send = data => { if (conn?.open) conn.send(data); };
   net.leave = () => stop('Left co-op.');
+  // Tell the other player straight away when this page closes or reloads.
+  addEventListener('pagehide', () => stop());
   return net;
 }

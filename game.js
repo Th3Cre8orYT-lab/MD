@@ -10,17 +10,18 @@ try {
 
 import { createLab } from './lab.js?v=3';
 import { createWeaponLab } from './weaponlab.js?v=3';
-import { createEnemyLab } from './enemyLab.js?v=2';
+import { createEnemyLab } from './enemyLab.js?v=4';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
 import { createSfx } from './sfx.js';
+import { createEnemyRigs } from './enemyRig.js?v=1';
 import { createCoop } from './coop.js?v=3';
 import { createFriends } from './friends.js?v=2';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
 
 const $ = id => document.getElementById(id);
-const cloudModels=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak');
+const cloudModels=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak',{realtime:{params:{eventsPerSecond:40}}});
 const cloudGLTFCache=new Map();
 const sharedDracoLoader=new DRACOLoader();
 sharedDracoLoader.setDecoderPath('https://www.gstatic.com/draco/v1/decoders/');
@@ -510,9 +511,9 @@ function collectLoot(p){
 // ---- Enemy attacks show a red warning first, so they can be dodged ----
 function showWarning(e,radius){
  const m=new THREE.Mesh(new THREE.CircleGeometry(radius,32),new THREE.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.3,depthWrite:false}));
- m.rotation.x=-Math.PI/2;m.position.set(e.mesh.position.x,.12,e.mesh.position.z);scene.add(m);e.warning=m;sfx('warn');
+ m.rotation.x=-Math.PI/2;m.position.set(e.mesh.position.x,.12,e.mesh.position.z);scene.add(m);e.warning=m;e.mesh.userData.winding=true;sfx('warn');
 }
-function clearWarning(e){e.windup=0;if(!e.warning)return;scene.remove(e.warning);e.warning.geometry.dispose();e.warning.material.dispose();e.warning=null}
+function clearWarning(e){e.windup=0;e.mesh.userData.winding=false;if(!e.warning)return;scene.remove(e.warning);e.warning.geometry.dispose();e.warning.material.dispose();e.warning=null}
 function damagePlayer(base){
  takeDamage(Math.round(base*MAP.power*DIFF.damage*.75));
 }
@@ -1224,7 +1225,7 @@ function makeEnemy(type,variant='standard'){
  const eye=new THREE.MeshStandardMaterial({color:0xff3b4e,emissive:0xff1030,emissiveIntensity:1.5});
  const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  const B=roundedBox,S=r=>new THREE.SphereGeometry(r,24,18),C=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,20),K=(r,h)=>new THREE.ConeGeometry(r,h,16);
- const legs=[],spinners=[],tendrils=[];
+ const legs=[],spinners=[],tendrils=[],arms=[],segments=[],tailParts=[];
  const spiderLegs=(count,height,reach)=>{for(let i=0;i<count;i++){const side=i%2?1:-1,z=(Math.floor(i/2)/(count/2-1)-.5)*1.1;const leg=new THREE.Group();leg.position.set(side*.35,height,z);g.add(leg);legs.push(leg);add(leg,B(reach,.11,.11),mats.dark,side*reach*.45,.15,0,0,0,side*.45);add(leg,K(.09,height+.35),hull,side*reach*.9,-(height-.3)/2,0,Math.PI)}};
  const makeCynBoss=()=>{
   const pale=new THREE.MeshStandardMaterial({color:0xd8d2bd,metalness:.48,roughness:.42});
@@ -1288,7 +1289,7 @@ function makeEnemy(type,variant='standard'){
  }else if(type==='brute'){
   for(const x of [-.38,.38]){const leg=new THREE.Group();leg.position.set(x,.8,0);g.add(leg);legs.push(leg);add(leg,B(.34,.8,.4),mats.dark,0,-.35,0);add(leg,B(.46,.18,.6),hull,0,-.71,.08)}
   add(body,B(1.3,.95,.8),hull,0,1.35,0);add(body,B(1.34,.12,.84),mats.yellow,0,1.05,0);add(body,B(.5,.34,.4),mats.dark,0,2,.1);add(body,B(.36,.08,.05),eye,0,2,.32);
-  for(const x of [-1,1]){add(body,S(.3),mats.metal,x*.8,1.7,0);add(body,B(.3,1,.34),mats.dark,x*.9,1.15,.1);add(body,B(.46,.46,.52),hull,x*.9,.55,.18)}
+  for(const x of [-1,1]){add(body,S(.3),mats.metal,x*.8,1.7,0);const arm=new THREE.Group();arm.position.set(x*.82,1.7,0);body.add(arm);arms.push(arm);add(arm,B(.3,1,.34),mats.dark,x*.08,-.55,.1);add(arm,B(.46,.46,.52),hull,x*.08,-1.15,.18)}
  }else if(type==='forgotten-worker'){
   // The Forgotten Worker: a familiar worker-drone silhouette ruptured by Solver growth.
   const shell=new THREE.MeshStandardMaterial({color:0xc8c5c0,metalness:.48,roughness:.42});
@@ -1328,12 +1329,12 @@ function makeEnemy(type,variant='standard'){
    for(let claw=-1;claw<=1;claw++)add(arm,K(.075,.34),glow,side*.43+claw*.13,-1.42,.2,Math.PI,0,claw*.3);
   }
   for(const side of [-1,1]){const arm=new THREE.Group();arm.position.set(side*.68,1.2,-.28);g.add(arm);tendrils.push(arm);add(arm,C(.08,.13,.8),voidMat,side*.2,-.34,0,0,0,side*.3);add(arm,S(.13),purple,side*.38,-.72,.02);add(arm,K(.1,.5),glow,side*.43,-1.02,.1,Math.PI,0,side*.18)}
-  for(let i=0;i<4;i++){const seg=add(body,C(.11,.18,.62),i%2?purple:voidMat,0,1.35,-.55-i*.48,.32,0,0);seg.rotation.x=-.55}
+  for(let i=0;i<4;i++){const seg=add(body,C(.11,.18,.62),i%2?purple:voidMat,0,1.35,-.55-i*.48,.32,0,0);seg.rotation.x=-.55;tailParts.push(seg)}
   const tail=add(body,K(.12,1.35),purple,0,1.18,-2.35,Math.PI,0,0);tail.rotation.x=-.85;add(body,S(.12),glow,0,.62,-2.95);
   g.userData.solverStalker=true;
  }else if(type==='eldritch-j'){
   // Eldritch J: long centipede-like Solver body with a raised head and many grasping limbs.
-  for(let i=0;i<7;i++){const z=.95-i*.48,r=.34+(i===0?.08:0);add(body,S(r),i%2?mats.dark:hull,0,1.05-i*.035,z).scale.set(1,.92,1.25);}
+  for(let i=0;i<7;i++){const z=.95-i*.48,r=.34+(i===0?.08:0);const seg=add(body,S(r),i%2?mats.dark:hull,0,1.05-i*.035,z);seg.scale.set(1,.92,1.25);segments.push(seg);}
   add(body,S(.46),hull,0,1.38,1.28).scale.set(1.05,.9,1.05);
   add(body,S(.22),eye,0,1.43,1.68);for(const x of [-.22,.22])add(body,S(.085),eye,x,1.57,1.57);
   for(let i=0;i<6;i++){const z=.72-i*.48;for(const side of [-1,1]){const limb=new THREE.Group();limb.position.set(side*.2,1.0,z);body.add(limb);legs.push(limb);add(limb,K(.09,.68),mats.dark,side*.28,-.18,0,0,0,side*.75);add(limb,K(.065,.42),hull,side*.52,-.52,.05,0,0,side*.35);add(limb,K(.045,.26),mats.red,side*.66,-.78,.1,0,0,side*.2);}}
@@ -1375,35 +1376,125 @@ function makeEnemy(type,variant='standard'){
   }
   g.userData.visualVariant=v;
  }
- g.userData={...g.userData,enemy:true,type,body,hull,legs,spinners,tendrils,animPhase:Math.random()*6,attackTimer:0,cynBoss:!!g.userData.cynBoss};
+ g.userData={...g.userData,enemy:true,type,body,hull,legs,spinners,tendrils,arms,segments,tail:tailParts,eyeMat:eye,solverStalker:!!g.userData.solverStalker,animPhase:Math.random()*6,attackTimer:0,cynBoss:!!g.userData.cynBoss};
  return g;
 }
 function animateEnemy(mesh,time,move){
- const u=mesh.userData,t=time*(u.type==='crawler'?16:9)+u.animPhase;
- u.legs.forEach((leg,i)=>{const beat=Math.sin(t+(i%4===0||i%4===3?0:Math.PI))*move;if(u.type==='brute')leg.rotation.x=beat*.5;else{leg.rotation.y=beat*.35;leg.rotation.z=Math.abs(beat)*.12*(i%2?1:-1)}});
- u.body.position.y=u.type==='sentry'?Math.sin(time*2.5+u.animPhase)*.18:Math.abs(Math.sin(t))*.05*move;
- u.spinners.forEach(r=>{r.rotation.z=time*3;r.position.y=(r.userData.solverHalo?3.45:1.5)+u.body.position.y});
- if(u.cynBoss){u.tendrils.forEach((v,i)=>{v.rotation.z=Math.sin(time*1.8+i*.9)*.18+(i%2?-.18:.18);v.rotation.x=Math.cos(time*1.4+i)*.12});if(u.solverCore){u.solverCore.rotation.y=time*1.4;u.solverCore.scale.setScalar(1+Math.sin(time*5)*.12)}}
- if(u.solverStalker){u.tendrils.forEach((v,i)=>{v.rotation.z=Math.sin(time*2+i*1.2)*.18+(i%2?-.16:.16);v.rotation.x=Math.cos(time*1.6+i)*.12});if(u.stalkerCore){u.stalkerCore.rotation.y=time*2.1;u.stalkerCore.scale.setScalar(1+Math.sin(time*6)*.16)}}
-}
-function flash(e){const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
+ const u=mesh.userData;if(!u.legs)return;
+ const type=u.type,spider=type==='crawler'||(type==='boss'&&!u.cynBoss),biped=u.cynBoss||type==='forgotten-worker';
+ // Attacks: wind up while the warning circle is showing, then strike when it lands.
+ if(u.winding){u.windAt??=time}else if(u.windAt!=null){u.windAt=null;u.hitAt=time}
+ const clamp01=v=>Math.min(1,Math.max(0,v)),smooth=v=>v*v*(3-2*v);
+ const wind=u.windAt==null?0:smooth(clamp01((time-u.windAt)/.4));
+ const sinceHit=u.hitAt==null?9:time-u.hitAt,strike=sinceHit<.1?sinceHit/.1:smooth(clamp01(1-(sinceHit-.1)/.4));
+ const flinch=u.hurtAt==null?0:clamp01(1-(time-u.hurtAt)/.22),shiver=wind*Math.sin(time*55)*.015;
+ const pace=type==='crawler'?15:spider?9:type==='brute'?6:8,t=time*pace+u.animPhase,idle=1-move,sway=Math.sin(time*1.3+u.animPhase),breath=Math.sin(time*2.4+u.animPhase);
+ const rest=o=>o.userData.rest||(o.userData.rest=o.rotation.clone());
+ const pose=(o,x=0,y=0,z=0)=>{const r=rest(o);o.rotation.set(r.x+x,r.y+y,r.z+z)};
+ const b=u.body;let bob=Math.abs(Math.sin(t))*.07*move+breath*.018*idle,pitch=0,roll=0,yaw=sway*.05*idle,lunge=0;
 
+ if(spider){
+  u.legs.forEach((leg,i)=>{
+   const side=i%2?1:-1,row=Math.floor(i/2),front=row>=u.legs.length/2-1,step=t+((row+i%2)%2)*Math.PI;
+   const lift=Math.max(0,Math.cos(step))*.32*move+Math.max(0,Math.sin(time*2.6+i*1.7))**8*.14*idle;
+   pose(leg,0,Math.sin(step)*.34*move*side,side*(lift+(front?wind*.85-strike*.3:-wind*.06)));
+  });
+  pitch=-.26*wind+.2*strike;lunge=-.22*wind+.55*strike;roll=Math.sin(t)*.05*move;
+ }else if(type==='brute'){
+  u.legs.forEach((leg,i)=>pose(leg,Math.sin(t+i*Math.PI)*.6*move));
+  (u.arms||[]).forEach((arm,i)=>{const side=i?1:-1;pose(arm,-Math.sin(t+i*Math.PI)*.45*move-2.5*wind-.95*strike+breath*.04*idle,0,side*(.06+.2*wind))});
+  pitch=.09*move-.2*wind+.34*strike;roll=Math.sin(t)*.08*move;lunge=.25*strike;bob+=-.1*strike;
+ }else if(type==='sentry'){
+  bob=Math.sin(time*2.5+u.animPhase)*.18+.14*wind;pitch=.24*move-.3*wind+.34*strike;roll=sway*.09;yaw=Math.sin(time*.9+u.animPhase)*.4*idle*(1-wind);lunge=-.2*wind+.45*strike;
+ }else if(biped){
+  // These list arm, leg, arm, leg.
+  u.legs.forEach((limb,i)=>{
+   const side=i<2?-1:1,step=Math.sin(t+(side>0?Math.PI:0))*move;
+   if(i%2)pose(limb,step*.6);
+   else pose(limb,-step*.55-2.1*wind-.7*strike+Math.sin(time*1.6+i)*.06*idle,0,side*(.08+.55*wind-.2*strike+breath*.04));
+  });
+  pitch=.1*move-.14*wind+.28*strike;roll=Math.sin(t)*.045*move+sway*.025;lunge=.3*strike;
+  if(u.cynBoss)bob+=.08+Math.sin(time*1.7)*.07;
+ }else if(type==='eldritch-j'){
+  u.legs.forEach((leg,i)=>{
+   const side=i%2?1:-1,row=Math.floor(i/2),step=time*(move?10:2.4)+row*1.05+(side>0?Math.PI:0),amount=move?1:.18;
+   pose(leg,0,Math.sin(step)*.42*amount*side,side*(Math.max(0,Math.cos(step))*.34*amount+(row<2?wind*1.05-strike*.45:0)));
+  });
+  (u.segments||[]).forEach((s,i)=>{s.position.x=Math.sin(time*(move?7:2)-i*.85)*(.07+.1*move)*(i/7)});
+  pitch=-.2*wind+.16*strike;lunge=-.3*wind+.75*strike;yaw=Math.sin(time*(move?3.5:1))*.09;
+ }else if(type==='solver-stalker'){
+  bob=.2+Math.sin(time*2+u.animPhase)*.14+.18*wind;pitch=.18*move-.22*wind+.36*strike;roll=sway*.06;lunge=-.2*wind+.5*strike;
+ }
+
+ b.position.set(shiver-flinch*Math.sin(time*40)*.05,bob,lunge-flinch*.16);
+ b.rotation.set(pitch-flinch*.12,yaw,roll);
+ b.scale.set(1,1+breath*.014*idle+.04*strike,1);
+ if(u.eyeMat)u.eyeMat.emissiveIntensity=1.5+wind*3.5+strike*2+breath*.2;
+
+ u.spinners.forEach(r=>{r.rotation.z=time*(3+9*wind);r.position.y=(r.userData.solverHalo?3.45:1.5)+b.position.y});
+ u.tendrils.forEach((v,i)=>{
+  const side=v.position.x<0?-1:1,swish=Math.sin(time*(1.8+2*move)+i*1.1),curl=Math.cos(time*1.5+i*.8);
+  // Hovering arms reach forward to strike; back tendrils flare out, then whip down.
+  const arm=u.solverStalker;
+  pose(v,curl*.13+(arm?-1.35*wind-.55*strike:-.45*wind+.95*strike),swish*.14,swish*.16+side*(.38*wind-.22*strike));
+ });
+ (u.tail||[]).forEach((p,i)=>{p.position.x=Math.sin(time*3.2-i*.7)*.07*(i+1)});
+ if(u.solverCore){u.solverCore.rotation.y=time*(1.4+6*wind);u.solverCore.scale.setScalar(1+Math.sin(time*5)*.12+.5*wind)}
+ if(u.stalkerCore){u.stalkerCore.rotation.y=time*(2.1+6*wind);u.stalkerCore.scale.setScalar(1+Math.sin(time*6)*.16+.45*wind)}
+
+ // An uploaded GLB plays its own clips; one without clips is moved as a whole body.
+ const model=u.cloudEnemyModel;
+ if(model){
+  if(u.cloudMixer){
+   const state=wind>0||sinceHit<.5?'attack':move?'walk':'idle',next=u.cloudActions[state]||u.cloudActions.idle;
+   if(next&&next!==u.cloudAction){u.cloudAction?.fadeOut(.15);next.reset().fadeIn(.15).play();u.cloudAction=next}
+   const dt=Math.min(.05,Math.max(0,time-(u.mixTime??time)));u.mixTime=time;u.cloudMixer.update(dt);
+  }else{
+   const base=model.userData.base||(model.userData.base={p:model.position.clone(),r:model.rotation.clone(),h:u.height||2.5});
+   model.position.set(base.p.x+shiver,base.p.y+(Math.abs(Math.sin(t))*.05*move+Math.sin(time*2.2+u.animPhase)*.012+.06*wind)*base.h/2,base.p.z+lunge-flinch*.16);
+   // A rigged model moves its own limbs, so the body only needs to lean a little.
+   const lean=u.rig?.5:1;
+   model.rotation.set(base.r.x+(pitch+.08*move)*lean,base.r.y+yaw*lean,base.r.z+(Math.sin(t*.5)*.08*move+sway*.02*idle)*(u.rig?.2:1));
+   u.rig?.animate({time:time+u.animPhase,t,move,idle,wind,strike});
+  }
+ }
+}
+// A destroyed enemy topples and sinks instead of blinking out of existence.
+function animateDeaths(time){
+ for(const e of enemies){
+  const g=e.mesh;
+  if(e.alive){if(e.diedAt!=null){e.diedAt=null;g.rotation.z=0;g.position.y=0;g.scale.setScalar(e.size)}e.wasAlive=true;e.size=g.scale.x;continue}
+  if(!e.wasAlive||e.type==='forgotten-worker')continue;
+  e.diedAt??=time;const k=Math.min(1,(time-e.diedAt)/.9);
+  g.visible=k<1;g.rotation.z=1.45*Math.min(1,k*1.8)**2;g.position.y=-Math.max(0,k-.55)*1.4;g.scale.setScalar(e.size*(1-Math.max(0,k-.6)*.9));
+  if(k>=1){g.rotation.z=0;g.position.y=0;g.scale.setScalar(e.size);e.wasAlive=false}
+ }
+}
+function flash(e){e.mesh.userData.hurtAt=clock.elapsedTime;const hull=e.mesh.userData.hull;hull.emissive.set(0xff2030);setTimeout(()=>hull.emissive.set(0x000000),120)}
+
+const rigEnemy=createEnemyRigs({THREE,GLTFLoader});
 async function attachCloudEnemy(group,type){
  const gltf=await latestCloudGLTF('enemies',type);if(!gltf||!group.parent||group.userData.custom)return;
  const u=group.userData;
- // Keep the Lone Worker's procedural body visible so he never renders as an invisible map encounter.
- if(type!=='forgotten-worker'){
+ const rig=await rigEnemy(gltf).catch(error=>{console.warn('Enemy rig failed:',type,error);return null});
+ const {clone}=await import('three/addons/utils/SkeletonUtils.js');if(!group.parent||u.cloudEnemyModel)return;
+ // The Lone Worker keeps his built-in body under an unknown upload, so he can never turn up invisible.
+ if(rig||type!=='forgotten-worker'){
   if(u.body)u.body.visible=false;
   [...(u.legs||[]),...(u.spinners||[]),...(u.tendrils||[])].forEach(o=>o.visible=false);
   if(u.solverHalo)u.solverHalo.visible=false;if(u.solverCore)u.solverCore.visible=false;if(u.stalkerCore)u.stalkerCore.visible=false;
  }
- const root=gltf.scene.clone(true);root.updateMatrixWorld(true);
+ const root=rig?rig.root:clone(gltf.scene);root.updateMatrixWorld(true);u.rig=rig;
  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
  const targetHeight=type==='crawler'?1.15:type==='sentry'?2.0:type==='brute'?2.5:type==='eldritch-j'?3.6:type==='solver-stalker'?3.8:type==='forgotten-worker'?3.2:3.0;
  const scale=targetHeight/(size.y||Math.max(size.x,size.z)||1);
- root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale,-center.z*scale);
+ root.scale.setScalar(scale);root.position.set(-center.x*scale,-bounds.min.y*scale+(rig?.hover||0)*targetHeight,-center.z*scale);
  root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
- group.add(root);u.cloudEnemyModel=root;
+ group.add(root);u.cloudEnemyModel=root;u.height=targetHeight;
+ if(!rig&&gltf.animations?.length){
+  u.cloudMixer=new THREE.AnimationMixer(root);u.cloudActions={};
+  for(const state of ['idle','walk','attack']){const clip=gltf.animations.find(c=>c.name.toLowerCase().includes(state))||(state==='idle'?gltf.animations[0]:null);if(clip)u.cloudActions[state]=u.cloudMixer.clipAction(clip)}
+ }
 }
 const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);g.scale.setScalar(boss?(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35):.72);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.42,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
 
@@ -1678,7 +1769,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
   if(settings.autoFollow&&!shiftLock&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
  if(shiftLock&&!moving){playerYaw=cameraYaw;const lockTurn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=lockTurn*(1-Math.exp(-15*dt))}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');playCloudAnimation(player.userData,player.userData.attackTimer>0?'attack':moving?'walk':'idle');if(!player.userData.cloudActions||Object.keys(player.userData.cloudActions).length===0)updateCloudProceduralAnimation(player.userData,clock.elapsedTime,moveAmount);assets.update(dt);player.position.y=Math.max(0,player.position.y);
- if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}
+ if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}animateDeaths(clock.elapsedTime);
  coopUpdate(dt);
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
  updateEffects(dt);updateHold(dt);updateWorldEvents(dt);updateBossBar();if(net.role!=='guest')for(const p of pickups)if(p.active&&p.loot&&Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)<1.6)collectLoot(p);followCamera(dt);updateGuide(dt);
@@ -1688,7 +1779,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
 // Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
 const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,animateCloud:updateCloudProceduralAnimation,SKINS,WEAPON_SHOP});
 const weaponLab=createWeaponLab({THREE,renderer,home:$('game'),loadWeaponModel:id=>latestCloudGLTF('weapons',id)});
-const enemyLab=createEnemyLab({THREE,renderer,home:$('game'),loadEnemyModel:id=>latestCloudGLTF('enemies',id)});
+const enemyLab=createEnemyLab({THREE,renderer,home:$('game'),makeEnemy,animateEnemy,attachCloudEnemy});
 $('animLabBtn')?.addEventListener('click',lab.open);
 $('weaponLabBtn')?.addEventListener('click',weaponLab.open);
 $('enemyLabBtn')?.addEventListener('click',enemyLab.open);
@@ -1783,7 +1874,7 @@ function coopData(d){
  }
  if(d.t==='hello'){
   // Load the host's map first if this is a different one.
-  if(d.map!==mapIndex){const u=new URL(location.href);u.searchParams.set('join',$('coopCode').value.trim().toUpperCase());u.searchParams.set('map',d.map);location.replace(u);return}
+  if(d.map!==mapIndex){const u=new URL(location.href);u.searchParams.set('join',$('coopCode').value.trim().toUpperCase());u.searchParams.set('map',d.map);leavingForMap=true;net.leave();location.replace(u);return}
   wasGuest=true;for(const e of enemies)clearWarning(e);downed=0;health=maxHp();if(!gameStarted)startGame();toast('CONNECTED TO HOST');
  }else if(!wasGuest)return;
  else if(d.t==='next'){if(Number.isInteger(d.map)&&MAPS[d.map]&&!leavingForMap)joinRoom(net.code,d.map)}
@@ -1830,7 +1921,7 @@ function coopClose(role){
  if(role==='host'){coopStatus('Your friend left. The room is still open.');toast('FRIEND DISCONNECTED');if(health<=0||downed>0){downed=0;health=maxHp();hud()}}
  else if(wasGuest){gameStarted=false;if(document.pointerLockElement)document.exitPointerLock();$('coopLost').classList.remove('hidden')}
 }
-net=createCoop({onStatus:coopStatus,onOpen:coopOpen,onData:coopData,onClose:coopClose});
+net=createCoop({relay:cloudModels,onStatus:coopStatus,onOpen:coopOpen,onData:coopData,onClose:coopClose});
 function loadTurnSettings(){
  try {
   const saved=JSON.parse(localStorage.getItem('copper9-turn-credentials')||'null');
