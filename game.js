@@ -9,13 +9,14 @@ try {
 }
 
 import { createLab } from './lab.js?v=3';
-import { createWeaponLab } from './weaponlab.js?v=3';
+import { createWeaponLab } from './weaponlab.js?v=4';
 import { createEnemyLab } from './enemyLab.js?v=4';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createAssets } from './assets.js?v=81';
 import { createSfx } from './sfx.js';
 import { createEnemyRigs } from './enemyRig.js?v=1';
+import { createWeapons } from './weapons.js?v=1';
 import { createCoop } from './coop.js?v=3';
 import { createFriends } from './friends.js?v=2';
 import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
@@ -52,15 +53,11 @@ function updateCloudProceduralAnimation(u,time,moving){
  }
 }
 function playCloudAnimation(u,state){const actions=u.cloudActions;if(!actions)return;const next=actions[state]||actions.idle||Object.values(actions)[0];if(!next||next===u.cloudAction)return;u.cloudAction?.fadeOut(.12);next.reset().fadeIn(.12).play();u.cloudAction=next;}
-async function attachCloudWeapon(anchor,skinId,weaponId){
- if(!anchor?.parent)return;
- const gltf=await latestCloudGLTF('weapons',weaponId);
- if(!anchor.parent)return;
- // Without an uploaded weapon, keep the built-in one. Building a second one inside it pushed it out of the hand.
- if(!gltf){if(anchor.name!=='character-held-weapon'){anchor.clear();buildHeldWeapon(anchor,skinId,weaponId).position.set(0,0,0);}return;}
- anchor.clear();
- const root=gltf.scene.clone(true);root.updateMatrixWorld(true);const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3()),scale=.72/(Math.max(size.x,size.y,size.z)||1);
- root.scale.setScalar(scale);root.position.set(-center.x*scale,-center.y*scale,-center.z*scale+.16);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});anchor.add(root);
+// Weapons are always the game's own. Uploaded weapon GLBs are never loaded.
+function attachCloudWeapon(anchor,skinId){
+ // Only an uploaded character's bare hand still needs one built.
+ if(!anchor?.parent||anchor.name==='character-held-weapon')return;
+ anchor.clear();buildHeldWeapon(anchor,skinId).position.set(0,0,0);
 }
 async function attachCloudCharacter(id,target){
  const u=target.userData,token=(u.cloudModelToken||0)+1;u.cloudModelToken=token;// A character with its own rigged model in the game ignores any online upload, or both would show.
@@ -375,41 +372,10 @@ const SKINS={
   tessa:{name:'Tessa Elliott',body:0x090b12,head:0x05060b,eye:0xf8fbff,trim:0x252936,accent:0xf8fbff,detail:'Cyn-inspired black robotic body, white eyes and glowing bow'}
 };
 let selectedSkin='worker';
-function buildHeldWeapon(parent,id,weaponId=WEAPON_SHOP[id]?.[0]?.id){
+const buildWeapon=createWeapons(THREE);
+function buildHeldWeapon(parent,id){
  const group=new THREE.Group();group.name='character-held-weapon';parent.add(group);
- const colors={worker:0xffa33c,uzi:0xb56cff,n:0xffd34f,v:0xff5d9a,j:0xff8ba8,doll:0xff526d,cyn:0xf2bd45,tessa:0x8df5ff};
- const accent=colors[id]||0x75e8f2;
- const dark=new THREE.MeshStandardMaterial({color:0x151c2a,metalness:.68,roughness:.32});
- const steel=new THREE.MeshStandardMaterial({color:0xbfcbd5,metalness:.82,roughness:.24});
- const pale=new THREE.MeshStandardMaterial({color:0xe8edf2,metalness:.38,roughness:.3});
- const trim=new THREE.MeshStandardMaterial({color:accent,emissive:accent,emissiveIntensity:.85,metalness:.3,roughness:.24});
- const gold=new THREE.MeshStandardMaterial({color:0xd6a83e,metalness:.72,roughness:.28});
- const pink=new THREE.MeshStandardMaterial({color:0xff4e9b,emissive:0x6b123d,emissiveIntensity:.4,metalness:.35,roughness:.3});
- const part=(geo,mat,pos,rot)=>{const m=new THREE.Mesh(geo,mat);m.position.set(...pos);if(rot)m.rotation.set(...rot);m.castShadow=true;m.receiveShadow=true;group.add(m);return m};
- const box=(mat,pos,size)=>part(new THREE.BoxGeometry(...size),mat,pos);
- const rod=(r,len,mat,z,y=0)=>part(new THREE.CylinderGeometry(r,r,len,10),mat,[0,y,z],[Math.PI/2,0,0]);
- const ring=(r,t,mat,z,y=0)=>part(new THREE.TorusGeometry(r,t,7,16),mat,[0,y,z]);
- const profile=(points,depth,mat,bevel=.008)=>{const shape=new THREE.Shape();shape.moveTo(points[0][0],points[0][1]);for(const p of points.slice(1))shape.lineTo(p[0],p[1]);shape.closePath();const geo=new THREE.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:bevel,bevelSize:bevel,bevelSegments:1,curveSegments:5});geo.translate(0,0,-depth/2);geo.rotateY(-Math.PI/2);return part(geo,mat,[0,0,0])};
- const grip=(z=-.08,mat=dark)=>{rod(.035,.23,mat,z);for(let k=0;k<5;k++)ring(.037,.006,steel,z-.085+k*.042)};
- const muzzle=(z,y=0,mat=steel,r=.052)=>{rod(r,.08,mat,z,y);ring(r*.88,.009,trim,z+.045,y)};
- const gunBody=(width,length,mat)=>box(mat,[0,.12,length*.28],[width,.17,length*.72]);
- if(id==='worker'){
-  gunBody(.22,.62,dark);box(new THREE.MeshStandardMaterial({color:0xd98a2e,metalness:.35,roughness:.35}),[0,.17,.19],[.17,.12,.28]);box(steel,[0,.25,.17],[.12,.045,.36]);box(trim,[0,.035,.08],[.12,.16,.13]);box(dark,[0,-.09,.09],[.105,.25,.12]);muzzle(.56,.12,trim,.055);for(let x of [-.07,.07])box(trim,[x,.04,.16],[.018,.035,.17]);box(steel,[0,.29,-.02],[.15,.045,.12]);
- }else if(id==='uzi'){
-  gunBody(.25,.9,dark);box(new THREE.MeshStandardMaterial({color:0x673c9c,metalness:.5,roughness:.3}),[0,.17,.22],[.2,.13,.48]);box(trim,[0,.27,.2],[.08,.035,.55]);box(dark,[0,.12,-.24],[.28,.18,.16]);box(dark,[0,-.08,.1],[.11,.27,.14]);box(steel,[0,.32,.1],[.07,.045,.18]);rod(.022,.55,trim,.53,.17);for(let k=0;k<5;k++)ring(.075,.014,trim,.18+k*.095,.17);muzzle(.72,.17,steel,.064);box(trim,[0,.015,.24],[.12,.035,.3]);
- }else if(id==='n'){
-  gunBody(.2,.55,dark);box(gold,[0,.2,.2],[.18,.12,.3]);box(trim,[0,.27,.15],[.12,.045,.24]);box(dark,[0,-.09,.05],[.11,.25,.13]);box(gold,[0,.31,.03],[.24,.045,.08]);rod(.024,.34,steel,.49,.17);for(let k=0;k<4;k++)ring(.065,.012,steel,.29+k*.07,.17);muzzle(.57,.17,trim,.06);box(trim,[0,.02,.18],[.035,.035,.26]);
- }else if(id==='j'){
-  gunBody(.2,.58,pale);box(dark,[0,.22,.18],[.22,.11,.43]);box(pink,[0,.29,.2],[.11,.025,.39]);box(dark,[0,-.09,.05],[.12,.25,.13]);box(steel,[0,.04,.13],[.17,.035,.22]);box(steel,[0,.32,.02],[.09,.04,.12]);muzzle(.55,.14,pink,.045);for(let k=0;k<3;k++)box(dark,[.105,.17,.04+k*.1],[.018,.055,.035]);
- }else if(id==='v'){
-  grip(-.12,dark);profile([[.02,-.045],[.13,-.065],[.22,-.025],[.55,-.01],[.66,.045],[.52,.055],[.34,.04],[.2,.025],[.1,.06]],.045,steel,.01);profile([[.12,.005],[.48,.012],[.61,.04],[.32,.025]],.012,pale,.002);box(pink,[0,0,-.18],[.095,.075,.09]);for(let k=0;k<4;k++)box(steel,[0,.06,.2+k*.075],[.065,.025,.025]);ring(.045,.012,pink,-.2);
- }else if(id==='doll'){
-  grip(-.12,dark);profile([[.03,-.06],[.16,-.08],[.28,-.02],[.42,.045],[.6,.1],[.76,.16],[.67,.07],[.5,.015],[.34,-.025],[.18,-.015]],.04,steel,.012);profile([[.18,-.025],[.39,.015],[.58,.07],[.72,.135],[.54,.08],[.36,.035]],.018,pink,.004);profile([[.05,-.12],[.1,-.02],[.13,.1],[.07,.13],[.015,.02]],.07,gold,.008);ring(.05,.012,gold,-.17);part(new THREE.OctahedronGeometry(.045),pink,[0,0,-.23]);
- }else if(id==='cyn'){
-  grip(-.12,dark);profile([[.04,-.06],[.22,-.08],[.42,-.045],[.63,.015],[.76,.14],[.7,.18],[.58,.09],[.39,.035],[.22,.02]],.05,dark,.012);profile([[.18,-.035],[.38,-.01],[.59,.05],[.68,.13],[.55,.07],[.35,.025]],.012,gold,.003);for(let k=0;k<5;k++)part(new THREE.SphereGeometry(.014,7,6),gold,[0,.015,.22+k*.095]);profile([[.03,-.13],[.1,-.13],[.13,.13],[.07,.13]],.06,gold,.006);
- }else{
-  gunBody(.23,.66,pale);box(steel,[0,.21,.18],[.18,.12,.38]);box(trim,[0,.29,.19],[.055,.035,.48]);box(dark,[0,-.09,.05],[.11,.25,.13]);box(pale,[0,.34,.04],[.24,.055,.13]);rod(.025,.3,steel,.52,.17);for(let k=0;k<3;k++)ring(.06,.012,steel,.28+k*.075,.17);muzzle(.62,.17,trim,.052);part(new THREE.ConeGeometry(.11,.2,5),pale,[0,.2,.68],[Math.PI/2,0,0]);for(let x of [-.11,.11])box(trim,[x,.12,.12],[.018,.09,.22]);
- }
+ buildWeapon(group,id);
  group.position.set(0,-.62,.16);group.rotation.x=-.18;group.scale.setScalar(id==='uzi'?1.08:1);return group;
 }
 const WEAPON_NAMES={worker:'Colony Blaster',uzi:'Railgun',n:"N's Blaster",v:'Combat Knife',j:'Precision Sidearm',doll:'Crimson Dagger',cyn:'Solver Blade',tessa:'White Raygun'};
@@ -1778,7 +1744,7 @@ const clock=new THREE.Clock();let lastMap=0;function update(dt){
 }
 // Owner-only animation floor (the button is revealed by the Studio Owner check in index.html).
 const lab=createLab({THREE,renderer,home:$('game'),assets,makeDrone,applySkin,animateDrone,playCloudAnimation,animateCloud:updateCloudProceduralAnimation,SKINS,WEAPON_SHOP});
-const weaponLab=createWeaponLab({THREE,renderer,home:$('game'),loadWeaponModel:id=>latestCloudGLTF('weapons',id)});
+const weaponLab=createWeaponLab({THREE,renderer,home:$('game'),loadWeaponModel:async id=>{const scene=new THREE.Group();buildWeapon(scene,Object.keys(WEAPON_SHOP).find(c=>WEAPON_SHOP[c].some(w=>w.id===id)));scene.rotation.y=1.15;return {scene}}});
 const enemyLab=createEnemyLab({THREE,renderer,home:$('game'),makeEnemy,animateEnemy,attachCloudEnemy});
 $('animLabBtn')?.addEventListener('click',lab.open);
 $('weaponLabBtn')?.addEventListener('click',weaponLab.open);

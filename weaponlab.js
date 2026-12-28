@@ -1,4 +1,4 @@
-// Weapon-only animation floor. Displays shared published weapon GLBs with preview animation controls.
+// Weapon-only animation floor: the game's own weapons with preview animation controls.
 export function createWeaponLab({THREE,renderer,home,loadWeaponModel}){
  const IDS=[
   ['worker-blaster','Colony Blaster'],
@@ -46,7 +46,7 @@ export function createWeaponLab({THREE,renderer,home,loadWeaponModel}){
   info.textContent='LOADING '+(IDS.find(x=>x[0]===id)?.[1]||id).toUpperCase()+'…';
   try{const gltf=await loadWeaponModel(id);if(!active||token!==loadToken)return;weaponGroup=new THREE.Group();root=weaponGroup;
    const model=gltf?.scene?.clone(true)||placeholder();frameModel(model);weaponGroup.add(model);scene.add(weaponGroup);
-   info.textContent=(IDS.find(x=>x[0]===id)?.[1]||id).toUpperCase()+(gltf?' · SHARED GLB':' · PREVIEW PLACEHOLDER — PUBLISH A GLB TO SEE IT');
+   info.textContent=(IDS.find(x=>x[0]===id)?.[1]||id).toUpperCase()+' · GAME MODEL';
   }catch(e){if(token!==loadToken)return;weaponGroup=new THREE.Group();const model=placeholder();frameModel(model);weaponGroup.add(model);root=weaponGroup;scene.add(weaponGroup);info.textContent='MODEL LOAD FAILED: '+(e.message||e)}
  }
  select.onchange=()=>choose(select.value);

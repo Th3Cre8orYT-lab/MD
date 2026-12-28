@@ -132,15 +132,15 @@
         <button id="accountResend" class="secondary-btn" type="button">RESEND CONFIRMATION EMAIL</button>
         <button id="accountSignOut" class="secondary-btn hidden" type="button">SIGN OUT</button>
       </section>
-      <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER &amp; WEAPON MANAGER</button>
+      <button id="characterStudioBtn" class="secondary-btn hidden" type="button" hidden>✦ CHARACTER &amp; ENEMY MANAGER</button>
       <button id="animLabBtn" class="secondary-btn hidden" type="button" hidden>▦ ANIMATION FLOOR</button>
       <button id="weaponLabBtn" class="secondary-btn hidden" type="button" hidden>⚔ WEAPON ANIMATION BAY</button>
       <button id="enemyLabBtn" class="secondary-btn hidden" type="button" hidden>☠ ENEMY ANIMATION VIEWER</button>
       <section id="characterStudioPanel" class="account-panel hidden" hidden aria-live="polite">
-        <div class="skin-heading">CHARACTER &amp; WEAPON MANAGER</div>
+        <div class="skin-heading">CHARACTER &amp; ENEMY MANAGER</div>
         <p>Upload a GLB and publish it to the shared game. Everyone receives published models when they load the game.</p>
         <label class="account-label" for="modelAssetType">ASSET TYPE</label>
-        <select id="modelAssetType" class="studio-select"><option value="character">CHARACTER MODEL</option><option value="weapon">WEAPON MODEL</option><option value="enemy">ENEMY MODEL</option></select>
+        <select id="modelAssetType" class="studio-select"><option value="character">CHARACTER MODEL</option><option value="enemy">ENEMY MODEL</option></select>
         <div id="modelCharacterWrap"><label class="account-label" for="modelCharacter">CHARACTER</label>
         <select id="modelCharacter" class="studio-select"><option value="worker">Worker Drone</option><option value="uzi">Uzi</option><option value="n">N</option><option value="v">V</option><option value="j">J</option><option value="doll">Doll</option><option value="cyn">Cyn</option><option value="tessa">Tessa</option></select></div>
         <div id="modelEnemyWrap" hidden><label class="account-label" for="modelEnemy">ENEMY TYPE</label><select id="modelEnemy" class="studio-select"><option value="crawler">Crawler</option><option value="sentry">Sentry</option><option value="brute">Brute</option><option value="boss">Boss</option><option value="eldritch-j">Eldritch J (Boss)</option><option value="solver-stalker">Solver Stalker (Boss)</option><option value="forgotten-worker">Forgotten Worker (Boss)</option></select><small>Uploaded enemy models replace the matching enemy type on every map.</small></div>
@@ -417,6 +417,6 @@
   })();
 </script>
 <script type="module" src="studio.js?v=27"></script>
-<script type="module" src="game.js?v=114"></script>
+<script type="module" src="game.js?v=115"></script>
 </body>
 </html>
