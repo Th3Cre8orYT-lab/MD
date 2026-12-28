@@ -341,3 +341,10 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
  .action-buttons .action-btn.attack{height:clamp(42px,13vw,50px)!important;}
  .action-buttons .action-btn small{font-size:clamp(5px,1.55vw,7px)!important;line-height:1!important;letter-spacing:0!important;white-space:nowrap!important;}
 }
+
+.top-buttons{display:flex;gap:8px;pointer-events:auto}
+.view-btn{font:700 12px/1 'Rajdhani',sans-serif}.view-btn small{display:block;font-size:6px;letter-spacing:1px;margin-top:2px}
+.view-btn.active{background:var(--cyan);color:#07131e}
+#crosshair{display:none;position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px #07131e99;pointer-events:none;z-index:5}
+body.first-person:not(.in-menu) #crosshair{display:block}
+.icon-btn.view-btn{width:auto;min-width:42px;padding:0 6px}

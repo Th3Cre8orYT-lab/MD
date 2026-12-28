@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d18" />
   <meta name="description" content="Copper-9 Survival — a 3D mobile-friendly sci-fi adventure." />
   <title>Murder Drones: Copper-9 Survival</title>
-  <link rel="stylesheet" href="style.css?v=108" />
+  <link rel="stylesheet" href="style.css?v=109" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body class="in-menu">
@@ -23,7 +23,7 @@
   <header class="topbar">
     <div class="brand"><span class="brand-mark">✦</span><div><b>COPPER-9</b><small>SURVIVAL PROTOCOL</small></div></div>
     <div class="status"><span class="status-dot"></span><span id="statusText">SIGNAL STABLE</span></div>
-    <button id="pauseBtn" class="icon-btn" aria-label="Pause">Ⅱ</button>
+    <div class="top-buttons"><button id="viewBtn" class="icon-btn view-btn" aria-label="First person view" aria-pressed="false">1ST<small>PERSON</small></button><button id="pauseBtn" class="icon-btn" aria-label="Pause">Ⅱ</button></div>
   </header>
 
   <section class="hud-left panel">
@@ -208,6 +208,7 @@
         <label>Mute music <input id="muteCheck" type="checkbox"></label>
         <label>Show minimap <input id="mapCheck" type="checkbox"></label>
         <label>Look sensitivity <input id="sensRange" type="range" min="0.3" max="2.5" step="0.1"></label>
+        <label>First person (V) <input id="firstPersonCheck" type="checkbox"></label>
         <label>Camera distance <input id="distanceRange" type="range" min="3.5" max="11" step="0.1"></label>
         <label>Camera follows movement <input id="followCheck" type="checkbox"></label>
         <label>Invert up / down <input id="invertCheck" type="checkbox"></label>
@@ -417,6 +418,7 @@
   })();
 </script>
 <script type="module" src="studio.js?v=27"></script>
-<script type="module" src="game.js?v=115"></script>
+<script type="module" src="game.js?v=116"></script>
+<div id="crosshair" aria-hidden="true"></div>
 </body>
 </html>

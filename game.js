@@ -1171,7 +1171,7 @@ const uziModelInput=$('uziModelFile');if(uziModelInput)uziModelInput.addEventLis
 const nModelInput=$('nModelFile');if(nModelInput)nModelInput.addEventListener('change',async()=>{const file=nModelInput.files?.[0];if(!file)return;const status=$('nModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING N MODEL…';await saveNModelFile(file);await installImportedNModel(await file.arrayBuffer());if(selectedSkin!=='n')document.querySelector('.skin-choice[data-skin="n"]')?.click();}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{nModelInput.value='';}});
 let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=maxHp(),xp=progress.run.xp,level=progress.run.level,scrap=progress.run.scrap,kills=saved.kills,stamina=maxStamina(),sprinting=false,stepTimer=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
-const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false};
+const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false,firstPerson:false};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||'{}'))}catch(e){}
 function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringify(settings))}catch(e){}}
 let inMenu=true,lastLook=-10;
@@ -1609,22 +1609,57 @@ function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
 function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
 function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=maxHp()){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(maxHp(),health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}if(net.role==='guest')net.send({t:'emp'});toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
-const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
+const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='KeyV'&&!e.repeat&&gameStarted&&!paused)setFirstPerson(!settings.firstPerson);if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
 let shiftLock=false;const shiftLockBtn=$('shiftLockBtn');if(shiftLockBtn)shiftLockBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();shiftLock=!shiftLock;if(shiftLock){cameraYaw=playerYaw;player.rotation.y=playerYaw;lastLook=clock.elapsedTime}shiftLockBtn.classList.toggle('active',shiftLock);shiftLockBtn.setAttribute('aria-pressed',String(shiftLock));shiftLockBtn.innerHTML=shiftLock?'◎<small>LOCKED</small>':'◎<small>LOCK</small>';toast(shiftLock?'SHIFT LOCK ON — DRAG TO AIM':'SHIFT LOCK OFF')});
 let joy={x:0,y:0,active:false,pointerId:null};const joystick=$('joystick'),stick=$('stick');function joyMove(e){const r=joystick.getBoundingClientRect();let x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2),len=Math.hypot(x,y),max=Math.min(28,Math.min(r.width,r.height)*.28);if(len>max&&len>0){x=x/len*max;y=y/len*max}joy.x=x/max;joy.y=y/max;stick.style.left='50%';stick.style.top='50%';stick.style.transform=`translate(calc(-50% + ${x}px),calc(-50% + ${y}px))`}joystick.addEventListener('pointerdown',e=>{e.preventDefault();joy.active=true;joy.pointerId=e.pointerId;joystick.setPointerCapture(e.pointerId);joyMove(e)});joystick.addEventListener('pointermove',e=>{if(joy.active&&e.pointerId===joy.pointerId)joyMove(e)});function joyEnd(e){if(e&&joy.pointerId!==null&&e.pointerId!==joy.pointerId)return;joy.active=false;joy.pointerId=null;joy.x=joy.y=0;stick.style.left='50%';stick.style.top='50%';stick.style.transform='translate(-50%,-50%)'}joystick.addEventListener('pointerup',joyEnd);joystick.addEventListener('pointercancel',joyEnd);joystick.addEventListener('lostpointercapture',joyEnd);
 $('attackBtn').addEventListener('pointerdown',e=>{e.preventDefault();useSlot()});$('interactBtn').addEventListener('pointerdown',e=>{e.preventDefault();interact()});$('jumpBtn').addEventListener('pointerdown',e=>{e.preventDefault();if(player.position.y<.1)player.userData.vy=6.5});
 // ---- Camera look: mouse (pointer lock), mouse drag, or a finger drag on the screen ----
 let dragId=null,lastX=0,lastY=0;
-function look(dx,dy,scale){const s=scale*settings.sensitivity;cameraYaw-=dx*s;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*s*.7*(settings.invertY?-1:1),-.12,1.05);lastLook=clock.elapsedTime}
+function look(dx,dy,scale){const s=scale*settings.sensitivity;cameraYaw-=dx*s;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*s*.7*(settings.invertY?-1:1),settings.firstPerson?-1.1:-.12,settings.firstPerson?1.1:1.05);lastLook=clock.elapsedTime}
 renderer.domElement.addEventListener('pointerdown',e=>{if(!gameStarted||paused)return;if(e.pointerType==='mouse'){if(document.pointerLockElement===renderer.domElement){if(e.button===0)useSlot();return}if(!dialogueOpen){try{renderer.domElement.requestPointerLock()?.catch?.(()=>{})}catch(err){}}}dragId=e.pointerId;lastX=e.clientX;lastY=e.clientY});
 addEventListener('pointermove',e=>{if(!gameStarted||paused||document.pointerLockElement||e.pointerId!==dragId)return;look(e.clientX-lastX,e.clientY-lastY,.005);lastX=e.clientX;lastY=e.clientY});
 addEventListener('mousemove',e=>{if(gameStarted&&!paused&&document.pointerLockElement===renderer.domElement)look(e.movementX,e.movementY,.003)});
 const dragEnd=e=>{if(e.pointerId===dragId)dragId=null};addEventListener('pointerup',dragEnd);addEventListener('pointercancel',dragEnd);
-addEventListener('wheel',e=>{if(!gameStarted||paused)return;settings.distance=THREE.MathUtils.clamp(settings.distance+Math.sign(e.deltaY)*.6,3.5,11);$('distanceRange').value=settings.distance;saveSettings()},{passive:true});
+addEventListener('wheel',e=>{if(!gameStarted||paused||settings.firstPerson)return;settings.distance=THREE.MathUtils.clamp(settings.distance+Math.sign(e.deltaY)*.6,3.5,11);$('distanceRange').value=settings.distance;saveSettings()},{passive:true});
+
+// ---- First person: the camera sits at the drone's eyes and its weapon is drawn in front of it ----
+const viewModel=new THREE.Group();camera.add(viewModel);scene.add(camera);viewModel.visible=false;
+let viewSkin=null,viewSway=0,viewKick=0,lastAttack=0;
+const fpBtn=$('viewBtn'),fpCheck=$('firstPersonCheck');
+function showViewSetting(){fpBtn.classList.toggle('active',!!settings.firstPerson);fpBtn.setAttribute('aria-pressed',String(!!settings.firstPerson));fpCheck.checked=!!settings.firstPerson}
+function setFirstPerson(on){
+ settings.firstPerson=on;saveSettings();showViewSetting();
+ // Keep facing the same way; only level out the tilt.
+ cameraPitch=on?.05:.28;
+ if(gameStarted){if(on)faceCamera();followCamera(0,true);toast(on?'FIRST PERSON':'THIRD PERSON')}
+}
+function thirdPersonView(){
+ player.visible=true;viewModel.visible=false;document.body.classList.remove('first-person');
+ if(camera.fov!==68){camera.fov=68;camera.updateProjectionMatrix()}
+}
+function firstPersonCamera(dt){
+ player.visible=false;viewModel.visible=true;document.body.classList.add('first-person');
+ const tall=innerHeight>innerWidth,fov=tall?82:70;if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+ if(viewSkin!==selectedSkin){viewSkin=selectedSkin;viewModel.clear();const held=new THREE.Group();buildWeapon(held,viewSkin);held.traverse(o=>o.castShadow=false);viewModel.add(held)}
+ const walking=player.moving&&player.position.y<.01,attack=player.userData.attackTimer||0;
+ viewSway+=dt*(walking?(sprinting?14:9):1.6);
+ // Imported models never count the attack down, so the kick keeps its own clock.
+ if(attack>lastAttack)viewKick=1;lastAttack=attack;viewKick=Math.max(0,viewKick-dt*4.5);
+ const melee=equippedWeapon().type==='melee',k=Math.sin(viewKick*Math.PI),step=walking?1:.25;
+ // Held low on the right, clear of the crosshair and the touch buttons.
+ viewModel.position.set((tall?.2:.34)+Math.cos(viewSway*.5)*.012*step-(melee?k*.22:0),-.27+Math.abs(Math.sin(viewSway*.5))*.018*step+(melee?k*.08:k*.02),-.78+(melee?-k*.22:k*.12));
+ viewModel.rotation.set(melee?-k*1.1:k*.22,Math.PI+(melee?k*.5:.04),melee?k*.5:0);
+ viewModel.scale.setScalar(tall?.55:.7);
+ // Aim straight from the eyes: the same angles as the follow camera, looking outward.
+ camera.position.set(player.position.x,player.position.y+2.1+(walking?Math.sin(viewSway)*.025:0),player.position.z);
+ camera.lookAt(camera.position.x+Math.sin(cameraYaw)*Math.cos(cameraPitch),camera.position.y-Math.sin(cameraPitch),camera.position.z+Math.cos(cameraYaw)*Math.cos(cameraPitch));
+}
 
 // ---- Third-person follow camera ----
 const camRay=new THREE.Raycaster(),pivot=new THREE.Vector3(),camDir=new THREE.Vector3(),camSmooth=new THREE.Vector3();
 function followCamera(dt,snap){
+ if(settings.firstPerson)return firstPersonCamera(dt);
+ thirdPersonView();
  pivot.set(player.position.x,player.position.y+2,player.position.z);
  if(snap)camSmooth.copy(pivot);else camSmooth.lerp(pivot,1-Math.exp(-14*dt));
  camDir.set(-Math.sin(cameraYaw)*Math.cos(cameraPitch),Math.sin(cameraPitch),-Math.cos(cameraYaw)*Math.cos(cameraPitch));
@@ -1641,6 +1676,7 @@ function followCamera(dt,snap){
 
 // ---- Main menu backdrop: a slow turntable view of the chosen drone ----
 function menuCamera(time){
+ thirdPersonView();
  const wide=innerWidth>800,a=Math.sin(time*.25)*.6;
  camera.position.set(player.position.x+Math.sin(a)*5.2,2.5,player.position.z+Math.cos(a)*5.2);
  camera.lookAt(player.position.x,1.45,player.position.z);
@@ -1721,6 +1757,7 @@ sens.value=settings.sensitivity;distanceRange.value=settings.distance;followChec
 sens.oninput=()=>{settings.sensitivity=Number(sens.value);saveSettings()};
 distanceRange.oninput=()=>{settings.distance=Number(distanceRange.value);saveSettings();followCamera(0,true)};
 const mapCheck=$('mapCheck'),showMap=()=>document.body.classList.toggle('no-map',!settings.showMap);mapCheck.checked=settings.showMap;showMap();
+fpBtn.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setFirstPerson(!settings.firstPerson)});fpCheck.onchange=()=>setFirstPerson(fpCheck.checked);showViewSetting();
 mapCheck.onchange=()=>{settings.showMap=mapCheck.checked;saveSettings();showMap()};
 followCheck.onchange=()=>{settings.autoFollow=followCheck.checked;saveSettings()};
 invertCheck.onchange=()=>{settings.invertY=invertCheck.checked;saveSettings()};
@@ -1729,11 +1766,11 @@ const mini=$('minimap'),ctx=mini.getContext('2d');function drawMap(){const w=min
 
 const clock=new THREE.Clock();let lastMap=0;function update(dt){
  if(player.userData.cloudMixer)player.userData.cloudMixer.update(dt);if(!gameStarted||(paused&&!net.connected))return;if(downed>0){downed=Math.max(0,(downUntil-performance.now())/1000);keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;attackCooldown=abilityCooldown=Math.max(.2,attackCooldown);if(downed<=0){health=maxHp();player.position.set(0,0,7);hud();toast('BACK ONLINE')}}attackCooldown=Math.max(0,attackCooldown-dt);abilityCooldown=Math.max(0,abilityCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);repairCooldown=Math.max(0,repairCooldown-dt);
- let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side-=joy.x;if(downed>0)forward=side=0;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}sprinting=(keys.ShiftLeft||keys.ShiftRight||sprintHeld)&&mag>.1&&stamina>1;const moveSpeed=sprinting?11:7;stamina=THREE.MathUtils.clamp(stamina+(sprinting?-30:18)*dt,0,maxStamina());$('staminaFill').style.width=stamina/maxStamina()*100+'%';if(mag>.1&&player.position.y<.01){stepTimer-=dt;if(stepTimer<=0){stepTimer=sprinting?.24:.34;sfx('step',selectedSkin)}}const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>buildings.some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=shiftLock?cameraYaw:Math.atan2(move.x,move.z);
+ let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side-=joy.x;if(downed>0)forward=side=0;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}sprinting=(keys.ShiftLeft||keys.ShiftRight||sprintHeld)&&mag>.1&&stamina>1;const moveSpeed=sprinting?11:7;stamina=THREE.MathUtils.clamp(stamina+(sprinting?-30:18)*dt,0,maxStamina());$('staminaFill').style.width=stamina/maxStamina()*100+'%';if(mag>.1&&player.position.y<.01){stepTimer-=dt;if(stepTimer<=0){stepTimer=sprinting?.24:.34;sfx('step',selectedSkin)}}const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>buildings.some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=shiftLock||settings.firstPerson?cameraYaw:Math.atan2(move.x,move.z);
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
-  if(settings.autoFollow&&!shiftLock&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
- if(shiftLock&&!moving){playerYaw=cameraYaw;const lockTurn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=lockTurn*(1-Math.exp(-15*dt))}
+  if(settings.autoFollow&&!shiftLock&&!settings.firstPerson&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
+ if((shiftLock||settings.firstPerson)&&!moving){playerYaw=cameraYaw;const lockTurn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=lockTurn*(1-Math.exp(-15*dt))}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');playCloudAnimation(player.userData,player.userData.attackTimer>0?'attack':moving?'walk':'idle');if(!player.userData.cloudActions||Object.keys(player.userData.cloudActions).length===0)updateCloudProceduralAnimation(player.userData,clock.elapsedTime,moveAmount);assets.update(dt);player.position.y=Math.max(0,player.position.y);
  if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}animateDeaths(clock.elapsedTime);
  coopUpdate(dt);
