@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d18" />
   <meta name="description" content="Copper-9 Survival — a 3D mobile-friendly sci-fi adventure." />
   <title>Murder Drones: Copper-9 Survival</title>
-  <link rel="stylesheet" href="style.css?v=109" />
+  <link rel="stylesheet" href="style.css?v=110" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body class="in-menu">
@@ -213,6 +213,7 @@
         <label>Camera follows movement <input id="followCheck" type="checkbox"></label>
         <label>Invert up / down <input id="invertCheck" type="checkbox"></label>
       </div>
+      <button id="mapEditBtn" class="secondary-btn hidden" type="button" hidden>✎ MAP EDITOR</button>
       <button id="resumeBtn" class="primary-btn">RESUME <span>→</span></button>
       <button id="quitBtn" class="secondary-btn">QUIT TO MENU</button>
     </div>
@@ -320,6 +321,8 @@
       if (weaponLab) { weaponLab.hidden = !allowed; weaponLab.classList.toggle('hidden', !allowed); }
       const enemyLab = byId('enemyLabBtn');
       if (enemyLab) { enemyLab.hidden = !allowed; enemyLab.classList.toggle('hidden', !allowed); }
+      const mapEdit = byId('mapEditBtn');
+      if (mapEdit) { mapEdit.hidden = !allowed; mapEdit.classList.toggle('hidden', !allowed); }
       if (!allowed) window.dispatchEvent(new CustomEvent('copper9:owner-lost'));
       if (!allowed && studioPanel) { studioPanel.hidden = true; studioPanel.classList.add('hidden'); }
     }
@@ -418,7 +421,7 @@
   })();
 </script>
 <script type="module" src="studio.js?v=27"></script>
-<script type="module" src="game.js?v=116"></script>
+<script type="module" src="game.js?v=118"></script>
 <div id="crosshair" aria-hidden="true"></div>
 </body>
 </html>

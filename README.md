@@ -45,7 +45,7 @@ See `assets/README.md`. Upload the `assets` folder to GitHub along with the othe
 - Pause menu (Esc / Ⅱ): look sensitivity, camera distance, follow on/off, invert up/down.
 
 ## Maps and missions
-Fallen City, Assembly Works, Server Citadel, Frostbite Outpost, Disassembly Plant, Null Research Lab and Absolute Facility. Each sector now has its own mission chain with different interactions, collection tasks, defense events, enemy hunts and boss objectives. Beat a map to unlock the next (saved in the browser). New maps go in the `MAPS` list at the top of `game.js`. Cyn stays hidden in character selection until the boss in Absolute Facility is defeated; that unlock is saved in the browser. Map checkpoints are saved separately for each map.
+Every map has two buildings you can walk into and its own mission chain: finding items behind inner walls, carrying them between buildings, reading a note and using switches in its order, clearing guards, and holding a room. Missions are in `quests.js`; buildings and walls are in `places.js`. Elliott Estate is entirely indoors: find the key, find the hidden door, then face the boss. Beat a map to unlock the next.
 
 ## Music
 Original menu, gameplay and boss tracks generated in `game.js` (no audio files). Music starts after the first click or key press.
@@ -61,3 +61,9 @@ It creates a glowing supply cache at a location away from the player. In offline
 play, two additional hostiles guard the cache. Interact with the cache to earn
 8–12 scrap and 65 XP. The event is optional and does not replace or block the
 main sector objectives. The existing two-player co-op flow is left unchanged.
+
+## Map editor (Studio Owner only)
+Sign in on the main menu, start a map in single player, then open Pause and tap MAP EDITOR.
+Tap to select, drag to move, and use the buttons to add, resize, rotate or delete buildings, shapes and enemy spawns.
+SAVE FOR EVERYONE publishes that map's layout to the `maps` folder of the `game-models` storage bucket;
+players get it the next time they load the map. ORIGINAL restores the built-in layout (save to share it).

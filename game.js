@@ -18,8 +18,11 @@ import { createSfx } from './sfx.js';
 import { createEnemyRigs } from './enemyRig.js?v=1';
 import { createWeapons } from './weapons.js?v=1';
 import { createCoop } from './coop.js?v=3';
+import { createMapEditor, loadSharedLayout } from './mapEditor.js?v=2';
 import { createFriends } from './friends.js?v=2';
-import { ESTATE_MAP, ESTATE_QUESTS, buildEstate } from './estate.js';
+import { ESTATE_MAP } from './estate.js?v=2';
+import { MANSION, WALL_H, overlaps, sight, houseSites, buildHouse, buildMansion, buildSecretDoor, buildShadow } from './places.js?v=1';
+import { MAP_QUESTS, ELLIOTT_QUESTS } from './quests.js?v=1';
 
 const $ = id => document.getElementById(id);
 const cloudModels=createClient('https://ebrsrniiwlusgpxrjzyx.supabase.co','sb_publishable_xeeoNvluFJ51yqd9lXMK-w_0Q-HRoak',{realtime:{params:{eventsPerSecond:40}}});
@@ -137,7 +140,7 @@ progress.secretUnlocked=progress.secretUnlocked===true;
 // The secret estate is an independently unlocked bonus map, not part of the normal campaign count.
 if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
-if(progress.questVersion!==2){progress.checkpoints={};progress.questVersion=2;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
+if(progress.questVersion!==3){progress.checkpoints={};progress.questVersion=3;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';if(!progress.tessaUnlocked&&progress.skin==='tessa')progress.skin='worker';
 // Reload to apply a new map or setting, without sitting through the intro again.
 function reloadToMenu(){try{sessionStorage.setItem('copper9-skip-intro','1')}catch(e){}location.reload()}
@@ -146,6 +149,13 @@ function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copp
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
 const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
 const MAP=MAPS[mapIndex];
+// A layout published from the map editor replaces the built-in one.
+const enemyTypeAt=i=>['crawler','sentry','brute'][i%3];
+const ORIGINAL_LAYOUT={buildings:MAP.buildings.map(b=>[...b]),enemies:MAP.enemies.map(([x,z],i)=>[x,z,enemyTypeAt(i)]),boss:[...MAP.boss]};
+const MANSION_MAP=MAP.theme==='elliott';
+// Layouts saved for the old outdoor estate don't fit inside the house.
+const sharedLayout=await loadSharedLayout(cloudModels,MAP.name,MANSION_MAP?2:0);
+Object.assign(MAP,sharedLayout||{enemies:ORIGINAL_LAYOUT.enemies});
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(MAP.sky);
 scene.fog = new THREE.FogExp2(MAP.sky, MAP.fog);
@@ -158,33 +168,92 @@ const mats={snow:new THREE.MeshStandardMaterial({color:MAP.ground,roughness:.96}
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mats.snow);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
 // Frosted ground patches and industrial debris
 for(let i=0;i<95;i++){const r=1+Math.random()*4;const m=new THREE.Mesh(new THREE.CircleGeometry(r,7),i%3===0?mats.ice:mats.snow);m.rotation.x=-Math.PI/2;m.position.set((Math.random()-.5)*190,.018,(Math.random()-.5)*190);m.scale.y=.55;scene.add(m)}
-function box(x,y,z,sx,sy,sz,mat,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
-function cylinder(x,y,z,r1,r2,h,mat){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8),mat);o.position.set(x,y,z);o.castShadow=true;scene.add(o);return o}
+let buildTarget=scene;
+function box(x,y,z,sx,sy,sz,mat,rot=0){const o=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat);o.position.set(x,y,z);o.rotation.y=rot;o.castShadow=true;o.receiveShadow=true;buildTarget.add(o);return o}
+function cylinder(x,y,z,r1,r2,h,mat){const o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,8),mat);o.position.set(x,y,z);o.castShadow=true;buildTarget.add(o);return o}
 // Colony structures
-const buildings=[],cameraBlockers=[];
-for(const [x,z,w,d,h] of MAP.buildings){
- const b=box(x,h/2,z,w,h,d,mats.building,Math.random()*.18);buildings.push({x,z,w,d});cameraBlockers.push(b);
- for(let k=0;k<3;k++){box(x-w*.3+k*w*.3,h*.55,z-d/2-.06,1.7,.5,.12,mats.cyan);}
- cameraBlockers.push(box(x,h+.35,z,w+.8,.35,d+.8,mats.dark));
- for(let k=0;k<4;k++)box(x-w/2+.5+k*(w-1)/3,1.6,z-d/2-.08,.35,2,.2,mats.yellow);
+const buildings=[],walls=[],cameraBlockers=[];
+function addWall(x,z,w,d,mat=mats.building,h=WALL_H){
+ const m=box(x,h/2,z,w,h,d,mat);const wall={x,z,w,d,mesh:m};walls.push(wall);if(h>2)cameraBlockers.push(m);return wall;
 }
+// Shapes placed from the map editor.
+const SHAPES={cube:()=>new THREE.BoxGeometry(1,1,1),wall:()=>new THREE.BoxGeometry(1,1,1),cylinder:()=>new THREE.CylinderGeometry(.5,.5,1,24),cone:()=>new THREE.ConeGeometry(.5,1,24),pyramid:()=>new THREE.ConeGeometry(.707,1,4,1,false,Math.PI/4),sphere:()=>new THREE.SphereGeometry(.5,24,18)};
+function buildShape([x,z,w,d,h,shape]){
+ const group=new THREE.Group();scene.add(group);
+ const m=new THREE.Mesh(SHAPES[shape](),shape==='wall'||shape==='cube'?mats.building:mats.metal);
+ m.scale.set(w,h,d);m.position.set(x,h/2,z);m.castShadow=m.receiveShadow=true;group.add(m);
+ const record={x,z,w,d,h,shape,group,blockers:[m]};buildings.push(record);cameraBlockers.push(m);return record;
+}
+function buildBuilding(spec){
+ if(spec[5])return buildShape(spec);
+ const [x,z,w,d,h]=spec;
+ const group=new THREE.Group();scene.add(group);buildTarget=group;
+ const b=box(x,h/2,z,w,h,d,mats.building,Math.random()*.18);const record={x,z,w,d,h,group,blockers:[b]};buildings.push(record);
+ for(let k=0;k<3;k++){box(x-w*.3+k*w*.3,h*.55,z-d/2-.06,1.7,.5,.12,mats.cyan);}
+ record.blockers.push(box(x,h+.35,z,w+.8,.35,d+.8,mats.dark));
+ for(let k=0;k<4;k++)box(x-w/2+.5+k*(w-1)/3,1.6,z-d/2-.08,.35,2,.2,mats.yellow);
+ cameraBlockers.push(...record.blockers);
+ // Doors, window rows, corner trim and rooftop gear
+ const front=z+d/2+.08;
+ box(x,1.5,front,2.4,3,.16,mats.dark);box(x,3.15,front,2.8,.2,.3,mats.yellow);
+ for(let y=4.6;y<h-1;y+=2.6)for(let k=-1;k<=1;k++){box(x+k*w*.3,y,front,1.5,.8,.12,Math.random()<.65?mats.cyan:mats.black);box(x+w/2+.06,y,z+k*d*.3,.12,.8,1.5,Math.random()<.5?mats.cyan:mats.black)}
+ for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*w/2,h/2,z+sz*d/2,.45,h,.45,mats.metal);
+ box(x-w*.2,h+1,z,2.6,1,2,mats.metal);cylinder(x+w*.28,h+2.2,z-d*.2,.07,.12,3.6,mats.dark);box(x+w*.28,h+4.1,z-d*.2,.3,.3,.3,mats.red);
+ if(MAP.theme==='city')for(let k=0;k<6;k++){const s=1+Math.random()*3;box(x+(Math.random()-.5)*(w-2),h+s/2,z+(Math.random()-.5)*(d-2),.6+Math.random()*2,s,.6,mats.building,Math.random()*3)}
+ // Citadel-style side lights and cables
+ if(!['city','factory','frost','lab','stalker-lab','absolute','elliott'].includes(MAP.theme)){for(let y=1;y<h;y+=1.4)for(const s of [-1,1])box(x+s*(w/2+.05),y,z,.08,.16,d-1.5,Math.random()<.5?mats.red:mats.cyan);const c=cylinder(x/2,h-1,z,.12,.12,Math.abs(x),mats.black);c.rotation.z=Math.PI/2}
+ buildTarget=scene;return record;
+}
+function removeBuilding(record){
+ scene.remove(record.group);record.group.traverse(o=>o.geometry?.dispose());
+ buildings.splice(buildings.indexOf(record),1);
+ for(const m of record.blockers)cameraBlockers.splice(cameraBlockers.indexOf(m),1);
+}
+MAP.buildings.forEach(buildBuilding);
+// Enterable buildings, or the whole mansion on the secret map.
+const houses=[];
+if(MANSION_MAP)buildMansion({THREE,scene,addWall,mats});
+else{
+ const keepClear=[[0,7],[0,-12],MAP.boss,...MAP.enemies];
+ const names=(MAP_QUESTS[MAP.theme]||MAP_QUESTS.lab).houses;
+ houseSites(MAP.theme==='factory'?buildings.concat([{x:-18,z:2,w:9,d:72},{x:22,z:2,w:9,d:72}]):buildings,keepClear,MAP.theme==='city').forEach((site,i)=>houses.push(buildHouse({THREE,scene,addWall,mats,site,name:names[i]})));
+}
+let secretDoor=null;
+if(MANSION_MAP){secretDoor=buildSecretDoor({THREE,scene});walls.push(secretDoor);cameraBlockers.push(secretDoor.group.children[0])}
+function openSecretDoor(){
+ if(!secretDoor)return;
+ walls.splice(walls.indexOf(secretDoor),1);cameraBlockers.splice(cameraBlockers.indexOf(secretDoor.group.children[0]),1);
+ scene.remove(secretDoor.group);secretDoor=null;
+}
+const solids=()=>buildings.concat(walls);
+const indoors=(x,z)=>MANSION_MAP?Math.abs(x)<30&&z>-50&&z<16:houses.some(h=>overlaps(h,x,z,0));
+const canSee=(a,b)=>sight(walls,a.x,a.z,b.x,b.z)&&sight(buildings,a.x,a.z,b.x,b.z);
 // crashed transport / beacon landmark
-if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);}
+if(MANSION_MAP){}
+else if(MAP.theme==='city'){box(0,1.2,-12,10,2.4,5,mats.dark,.3);box(0,2.7,-12,5,.5,3,mats.metal,.3);}
 else if(MAP.theme==='factory'){box(0,.6,-12,6,1.2,3,mats.metal);box(0,1.8,-12.8,5,1.4,.4,mats.dark);for(let k=-2;k<=2;k++)box(k*.9,2,-12.55,.6,.5,.12,k%2?mats.red:mats.yellow);}
 else if(MAP.theme==='frost'){box(0,.7,-12,8,1.4,5,mats.ice);for(let x=-2;x<=2;x+=2)cylinder(x,2.4,-12,.12,.3,3,mats.metal);}
 else if(MAP.theme==='plant'){box(0,.6,-12,10,1.2,4,mats.dark);for(let x=-3;x<=3;x+=2)cylinder(x,2.4,-12,.35,.35,2.4,mats.red);}
 else if(MAP.theme==='lab'||MAP.theme==='stalker-lab'){cylinder(0,.5,-12,4,4,1,mats.dark);for(let a=0;a<6;a++){const p=box(Math.cos(a*Math.PI/3)*3,2,-12+Math.sin(a*Math.PI/3)*3,.3,4,.3,mats.red);p.rotation.z=.2}}
 else if(MAP.theme==='absolute'){cylinder(0,.5,-12,5,5,1,mats.black);const seal=new THREE.Mesh(new THREE.TorusGeometry(4,.35,10,48),mats.red);seal.rotation.x=Math.PI/2;seal.position.set(0,1.2,-12);scene.add(seal);}
 else{cylinder(0,.4,-12,3.4,4,.8,mats.dark);cylinder(0,2,-12,.6,1.4,2.6,mats.metal);}
-cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon= new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon);
+if(!MANSION_MAP){cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon=new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon)}
 for(let i=0;i<22;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18||MAP.theme!=='city')continue;const h=1+Math.random()*3;const a=box(x,h/2,z,.5+Math.random()*1.2,h,.5+Math.random()*1.2,mats.dark,Math.random()*2);a.rotation.z=(Math.random()-.5)*.5;}
 // Distant mountains
 for(let i=0;i<(MAP.theme==='citadel'?0:26);i++){const a=i/26*Math.PI*2;const r=91;const m=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*8,15+Math.random()*20,5),mats.peak);m.position.set(Math.cos(a)*r,5,Math.sin(a)*r);m.castShadow=true;scene.add(m)}
 // snow particles
-const snowGeo=new THREE.BufferGeometry(), snowPos=[];for(let i=0;i<900;i++)snowPos.push((Math.random()-.5)*100,Math.random()*35,(Math.random()-.5)*100);snowGeo.setAttribute('position',new THREE.Float32BufferAttribute(snowPos,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:MAP.flake,size:.12,transparent:true,opacity:.8}));scene.add(snow);
+const snowGeo=new THREE.BufferGeometry(), snowPos=[];for(let i=0;i<900;i++)snowPos.push((Math.random()-.5)*100,Math.random()*35,(Math.random()-.5)*100);snowGeo.setAttribute('position',new THREE.Float32BufferAttribute(snowPos,3));const snow=new THREE.Points(snowGeo,new THREE.PointsMaterial({color:MAP.flake,size:.12,transparent:true,opacity:.8}));scene.add(snow);snow.visible=!MANSION_MAP;
 
 // ---- Extra world detail ----
-const blocked=(x,z,pad=1)=>buildings.some(b=>Math.abs(x-b.x)<b.w/2+pad&&Math.abs(z-b.z)<b.d/2+pad);
+const blocked=(x,z,pad=1)=>solids().some(s=>overlaps(s,x,z,pad));
+// The nearest ground to (x,z) that isn't inside a wall.
+function freeSpot(x,z,pad=1.2){
+ if(!blocked(x,z,pad))return [x,z];
+ for(let r=1;r<=40;r+=1)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;
+  if(Math.abs(px)<75&&Math.abs(pz)<75&&!blocked(px,pz,pad)&&sight(walls,x,z,px,pz))return [px,pz]}
+ for(let r=1;r<=40;r+=1)for(let i=0;i<24;i++){const a=i/24*Math.PI*2,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(!blocked(px,pz,pad))return [px,pz]}
+ return [0,7];
+}
 // Keep mission markers and rings in walkable outdoor space.
 function safeQuestSpot(x,z){
  const clamp=v=>THREE.MathUtils.clamp(v,-72,72);x=clamp(x);z=clamp(z);
@@ -198,14 +267,6 @@ function safeQuestSpot(x,z){
  return best||[0,0];
 }
 function scatter(n,fn,clear=12){for(let i=0,made=0;made<n&&i<n*20;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z-2)<clear||blocked(x,z,2))continue;fn(x,z);made++}}
-// Doors, window rows, corner trim and rooftop gear on every building
-for(const [x,z,w,d,h] of MAP.buildings){
- const front=z+d/2+.08;
- box(x,1.5,front,2.4,3,.16,mats.dark);box(x,3.15,front,2.8,.2,.3,mats.yellow);
- for(let y=4.6;y<h-1;y+=2.6)for(let k=-1;k<=1;k++){box(x+k*w*.3,y,front,1.5,.8,.12,Math.random()<.65?mats.cyan:mats.black);box(x+w/2+.06,y,z+k*d*.3,.12,.8,1.5,Math.random()<.5?mats.cyan:mats.black)}
- for(const sx of [-1,1])for(const sz of [-1,1])box(x+sx*w/2,h/2,z+sz*d/2,.45,h,.45,mats.metal);
- box(x-w*.2,h+1,z,2.6,1,2,mats.metal);cylinder(x+w*.28,h+2.2,z-d*.2,.07,.12,3.6,mats.dark);box(x+w*.28,h+4.1,z-d*.2,.3,.3,.3,mats.red);
-}
 const solid=o=>(o.receiveShadow=true,o);
 if(MAP.theme==='city'){
  // Cracked roads, abandoned cars, street lamps, broken rooftops and a fallen billboard
@@ -215,7 +276,6 @@ if(MAP.theme==='city'){
  const paint=[0x8a3b32,0x3d5c73,0xb08a3a,0x6d7468].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.7,metalness:.4}));
  for(const [x,z,a] of [[-4,22,.2],[4,31,1.4],[-3,-24,2.9],[5,-40,.7],[-30,-30,1.6],[34,-29,1.2],[40,30,1.8],[-40,31,1.4],[3,48,.1]]){const m=paint[Math.floor(Math.random()*4)];box(x,.75,z,2.1,.8,4.2,m,a);box(x,1.45,z,1.8,.65,2,mats.black,a)}
  for(const x of [-7,7])for(let z=-58;z<=56;z+=19){cylinder(x,2.6,z,.1,.16,5.2,mats.dark);box(x-Math.sign(x)*.7,5.2,z,1.6,.14,.3,mats.metal)}
- for(const [x,z,w,d,h] of MAP.buildings)for(let k=0;k<6;k++){const s=1+Math.random()*3;box(x+(Math.random()-.5)*(w-2),h+s/2,z+(Math.random()-.5)*(d-2),.6+Math.random()*2,s,.6,mats.building,Math.random()*3)}
  cylinder(-12,3,-30,.3,.3,6,mats.metal);const board=box(-11,6.4,-30,9,3.6,.3,mats.white);board.rotation.z=-.28;box(-11,6.4,-29.8,6,.5,.1,mats.red).rotation.z=-.28;
  scatter(45,(x,z)=>{for(let k=0;k<4;k++)box(x+Math.random()*2-1,.25,z+Math.random()*2-1,.4+Math.random(),.5,.4+Math.random(),mats.building,Math.random()*3)},14);
 }else if(MAP.theme==='factory'){
@@ -239,7 +299,7 @@ if(MAP.theme==='city'){
  scatter(36,(x,z)=>{for(let k=0;k<4;k++){const h=.5+Math.random()*2;box(x+(Math.random()-.5)*2,h/2,z+(Math.random()-.5)*2,1+Math.random()*2,h,1+Math.random()*2,mats.building,Math.random()*3)}},17);
 }else if(MAP.theme==='lab'){
  // Null lab: sealed containment pods, specimen tubes, hazard grids and broken glass.
- for(let x=-48;x<=48;x+=16)for(let z=-48;z<=48;z+=24){cylinder(x,3,z,1.4,1.4,6,mats.dark);cylinder(x,3,z,.95,.95,5,mats.cyan);cylinder(x,5.8,z,1.5,1.5,.25,mats.red);}
+ for(let x=-48;x<=48;x+=16)for(let z=-48;z<=48;z+=24){if(blocked(x,z,2))continue;cylinder(x,3,z,1.4,1.4,6,mats.dark);cylinder(x,3,z,.95,.95,5,mats.cyan);cylinder(x,5.8,z,1.5,1.5,.25,mats.red);}
  for(let k=-60;k<=60;k+=15){box(k,.05,-8,.18,.04,120,mats.red);box(0,.06,k,120,.04,.18,mats.cyan)}
  for(let x of [-52,52])for(let z of [-48,0,48]){box(x,5,z,1,10,1,mats.metal);box(x,10.2,z,4,.4,4,mats.red)}
  scatter(30,(x,z)=>{const h=2+Math.random()*5;const shard=new THREE.Mesh(new THREE.OctahedronGeometry(h*.45),mats.ice);shard.position.set(x,h/2,z);shard.scale.y=1.8;scene.add(shard)},18);
@@ -248,7 +308,7 @@ if(MAP.theme==='city'){
  const violet=new THREE.MeshStandardMaterial({color:0x9b4cff,emissive:0x5b1599,emissiveIntensity:1.1,metalness:.35,roughness:.3});
  const glass=new THREE.MeshStandardMaterial({color:0x7ed9e8,emissive:0x164b64,transparent:true,opacity:.2,metalness:.25,roughness:.12});
  for(let x=-48;x<=48;x+=16)for(let z=-48;z<=48;z+=24){
-  const broken=Math.random()<.38;cylinder(x,2.7,z,1.45,1.45,5.4,mats.dark);
+  if(blocked(x,z,2))continue;const broken=Math.random()<.38;cylinder(x,2.7,z,1.45,1.45,5.4,mats.dark);
   if(!broken)cylinder(x,2.7,z,1.08,1.08,4.7,glass);
   cylinder(x,5.55,z,1.5,1.5,.22,violet);
   if(broken)for(let k=0;k<5;k++){const shard=new THREE.Mesh(new THREE.ConeGeometry(.18,.9,4),glass);shard.position.set(x+(Math.random()-.5)*2,1+Math.random()*2,z+(Math.random()-.5)*2);shard.rotation.z=Math.random()*2;scene.add(shard)}
@@ -262,16 +322,14 @@ if(MAP.theme==='city'){
 }else if(MAP.theme==='absolute'){
  // Absolute Facility: a vast ritual chamber with fractured rings, black spires and Solver rifts.
  for(let r of [16,27,40]){const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.42,8,100),r===27?mats.red:mats.cyan);ring.rotation.x=Math.PI/2;ring.position.y=.12;scene.add(ring)}
- for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*48,z=Math.sin(a)*48,h=10+Math.random()*13;const spire=box(x,h/2,z,3,h,3,mats.dark,a);box(x,h+.2,z,3.5,.3,3.5,mats.red,a);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,14,6),mats.red);beam.position.set(x/2,h/2,z/2);beam.rotation.z=Math.atan2(x,z);scene.add(beam)}
+ for(let i=0;i<12;i++){const a=i*Math.PI/6,x=Math.cos(a)*48,z=Math.sin(a)*48,h=10+Math.random()*13;if(blocked(x,z,2))continue;const spire=box(x,h/2,z,3,h,3,mats.dark,a);box(x,h+.2,z,3.5,.3,3.5,mats.red,a);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,14,6),mats.red);beam.position.set(x/2,h/2,z/2);beam.rotation.z=Math.atan2(x,z);scene.add(beam)}
  for(let i=0;i<7;i++){const r=7+i*3;const arc=new THREE.Mesh(new THREE.TorusGeometry(r,.16,6,48,Math.PI*.72),i%2?mats.red:mats.cyan);arc.rotation.x=Math.PI/2;arc.rotation.z=i*.73;arc.position.set(0,.35+i*.08,-38);scene.add(arc)}
  cylinder(0,8,-78,2,7,16,mats.black);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(4,1),mats.red);core.position.set(0,18,-78);scene.add(core);
-}else if(MAP.theme==='elliott'){
- // Elliott Estate grounds, mansion, hidden cellar hatch and laboratory yard.
- buildEstate({THREE,scene,mats,box,cylinder,scatter});
+}else if(MANSION_MAP){
+ // The mansion interior is built above.
 }else{
  // Glowing circuit floor, cables, sentry pylons and the central mind tower
  for(let k=-72;k<=72;k+=12){box(k,.03,0,.12,.02,150,mats.cyan);box(0,.035,k,150,.02,.12,mats.cyan)}
- for(const [x,z,w,dp,h] of MAP.buildings){for(let y=1;y<h;y+=1.4)for(const s of [-1,1])box(x+s*(w/2+.05),y,z,.08,.16,dp-1.5,Math.random()<.5?mats.red:mats.cyan);const c=cylinder(x/2,h-1,z,.12,.12,Math.abs(x),mats.black);c.rotation.z=Math.PI/2}
  cylinder(0,14,-78,3,8,28,mats.building);
  const rings=[9,7,5].map((r,i)=>{const m=new THREE.Mesh(new THREE.TorusGeometry(r,.45,8,40),i===1?mats.cyan:mats.red);m.position.set(0,20+i*6,-78);m.rotation.x=Math.PI/2+(i-1)*.25;scene.add(m);return m});
  const core=new THREE.Mesh(new THREE.IcosahedronGeometry(3.4,0),mats.red);core.position.set(0,33,-78);scene.add(core);
@@ -435,9 +493,9 @@ function updateEffects(dt){
  if(specialCooldown>0){specialCooldown=Math.max(0,specialCooldown-dt);updateSlots()}
 }
 // Each drone type takes more from one kind of attack and less from another.
-const MATCHUPS={crawler:{melee:1.4,ranged:.8},sentry:{ranged:1.4,melee:.8},brute:{skill:1.5,ranged:.75},boss:{},'eldritch-j':{},'solver-stalker':{},'forgotten-worker':{}};
+const MATCHUPS={crawler:{melee:1.4,ranged:.8},sentry:{ranged:1.4,melee:.8},brute:{skill:1.5,ranged:.75},boss:{},'eldritch-j':{},'solver-stalker':{},'forgotten-worker':{},shadow:{}};
 function hurt(e,damage,source='skill',exact=false){
- if(!e.alive)return;
+ if(!e.alive||!canSee(player.position,e.mesh.position))return;
  const factor=exact?1:(MATCHUPS[e.type][source]||1),amount=Math.max(0,Math.round(damage*factor*(exact?1:powerBonus())));
  e.hp-=amount;e.engaged=true;flash(e);sfx('hit');
  floatText(e.mesh.position,amount,factor>1?'weak':factor<1?'resist':'');
@@ -489,6 +547,7 @@ function takeDamage(amount){
  if(health<=0&&net.connected){downed=5;downUntil=performance.now()+5000;toast('DRONE DOWN — REBOOTING IN 5 SECONDS');return}
  if(health<=0){$('gameOver').classList.remove('hidden');gameStarted=false;if(document.pointerLockElement)document.exitPointerLock()}
 }
+function stepEnemy(e,dx,dz){const p=e.mesh.position;if(!blocked(p.x+dx,p.z,.55))p.x+=dx;if(!blocked(p.x,p.z+dz,.55))p.z+=dz}
 function updateEnemy(e,dt){
  const near=targets().sort((a,b)=>a.pos.distanceToSquared(e.mesh.position)-b.pos.distanceToSquared(e.mesh.position))[0];
  const to=(near?near.pos:e.mesh.position).clone().sub(e.mesh.position);to.y=0;const d=near?to.length():999;
@@ -500,14 +559,15 @@ function updateEnemy(e,dt){
    const radius=e.warning.geometry.parameters.radius,w=e.warning.position,slam=radius>4;clearWarning(e);assets.setState(e.mesh,'attack');
    if(slam){sfx('slam');ringEffect(new THREE.Vector3(w.x,.4,w.z),radius,0xff2040)}
    // Jumping clears a boss slam.
-   for(const t of targets())if(Math.hypot(t.pos.x-w.x,t.pos.z-w.z)<radius&&!(slam&&t.pos.y>.6))t.hit(slam?e.damage*1.15:e.damage);
+   for(const t of targets())if(Math.hypot(t.pos.x-w.x,t.pos.z-w.z)<radius&&!(slam&&t.pos.y>.6)&&canSee(e.mesh.position,t.pos))t.hit(slam?e.damage*1.15:e.damage);
    e.attack=e.enraged?.55:.9;
   }
   return;
  }
- if(d>=(e.boss?26:10)&&!e.engaged){assets.setState(e.mesh,'idle');return}
+ const seen=!!near&&canSee(e.mesh.position,near.pos),notice=e.type==='shadow'?6:e.boss?26:10;
+ if(!e.engaged&&(d>=notice||!seen)){assets.setState(e.mesh,'idle');return}
  if(e.boss){
-  e.engaged=d<38;if(!e.engaged)return;
+  e.engaged=d<(e.type==='shadow'?14:38);if(!e.engaged)return;
   if(e.type==='eldritch-j'&&e.attack<=0&&e.windup<=0&&d<18){
    e.jCooldown=(e.jCooldown??1.5)-dt;
    if(e.jCooldown<=0){
@@ -544,15 +604,15 @@ function updateEnemy(e,dt){
   const ratio=e.hp/e.maxHp,phase=(MAP.cynBoss||e.type==='forgotten-worker'||e.type==='solver-stalker'||e.type==='eldritch-j')?(ratio<=.38?3:ratio<=.72?2:1):(ratio<=.5?2:1);
   if(phase>e.phase){e.phase=phase;e.enraged=true;e.speed*=MAP.cynBoss?1.28:e.type==='forgotten-worker'?1.16:e.type==='eldritch-j'?1.32:1.18;e.damage*=MAP.cynBoss?1.22:e.type==='forgotten-worker'?1.18:e.type==='eldritch-j'?1.35:1.12;e.slam=1;if(e.type==='solver-stalker')e.stalkerCooldown=.55;if(e.type==='forgotten-worker')e.forgottenCooldown=.45;toast(MAP.cynBoss?'CYN PHASE '+phase+' — SOLVER SURGE':e.type==='solver-stalker'?'THE STALKER IS HUNTING FASTER':e.type==='forgotten-worker'?'FORGOTTEN WORKER — MUTATION PHASE '+phase:e.type==='eldritch-j'?'ELDRITCH J — HUNTER PROTOCOL '+phase:'PHASE 2 — THE BOSS IS ENRAGED');ringEffect(e.mesh.position.clone().setY(1),MAP.cynBoss?15:10,0xff2040)}
   e.slam-=dt;const attackRange=MAP.cynBoss?16:13;
-  if(e.type!=='solver-stalker'&&e.type!=='forgotten-worker'&&e.slam<=0&&d<attackRange){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
+  if(e.type!=='solver-stalker'&&e.type!=='forgotten-worker'&&e.slam<=0&&d<attackRange&&seen){e.slam=MAP.cynBoss?(phase===3?2.8:phase===2?3.8:5.2):(e.enraged?4.2:6.5);e.windup=MAP.cynBoss?(phase===3?.48:phase===2?.7:.95):(e.enraged?.85:1.15);showWarning(e,MAP.cynBoss?(phase===3?10:phase===2?9:8):8);toast('SOLVER STRIKE INCOMING — MOVE OR JUMP');return}
  }
- to.normalize();const moving=d>2.3;if(moving)e.mesh.position.addScaledVector(to,e.speed*dt);
+ to.normalize();const moving=d>2.3;if(moving)stepEnemy(e,to.x*e.speed*dt,to.z*e.speed*dt);
  e.mesh.rotation.y=Math.atan2(to.x,to.z);animateEnemy(e.mesh,clock.elapsedTime,moving?1:0);assets.setState(e.mesh,moving?'walk':'idle');
- if(d<(e.boss&&MAP.cynBoss?4.2:2.6)){e.windup=e.boss?(MAP.cynBoss?.42:.65):.5;showWarning(e,e.boss?(MAP.cynBoss?5.2:3.6):2.8)}
+ if(seen&&d<(e.boss&&MAP.cynBoss?4.2:2.6)){e.windup=e.boss?(MAP.cynBoss?.42:.65):.5;showWarning(e,e.boss?(MAP.cynBoss?5.2:3.6):2.8)}
 }
 function updateBossBar(){
  const b=enemies.find(e=>e.boss&&e.alive&&e.engaged);$('bossBar').classList.toggle('hidden',!b);if(!b)return;
- $('bossName').textContent=(b.type==='solver-stalker'?'SOLVER STALKER':b.type==='forgotten-worker'?'THE FORGOTTEN WORKER':b.type==='eldritch-j'?'ELDRITCH J':MAP.cynBoss?'CYN':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
+ $('bossName').textContent=(b.type==='shadow'?'THE MAN IN THE HAT':b.type==='solver-stalker'?'SOLVER STALKER':b.type==='forgotten-worker'?'THE FORGOTTEN WORKER':b.type==='eldritch-j'?'ELDRITCH J':MAP.cynBoss?'CYN':quests[quests.length-1].title)+(b.enraged?' — ENRAGED':'');$('bossFill').style.width=Math.max(0,b.hp/b.maxHp*100)+'%';
 }
 function useSpecial(){
  if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;
@@ -1175,9 +1235,11 @@ const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:f
 try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||'{}'))}catch(e){}
 function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringify(settings))}catch(e){}}
 let inMenu=true,lastLook=-10;
-const npcs=[];function addNPC(name,x,z,role){const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}addNPC('FORGOTTEN WORKER',MAP.theme==='forgotten-worker'?0:24,MAP.theme==='forgotten-worker'?-9:24,'mystery');addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter')
+const npcs=[];function addNPC(name,x,z,role){
+ if(MANSION_MAP){if(name==='THAD')[x,z]=[-6,4];else if(name==='LIZZY')[x,z]=[6,4];else return}
+ [x,z]=freeSpot(x,z,1);const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}addNPC('FORGOTTEN WORKER',MAP.theme==='forgotten-worker'?0:24,MAP.theme==='forgotten-worker'?-9:24,'mystery');addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter')
 // Each enemy type has its own shape, toughness, speed and bite.
-const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'forgotten-worker':{hp:0,speed:2.9,damage:19},'eldritch-j':{hp:0,speed:2.25,damage:18},'solver-stalker':{hp:0,speed:2.65,damage:21}};
+const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'forgotten-worker':{hp:0,speed:2.9,damage:19},'eldritch-j':{hp:0,speed:2.25,damage:18},'solver-stalker':{hp:0,speed:2.65,damage:21},shadow:{hp:0,speed:3,damage:18}};
 // A box with softened edges: pull each corner in, then push it back out along a curve.
 function roundedBox(w,h,d){
  const r=Math.min(w,h,d)*.42,geo=new THREE.BoxGeometry(w,h,d,6,6,6),pos=geo.attributes.position,normal=geo.attributes.normal,v=new THREE.Vector3(),c=new THREE.Vector3(),half=new THREE.Vector3(w/2-r,h/2-r,d/2-r),low=half.clone().negate();
@@ -1192,6 +1254,11 @@ function makeEnemy(type,variant='standard'){
  const add=(parent,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m};
  const B=roundedBox,S=r=>new THREE.SphereGeometry(r,24,18),C=(a,b,h)=>new THREE.CylinderGeometry(a,b,h,20),K=(r,h)=>new THREE.ConeGeometry(r,h,16);
  const legs=[],spinners=[],tendrils=[],arms=[],segments=[],tailParts=[];
+ if(type==='shadow'){
+  const made=buildShadow({THREE,g,body});
+  g.userData={enemy:true,type,body,hull:made.hull,legs:made.limbs,spinners,tendrils,arms,segments,tail:tailParts,eyeMat:made.eye,solverStalker:false,animPhase:0,attackTimer:0,cynBoss:false};
+  return g;
+ }
  const spiderLegs=(count,height,reach)=>{for(let i=0;i<count;i++){const side=i%2?1:-1,z=(Math.floor(i/2)/(count/2-1)-.5)*1.1;const leg=new THREE.Group();leg.position.set(side*.35,height,z);g.add(leg);legs.push(leg);add(leg,B(reach,.11,.11),mats.dark,side*reach*.45,.15,0,0,0,side*.45);add(leg,K(.09,height+.35),hull,side*reach*.9,-(height-.3)/2,0,Math.PI)}};
  const makeCynBoss=()=>{
   const pale=new THREE.MeshStandardMaterial({color:0xd8d2bd,metalness:.48,roughness:.42});
@@ -1347,7 +1414,7 @@ function makeEnemy(type,variant='standard'){
 }
 function animateEnemy(mesh,time,move){
  const u=mesh.userData;if(!u.legs)return;
- const type=u.type,spider=type==='crawler'||(type==='boss'&&!u.cynBoss),biped=u.cynBoss||type==='forgotten-worker';
+ const type=u.type,spider=type==='crawler'||(type==='boss'&&!u.cynBoss),biped=u.cynBoss||type==='forgotten-worker'||type==='shadow';
  // Attacks: wind up while the warning circle is showing, then strike when it lands.
  if(u.winding){u.windAt??=time}else if(u.windAt!=null){u.windAt=null;u.hitAt=time}
  const clamp01=v=>Math.min(1,Math.max(0,v)),smooth=v=>v*v*(3-2*v);
@@ -1462,28 +1529,29 @@ async function attachCloudEnemy(group,type){
   for(const state of ['idle','walk','attack']){const clip=gltf.animations.find(c=>c.name.toLowerCase().includes(state))||(state==='idle'?gltf.animations[0]:null);if(clip)u.cloudActions[state]=u.cloudMixer.clipAction(clip)}
  }
 }
-const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):['crawler','sentry','brute'][enemies.length%3],kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);g.scale.setScalar(boss?(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35):.72);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.42,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
+const enemies=[];function addEnemy(x,z,boss=false,forcedType=null){[x,z]=freeSpot(x,z,1);const type=boss?(forcedType||(MAP.cynBoss?'boss':MAP.theme==='forgotten-worker'?'forgotten-worker':MAP.theme==='stalker-lab'?'solver-stalker':MAP.theme==='lab'?'eldritch-j':'boss')):forcedType||enemyTypeAt(enemies.length),kind=ENEMY_TYPES[type],hp=Math.round((boss?MAP.bossHp*(type==='eldritch-j'?5.2:type==='forgotten-worker'||type==='solver-stalker'?3.6:MAP.cynBoss?3.25:2.15):kind.hp)*DIFF.hp);const g=makeEnemy(type);g.position.set(x,0,z);g.scale.setScalar(boss?(MAP.cynBoss?1.58:MAP.theme==='stalker-lab'?1.42:1.35):.72);scene.add(g);if(!(boss&&MAP.cynBoss))assets.attach(g,type);attachCloudEnemy(g,type).catch(error=>console.warn('Shared enemy model unavailable:',type,error));enemies.push({type,windup:0,warning:null,slam:4,enraged:false,engaged:false,mesh:g,hp,maxHp:hp,boss,speed:kind.speed*(boss?(type==='eldritch-j'?1.72:type==='forgotten-worker'||type==='solver-stalker'?1.48:1.28):1),damage:kind.damage*(boss?(type==='eldritch-j'?2.85:type==='forgotten-worker'||type==='solver-stalker'?2.05:1.55):1)*.42,phase:1,alive:true,attack:0,home:new THREE.Vector3(x,0,z),stalkerCooldown:4.5,stalkerCycle:0});return enemies[enemies.length-1];}
 
-MAP.enemies.forEach(([x,z])=>addEnemy(x,z));
+// Spawns listed here line up with the map editor's markers.
+const spawns=MAP.enemies.map(([x,z,type])=>({x,z,type,enemy:addEnemy(x,z,false,type)}));
 // Exactly one boss entity is created for this run; the Lone Worker is one of the random choices.
 const bossChoices=['boss','eldritch-j','solver-stalker','forgotten-worker'];
-const chosenBossType=bossChoices[Math.floor(Math.random()*bossChoices.length)];
+const chosenBossType=MANSION_MAP?'shadow':bossChoices[Math.floor(Math.random()*bossChoices.length)];
 const chosenBoss=addEnemy(...MAP.boss,true,chosenBossType);
 // Put the selected encounter close enough to the spawn area to be seen and engaged immediately.
-chosenBoss.mesh.position.set(MAP.boss[0],0,MAP.boss[1]);chosenBoss.home.copy(chosenBoss.mesh.position);chosenBoss.engaged=false;chosenBoss.alive=true;chosenBoss.dormant=false;chosenBoss.mesh.visible=true;
+chosenBoss.home.copy(chosenBoss.mesh.position);chosenBoss.engaged=false;chosenBoss.alive=true;chosenBoss.dormant=false;chosenBoss.mesh.visible=true;
 // The Lone Worker is an active boss encounter too; never substitute a hidden NPC for the boss.
 const loneWorkerNpc=npcs.find(n=>n.name==='FORGOTTEN WORKER');if(loneWorkerNpc)loneWorkerNpc.mesh.visible=false;
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
 // Timed world events add optional exploration/reward moments between story objectives.
 let worldEventClock=55, worldEventActive=false, worldEventSerial=0;
 function startWorldEvent(){
- if(worldEventActive||quest.stage>=quests.length||net.role==='guest')return;
+ if(MANSION_MAP||worldEventActive||quest.stage>=quests.length||net.role==='guest')return;
  worldEventActive=true;worldEventSerial++;
  const angle=Math.random()*Math.PI*2,dist=18+Math.random()*10;
  const ex=THREE.MathUtils.clamp(player.position.x+Math.cos(angle)*dist,-68,68);
  const ez=THREE.MathUtils.clamp(player.position.z+Math.sin(angle)*dist,-68,68);
  let x=ex,z=ez;
- if(blocked(x,z,4)){x=THREE.MathUtils.clamp(player.position.x+18,-68,68);z=THREE.MathUtils.clamp(player.position.z-14,-68,68)}
+ [x,z]=freeSpot(x,z,2);
  addPickup(x,z,'eventCache');
  if(!net.connected){
   for(let i=0;i<2;i++){
@@ -1498,61 +1566,65 @@ function updateWorldEvents(dt){
  worldEventClock-=dt;
  if(worldEventClock<=0){worldEventClock=95+Math.random()*35;startWorldEvent()}
 }
-addPickup(...safeQuestSpot(...(MAP.theme==='elliott'?ESTATE_MAP.entrance:[2,-13])),'beacon');for(let i=0,n=0;n<15&&i<300;i++){const x=(Math.random()-.5)*75,z=(Math.random()-.5)*75;if(!blocked(x,z)){addPickup(x,z);n++}}
-
+for(let i=0,n=0;n<15&&i<600;i++){
+ const a=MANSION.area,x=MANSION_MAP?a.x1+Math.random()*(a.x2-a.x1):(Math.random()-.5)*75,z=MANSION_MAP?a.z1+Math.random()*(a.z2-a.z1):(Math.random()-.5)*75;
+ if(!blocked(x,z)){addPickup(x,z);n++}
+}
 const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
-const BEACON={type:'beacon',title:'RECOVER THE DISTRESS SIGNAL',desc:'Locate the crashed convoy beacon and recover its final transmission.',goal:1,label:'SIGNAL RECOVERED'};
-const BOSS=(title,desc)=>({type:'boss',title,desc,goal:1,label:'BOSS DEFEATED'});
-// Every sector has its own mission sequence, not just a renamed version of the same hunt.
-const QUESTS={
- city:[BEACON,
-  {type:'scrap',title:'PATCH THE COMMS ARRAY',desc:'Scavenge 5 usable circuit bundles from the abandoned street wrecks.',goal:5,label:'CIRCUITS RECOVERED'},
-  {type:'kill',title:'STOP THE ROOFTOP AMBUSH',desc:'Hunt down the 3 hostiles stalking the convoy route.',goal:3,label:'AMBUSHERS ELIMINATED'},
-  BOSS('THE STREET HUNTER','Track the heavy signal to the northern avenue and destroy its guardian.')],
- factory:[
-  {type:'use',title:'SHUT DOWN LINE A',desc:'Trip the three emergency cutoff switches before the assembly arms restart.',goal:3,label:'CUTOFFS ACTIVATED',points:[[-24,4],[32,-4],[2,34]]},
-  {type:'hold',title:'HOLD THE COOLANT VALVE',desc:'Stay in the marked valve zone for 28 seconds while the pressure drops. Reinforcements will attack.',goal:28,label:'SECONDS STABILIZED',points:[[0,-26]]},
-  {type:'kill',title:'SCRAP THE FOREMAN GUARD',desc:'Destroy 5 security drones protecting the central production core.',goal:5,label:'GUARDS DISMANTLED'},
-  BOSS('THE FOREMAN','Break the oversized assembly guardian before the factory powers back up.')],
- citadel:[
-  {type:'use',title:'STEAL THE MEMORY SHARDS',desc:'Extract 4 encrypted memory shards from the citadel pylons.',goal:4,label:'SHARDS DOWNLOADED',points:[[-27,-38],[27,-38],[-27,38],[27,38]]},
-  {type:'kill',title:'SILENCE THE SENTINEL NET',desc:'Destroy 6 sentries before they finish tracing your signal.',goal:6,label:'SENTINELS SILENCED'},
-  {type:'hold',title:'UPLOAD THE FALSE MEMORY',desc:'Defend the uplink circle for 42 seconds while the virus overwrites the core.',goal:42,label:'UPLOAD SECONDS',points:[[0,14]]},
-  BOSS('THE CITADEL WARDEN','Defeat the guardian beneath the central machine-mind tower.')],
- frost:[
-  {type:'scrap',title:'FIND THE LOST HEAT CELLS',desc:'Recover 8 power cells buried around the frozen relay buildings.',goal:8,label:'HEAT CELLS RECOVERED'},
-  {type:'use',title:'RESTART THE THREE RELAYS',desc:'Activate the ridge relays to bring the colony distress beacon back online.',goal:3,label:'RELAYS RESTARTED',points:[[-34,-38],[34,-38],[0,34]]},
-  {type:'kill',title:'BREAK THE WHITEOUT PATROL',desc:'Eliminate 5 patrol drones closing in through the blizzard.',goal:5,label:'PATROLS DESTROYED'},
-  BOSS('THE GLACIER WARDEN','Lure the armored sentinel away from the relay and destroy it.')],
- plant:[
-  {type:'kill',title:'CLEAR THE DISMANTLING FLOOR',desc:'Destroy 4 worker drones trapped in the active dismantling lanes.',goal:4,label:'WORKERS DISABLED'},
-  {type:'use',title:'JAM THE CRUSHER SEQUENCE',desc:'Reach the three control stations and jam the crusher motors.',goal:3,label:'CRUSHERS JAMMED',points:[[-34,-38],[34,-38],[0,34]]},
-  {type:'hold',title:'SURVIVE THE SCRAP COMPACTOR',desc:'Hold the marked safe platform for 35 seconds while the compactor cycles.',goal:35,label:'SECONDS SURVIVED',points:[[0,20]]},
-  BOSS('THE SCRAP TITAN','Destroy the colossal machine assembled from the plant wreckage.')],
- 'forgotten-worker':[BEACON,BOSS('THE FORGOTTEN WORKER','Confront the friendly drone hiding a corrupted Solver creature in the outpost.')],
- lab:[
-  {type:'use',title:'LOCK DOWN SPECIMEN WING',desc:'Seal all 4 unstable Solver containment pods before they rupture.',goal:4,label:'PODS SEALED',points:[[-34,-38],[34,-38],[-34,32],[34,32]]},
-  {type:'scrap',title:'RECOVER RESEARCH BLACK BOXES',desc:'Collect 6 data cores scattered through the abandoned laboratories.',goal:6,label:'DATA CORES RECOVERED'},
-  {type:'kill',title:'NEUTRALIZE THE ESCAPED TESTS',desc:'Destroy 7 experimental drones before they reach the outer doors.',goal:7,label:'EXPERIMENTS NEUTRALIZED'},
-  BOSS('THE NULL EXPERIMENT','Defeat the escaped Solver specimen at the center of the lab.')],
- absolute:[
-  {type:'use',title:'DISABLE THE SOLVER SEALS',desc:'Break the four anchors holding the Absolute Solver chamber closed.',goal:4,label:'ANCHORS DISABLED',points:[[-30,-42],[30,-42],[-30,30],[30,30]]},
-  {type:'hold',title:'WITHSTAND THE NULL RITUAL',desc:'Stay inside the ritual circle for 48 seconds as the chamber destabilizes.',goal:48,label:'SECONDS WITHSTOOD',points:[[0,8]]},
-  {type:'kill',title:'SURVIVE CYN’S LAST DEFENSE',desc:'Eliminate 9 elite drones before Cyn fully manifests.',goal:9,label:'ELITES ELIMINATED'},
-  BOSS('CYN — ABSOLUTE SOLVER','Survive Cyn’s three escalating phases and destroy the Absolute Solver manifestation.')],
- elliott:ESTATE_QUESTS
-};
-const quests=(QUESTS[MAP.theme]||QUESTS.lab).map(q=>({...q}));quests[0]={...BEACON,desc:MAP.find};
-// Sets up the markers or ring an objective needs, at the moment it begins.
+const mission=MAP_QUESTS[MAP.theme]||MAP_QUESTS.lab;
+const quests=(MANSION_MAP?ELLIOTT_QUESTS:mission.quests).map(q=>({...q,desc:q.desc.replace(/\{(\d)\}/g,(_,i)=>houses[i]?.name||mission.houses[i])}));
+const LEVER={RED:0xff3b4e,BLUE:0x3b8bff,YELLOW:0xffd23b};
+let stageFoes=[];
+// A glowing marker the player can use. role says what it does.
+function addMarker(x,z,role,color){
+ addPickup(x,z,'target');const p=pickups[pickups.length-1];p.role=role;p.color=color;dressMarker(p);return p;
+}
+function dressMarker(p){
+ const g=p.mesh;g.scale.setScalar(p.role==='door'?.01:1.6);if(p.role==='door'){g.visible=false;return}
+ const mat=p.color?new THREE.MeshStandardMaterial({color:LEVER[p.color],emissive:LEVER[p.color],emissiveIntensity:.8}):mats.white;
+ if(p.color)g.material=mat;
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,p.role==='item'?2:14,6),mat);beam.position.y=p.role==='item'?1:5;g.add(beam);
+}
+const houseSpot=(i,key)=>(houses[i]||houses[0])?.[key]||safeQuestSpot(i?20:-20,20);
+// Sets up the markers, ring or guards an objective needs, at the moment it begins.
 function enterStage(q){
  if(holdZone){scene.remove(holdZone);holdZone=null}
- if(q.type==='use'&&net.role!=='guest')for(const [rawX,rawZ] of q.points){const [x,z]=safeQuestSpot(rawX,rawZ);addPickup(x,z,'target');const g=pickups[pickups.length-1].mesh;g.scale.setScalar(1.6);const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,14,6),mats.white);beam.position.y=5;g.add(beam)}
- if(q.type==='hold'){const [x,z]=safeQuestSpot(...q.points[0]);holdTime=0;reinforce=0;holdZone=new THREE.Mesh(new THREE.TorusGeometry(6,.18,8,48),mats.yellow);holdZone.rotation.x=Math.PI/2;holdZone.position.set(x,.2,z);scene.add(holdZone)}
+ stageFoes=[];
+ if(q.type==='boss')openSecretDoor();
+ if(q.type==='clear'){stageFoes=(houses[q.house]||houses[0]).guards.map(([x,z],i)=>{addEnemy(x,z,false,['crawler','sentry','brute'][i]);return enemies[enemies.length-1]})}
+ if(q.type==='hold'){const [x,z]=houseSpot(q.house,'hall');holdTime=0;reinforce=0;holdZone=new THREE.Mesh(new THREE.TorusGeometry(q.radius,.18,8,48),mats.yellow);holdZone.rotation.x=Math.PI/2;holdZone.position.set(x,.2,z);scene.add(holdZone)}
+ if(net.role==='guest')return;
+ if(q.type==='find')addMarker(...(MANSION_MAP?MANSION.key:houseSpot(q.house,'hidden')),'item');
+ if(q.type==='deliver')addMarker(...houseSpot(q.from,'hidden'),'item');
+ if(q.type==='sequence')addMarker(...houseSpot(q.house,'desk'),'note');
+ if(q.type==='door')addMarker(...MANSION.door,'door');
+}
+// Called when a player uses a marker.
+function useMarker(p){
+ const q=quests[quest.stage];if(!q)return;
+ p.active=false;p.mesh.visible=false;
+ if(q.type==='find')quest.progress=1;
+ else if(q.type==='door'){quest.progress=1;openSecretDoor();toast('THE BOOKSHELF SWINGS OPEN')}
+ else if(q.type==='deliver'){
+  quest.progress++;
+  if(quest.progress===1){addMarker(...houseSpot(q.to,'desk'),'drop');toast('GOT IT — TAKE IT TO THE '+(houses[q.to]?.name||'MARKER'))}
+ }else if(q.type==='sequence'){
+  if(p.role==='note'){
+   quest.progress=1;q.brief??=q.desc;q.desc='ORDER: '+q.order.join(' → ');toast('THE NOTE SAYS: '+q.order.join(', '));
+   q.points.forEach(([x,z],i)=>addMarker(...safeQuestSpot(x,z),'lever',['RED','BLUE','YELLOW'][i]));
+  }else if(p.color===q.order[quest.progress-1]){quest.progress++;toast(p.color+' — CORRECT')}
+  else{
+   // Wrong lever: every lever comes back and the order starts over.
+   quest.progress=1;toast('WRONG ORDER — START AGAIN');
+   for(const other of pickups)if(other.role==='lever'){other.active=true;other.mesh.visible=true}
+  }
+ }
+ gainXP(25);updateQuest();
 }
 function updateHold(dt){
- if(!holdZone||net.role==='guest'||!targets().some(t=>Math.hypot(t.pos.x-holdZone.position.x,t.pos.z-holdZone.position.z)<=6))return;
+ if(!holdZone||net.role==='guest'||!targets().some(t=>Math.hypot(t.pos.x-holdZone.position.x,t.pos.z-holdZone.position.z)<=quests[quest.stage].radius))return;
  // Destroyed drones are rebuilt at their posts and sent to the ring.
- reinforce+=dt;if(reinforce>7){reinforce=0;const e=enemies.find(e=>!e.alive&&!e.boss);if(e){e.alive=true;e.hp=e.maxHp;e.attack=1;e.engaged=true;e.mesh.visible=true;e.mesh.position.set(holdZone.position.x+(Math.random()<.5?-13:13),0,holdZone.position.z);toast('REINFORCEMENTS INBOUND')}}
+ reinforce+=dt;if(reinforce>7){reinforce=0;const e=enemies.find(e=>!e.alive&&!e.boss);if(e){e.alive=true;e.hp=e.maxHp;e.attack=1;e.engaged=true;e.mesh.visible=true;const [rx,rz]=freeSpot(holdZone.position.x,holdZone.position.z+(houses[quests[quest.stage].house]?.front||1)*13);e.mesh.position.set(rx,0,rz);e.safe=e.mesh.position.clone();toast('REINFORCEMENTS INBOUND')}}
  const before=Math.floor(holdTime);holdTime+=dt;if(Math.floor(holdTime)!==before){quest.progress=Math.floor(holdTime);updateQuest()}
 }
 function updateQuest(){
@@ -1560,7 +1632,8 @@ function updateQuest(){
  if(quest.stage>0)for(const p of pickups)if(p.type==='beacon'){p.active=false;p.mesh.visible=false}
  if(staged!==quest.stage){staged=quest.stage;enterStage(q)}
  // Scrap and kills from before an objective started still count, so a map can't get stuck.
- if(q.type==='scrap')quest.progress=collected;else if(q.type==='kill')quest.progress=kills;else if(q.type==='boss')quest.progress=bossDown?1:0;
+ if(q.type==='clear')quest.progress=stageFoes.filter(e=>!e.alive).length;
+ else if(q.type==='scrap')quest.progress=collected;else if(q.type==='kill')quest.progress=kills;else if(q.type==='boss')quest.progress=bossDown?1:0;
  $('questTitle').textContent=q.title;$('questDesc').textContent=q.desc;$('questCount').textContent=`${Math.min(quest.progress,q.goal)} / ${q.goal} ${q.label}`;$('questFill').style.width=`${Math.min(100,quest.progress/q.goal*100)}%`;renderSteps();
  if(quest.progress>=q.goal){quest.stage++;quest.progress=0;if(quest.stage>=quests.length){winMap();return}toast('OBJECTIVE COMPLETE');updateQuest();saveRun()}}
 let briefUntil=0,briefStage=-1,briefLeft=8;
@@ -1571,7 +1644,11 @@ function objectiveTarget(){
  if(q.type==='hold')return holdZone&&holdZone.position;
  if(q.type==='kill')return nearest(enemies.filter(e=>e.alive&&!e.boss).map(e=>e.mesh.position));
  if(q.type==='boss')return nearest(enemies.filter(e=>e.alive&&e.boss).map(e=>e.mesh.position));
- const type=q.type==='use'?'target':q.type;return nearest(pickups.filter(p=>p.active&&p.type===type).map(p=>p.mesh.position));
+ if(q.type==='door')return null;
+ if(q.type==='clear')return nearest(stageFoes.filter(e=>e.alive).map(e=>e.mesh.position));
+ // In a sequence, point at the note first, then leave the lever order to the player.
+ if(q.type==='sequence'&&quest.progress>0)return null;
+ return nearest(pickups.filter(p=>p.active&&p.type==='target').map(p=>p.mesh.position));
 }
 function updateGuide(dt){
  // The full description shows for a few seconds at the start of each step.
@@ -1603,10 +1680,10 @@ function talk(npc){if(npc.name==='FORGOTTEN WORKER'){
  if(!boss||boss.alive){openDialogue('FORGOTTEN WORKER','...please... help me... the voice is still inside my head.',[{label:'Back away.',action:()=>toast('A metallic shriek echoes through the shelter.')}]);return}
  openDialogue('LONE WORKER','I found something beneath this shelter. It keeps whispering my name. Can you help me?',[{label:'I will help you.',action:()=>{const decoy=npcs.find(n=>n.name==='FORGOTTEN WORKER');if(decoy){boss.mesh.position.copy(decoy.mesh.position);decoy.mesh.visible=false;}boss.dormant=false;boss.alive=true;boss.hp=boss.maxHp;boss.mesh.visible=true;boss.engaged=true;boss.phase=1;toast('IT WAS NEVER A WORKER — THE FORGOTTEN ONE AWAKENS!');ringEffect(boss.mesh.position.clone().setY(.3),13,0x9b35ff);}}]);
  }else if(npc.name==='THAD'){openDialogue('THAD — SCOUT',`Here’s the job: ${(quests[quest.stage]||quests[quests.length-1]).desc}`,[{label:'On it.',action:()=>toast('THAD: Watch yourself. Something is moving out there.')},{label:'Any combat tips?',action:()=>toast('THAD: Keep moving. The red-eyed ones lunge when close.')}]);}else if(npc.name==='LIZZY'){openDialogue('LIZZY — MECHANIC','I can patch you up. Scrap is useful, but staying alive is more useful.',[{label:'Repair 30 integrity (10 scrap)',action:()=>{if(scrap>=10&&health<maxHp()){scrap-=10;health=Math.min(maxHp(),health+30);hud();toast('REPAIRS COMPLETE')}else toast('NEED 10 SCRAP AND SOME DAMAGE')}},{label:'What is that EMP slot?',action:()=>toast('LIZZY: EMP briefly stuns nearby hostiles.')}]);}else{openDialogue('V — UNKNOWN ALLY?','Try not to get yourself dismantled. There is a bigger signal in the frozen dark.',[{label:'I can handle it.',action:()=>toast('V: We’ll see.')},{label:'Where is the signal?',action:()=>toast('V: North. Follow the wreckage.')}]);}}
-function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5){best={pickup:p};dist=d}}return best;}
-function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;if(net.role!=='guest'){p.active=false;p.mesh.visible=false}if(net.role==='guest'){net.send({t:'take',id:p.id});return}if(p.loot){collectLoot(p);return}sfx('pickup',selectedSkin);if(p.type==='eventCache'){worldEventActive=false;worldEventClock=95;const reward=8+Math.floor(Math.random()*5);scrap+=reward;gainXP(65);toast(`SUPPLY CACHE SECURED — +${reward} SCRAP +65 XP`);saveRun()}else if(p.type==='target'){quest.progress++;updateQuest();gainXP(25)}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
+function nearestInteract(){let best=null,dist=3.2;for(const n of npcs){if(MANSION_MAP&&!canSee(player.position,n.mesh.position))continue;const d=player.position.distanceTo(n.mesh.position);if(d<dist){best=n;dist=d}}for(const p of pickups){if(!p.active)continue;const d=player.position.distanceTo(p.mesh.position);if(d<2.5&&canSee(player.position,p.mesh.position)){best={pickup:p};dist=d}}return best;}
+function interact(){if(!gameStarted||paused)return;const target=nearestInteract();if(!target){toast('NOTHING IN RANGE');return}if(target.pickup){const p=target.pickup;if(net.role!=='guest'){p.active=false;p.mesh.visible=false}if(net.role==='guest'){net.send({t:'take',id:p.id});return}if(p.loot){collectLoot(p);return}sfx('pickup',selectedSkin);if(p.type==='eventCache'){worldEventActive=false;worldEventClock=95;const reward=8+Math.floor(Math.random()*5);scrap+=reward;gainXP(65);toast(`SUPPLY CACHE SECURED — +${reward} SCRAP +65 XP`);saveRun()}else if(p.type==='target'){useMarker(p);return}else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest();gainXP(40);toast('BEACON SIGNAL ACQUIRED')}}else{scrap++;collected++;updateQuest();gainXP(8);toast('+1 SCRAP')}hud();return}talk(target);}
 function faceCamera(){playerYaw=cameraYaw;player.rotation.y=playerYaw}
-function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
+function attack(){if(!gameStarted||paused||dialogueOpen||attackCooldown>0)return;const kit=COMBAT_KITS[selectedSkin]||COMBAT_KITS.worker;const weapon=equippedWeapon();const ranged=weapon.type==='ranged';faceCamera();attackCooldown=selectedSkin==='v'?.34:selectedSkin==='n'?.42:.48;player.userData.attackTimer=.42;sfx(ranged?'shot':'claw',selectedSkin);assets.setState(player,'attack');const forward=new THREE.Vector3(Math.sin(playerYaw),0,Math.cos(playerYaw));let hit=false;for(const e of enemies){if(!e.alive)continue;const to=e.mesh.position.clone().sub(player.position);const d=to.length();to.y=0;const dot=forward.dot(to.normalize());if(d<=weapon.range&&dot>(ranged?.72:.35)&&canSee(player.position,e.mesh.position)){hit=true;const push=e.mesh.position.clone().sub(player.position).normalize();e.mesh.position.add(push.multiplyScalar(ranged?.25:1.0));hurt(e,weapon.damage,ranged?'ranged':'melee');if(ranged&&selectedSkin==='uzi')break;}}if(!hit)toast(weapon.name+': NO TARGET');}
 function useSlot(){if(selectedSlot===1){useSpecial();return}if(selectedSlot===2){if(repairCooldown>0)return;if(health>=maxHp()){toast('INTEGRITY ALREADY FULL');return}if(scrap<3){toast('NEED 3 SCRAP TO REPAIR');return}scrap-=3;health=Math.min(maxHp(),health+45);repairCooldown=4;hud();toast('FIELD REPAIR +45')}else if(selectedSlot===3){if(empCooldown>0){toast('EMP RECHARGING');return}empCooldown=8;let count=0;for(const e of enemies){if(e.alive&&e.mesh.position.distanceTo(player.position)<12){e.attack=2.8;count++}}if(net.role==='guest')net.send({t:'emp'});toast(count?`EMP PULSE — ${count} HOSTILE(S) STUNNED`:'EMP PULSE — NO HOSTILES IN RANGE')}else attack();}
 
 const keys={};addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE')interact();if(e.code==='KeyQ')useAbility();if(e.code==='KeyV'&&!e.repeat&&gameStarted&&!paused)setFirstPerson(!settings.firstPerson);if(e.code==='Space')e.preventDefault();if(e.code.startsWith('Digit'))selectSlot(Number(e.code.slice(5))-1);if(e.code==='Escape')togglePause()});addEventListener('keyup',e=>keys[e.code]=false);function selectSlot(i){if(i<0||i>3)return;selectedSlot=i;document.querySelectorAll('.slot').forEach(s=>s.classList.toggle('selected',Number(s.dataset.slot)===i));}document.querySelectorAll('.slot').forEach(s=>s.addEventListener('click',()=>selectSlot(Number(s.dataset.slot))));
@@ -1662,7 +1739,8 @@ function followCamera(dt,snap){
  thirdPersonView();
  pivot.set(player.position.x,player.position.y+2,player.position.z);
  if(snap)camSmooth.copy(pivot);else camSmooth.lerp(pivot,1-Math.exp(-14*dt));
- camDir.set(-Math.sin(cameraYaw)*Math.cos(cameraPitch),Math.sin(cameraPitch),-Math.cos(cameraYaw)*Math.cos(cameraPitch));
+ const pitch=indoors(player.position.x,player.position.z)?Math.max(cameraPitch,.75):cameraPitch;
+ camDir.set(-Math.sin(cameraYaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(cameraYaw)*Math.cos(pitch));
  // Pull the camera in when a building is between it and the drone.
  // Portrait screens sit further back and frame the drone higher, clear of the touch buttons.
  const tall=innerHeight>innerWidth,want=settings.distance*(tall?1.4:1);
@@ -1762,20 +1840,20 @@ mapCheck.onchange=()=>{settings.showMap=mapCheck.checked;saveSettings();showMap(
 followCheck.onchange=()=>{settings.autoFollow=followCheck.checked;saveSettings()};
 invertCheck.onchange=()=>{settings.invertY=invertCheck.checked;saveSettings()};
 
-const mini=$('minimap'),ctx=mini.getContext('2d');function drawMap(){const w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1724';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#264357';ctx.lineWidth=1;for(let i=0;i<=w;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke()}const map=(x,z)=>({x:w/2+x*1.25,y:h/2+z*1.25});ctx.fillStyle='#536c7b';for(const b of buildings){const p=map(b.x,b.z);ctx.fillRect(p.x-b.w*.55,p.y-b.d*.55,b.w*1.1,b.d*1.1)}if(holdZone){const p=map(holdZone.position.x,holdZone.position.z);ctx.strokeStyle='#ffc75d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,7.5,0,Math.PI*2);ctx.stroke()}for(const n of npcs){const p=map(n.mesh.position.x,n.mesh.position.z);ctx.fillStyle='#ffc66e';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}for(const e of enemies){if(!e.alive)continue;const p=map(e.mesh.position.x,e.mesh.position.z);ctx.fillStyle='#ff526d';ctx.beginPath();ctx.arc(p.x,p.y,e.boss?5:3,0,Math.PI*2);ctx.fill()}for(const p of pickups){if(!p.active)continue;const q=map(p.mesh.position.x,p.mesh.position.z);const s=p.type==='target'?8:4;ctx.fillStyle=p.type==='target'?'#ffffff':'#75e8f2';ctx.fillRect(q.x-s/2,q.y-s/2,s,s)}const me=map(player.position.x,player.position.z);ctx.save();ctx.translate(me.x,me.y);ctx.rotate(Math.PI-playerYaw);ctx.fillStyle='#75e8f2';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.restore()}
+const mini=$('minimap'),ctx=mini.getContext('2d');function drawMap(){const w=mini.width,h=mini.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#0a1724';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#264357';ctx.lineWidth=1;for(let i=0;i<=w;i+=30){ctx.beginPath();ctx.moveTo(i,0);ctx.lineTo(i,h);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i);ctx.lineTo(w,i);ctx.stroke()}const map=(x,z)=>({x:w/2+x*1.25,y:h/2+z*1.25});ctx.fillStyle='#536c7b';for(const b of solids()){const p=map(b.x,b.z);ctx.fillRect(p.x-b.w*.55,p.y-b.d*.55,b.w*1.1,b.d*1.1)}if(holdZone){const p=map(holdZone.position.x,holdZone.position.z);ctx.strokeStyle='#ffc75d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,7.5,0,Math.PI*2);ctx.stroke()}for(const n of npcs){const p=map(n.mesh.position.x,n.mesh.position.z);ctx.fillStyle='#ffc66e';ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fill()}for(const e of enemies){if(!e.alive)continue;const p=map(e.mesh.position.x,e.mesh.position.z);ctx.fillStyle='#ff526d';ctx.beginPath();ctx.arc(p.x,p.y,e.boss?5:3,0,Math.PI*2);ctx.fill()}for(const p of pickups){if(!p.active||p.role==='door')continue;const q=map(p.mesh.position.x,p.mesh.position.z);const s=p.type==='target'?8:4;ctx.fillStyle=p.type==='target'?'#ffffff':'#75e8f2';ctx.fillRect(q.x-s/2,q.y-s/2,s,s)}const me=map(player.position.x,player.position.z);ctx.save();ctx.translate(me.x,me.y);ctx.rotate(Math.PI-playerYaw);ctx.fillStyle='#75e8f2';ctx.beginPath();ctx.moveTo(0,-7);ctx.lineTo(5,6);ctx.lineTo(0,3);ctx.lineTo(-5,6);ctx.closePath();ctx.fill();ctx.restore()}
 
 const clock=new THREE.Clock();let lastMap=0;function update(dt){
  if(player.userData.cloudMixer)player.userData.cloudMixer.update(dt);if(!gameStarted||(paused&&!net.connected))return;if(downed>0){downed=Math.max(0,(downUntil-performance.now())/1000);keys.KeyW=keys.KeyA=keys.KeyS=keys.KeyD=false;attackCooldown=abilityCooldown=Math.max(.2,attackCooldown);if(downed<=0){health=maxHp();player.position.set(0,0,7);hud();toast('BACK ONLINE')}}attackCooldown=Math.max(0,attackCooldown-dt);abilityCooldown=Math.max(0,abilityCooldown-dt);empCooldown=Math.max(0,empCooldown-dt);repairCooldown=Math.max(0,repairCooldown-dt);
- let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side-=joy.x;if(downed>0)forward=side=0;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}sprinting=(keys.ShiftLeft||keys.ShiftRight||sprintHeld)&&mag>.1&&stamina>1;const moveSpeed=sprinting?11:7;stamina=THREE.MathUtils.clamp(stamina+(sprinting?-30:18)*dt,0,maxStamina());$('staminaFill').style.width=stamina/maxStamina()*100+'%';if(mag>.1&&player.position.y<.01){stepTimer-=dt;if(stepTimer<=0){stepTimer=sprinting?.24:.34;sfx('step',selectedSkin)}}const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>buildings.some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=shiftLock||settings.firstPerson?cameraYaw:Math.atan2(move.x,move.z);
+ let forward=0,side=0;if(keys.KeyW||keys.ArrowUp)forward+=1;if(keys.KeyS||keys.ArrowDown)forward-=1;if(keys.KeyA||keys.ArrowLeft)side-=1;if(keys.KeyD||keys.ArrowRight)side+=1;forward+=-joy.y;side-=joy.x;if(downed>0)forward=side=0;const mag=Math.hypot(forward,side);if(mag>1){forward/=mag;side/=mag}sprinting=(keys.ShiftLeft||keys.ShiftRight||sprintHeld)&&mag>.1&&stamina>1;const moveSpeed=sprinting?11:7;stamina=THREE.MathUtils.clamp(stamina+(sprinting?-30:18)*dt,0,maxStamina());$('staminaFill').style.width=stamina/maxStamina()*100+'%';if(mag>.1&&player.position.y<.01){stepTimer-=dt;if(stepTimer<=0){stepTimer=sprinting?.24:.34;sfx('step',selectedSkin)}}const fwd=new THREE.Vector3(Math.sin(cameraYaw),0,Math.cos(cameraYaw)),right=new THREE.Vector3(Math.cos(cameraYaw),0,-Math.sin(cameraYaw));const move=fwd.multiplyScalar(forward).add(right.multiplyScalar(side));const moving=move.lengthSq()>.001;const moveAmount=moving?Math.min(1,mag):0;if(moving){move.normalize();const step=move.clone().multiplyScalar(moveSpeed*dt);const radius=.62;const collides=(x,z)=>solids().some(b=>{const cx=THREE.MathUtils.clamp(x,b.x-b.w/2-radius,b.x+b.w/2+radius),cz=THREE.MathUtils.clamp(z,b.z-b.d/2-radius,b.z+b.d/2+radius);return (x-cx)*(x-cx)+(z-cz)*(z-cz)<radius*radius});let nx=player.position.x+step.x,nz=player.position.z+step.z;if(!collides(nx,player.position.z))player.position.x=nx;if(!collides(player.position.x,nz))player.position.z=nz;playerYaw=shiftLock||settings.firstPerson?cameraYaw:Math.atan2(move.x,move.z);
   const turn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=turn*(1-Math.exp(-15*dt));
   // Swing in behind the drone: fully when running forward, gently when strafing, not at all when backing up.
   if(settings.autoFollow&&!shiftLock&&!settings.firstPerson&&clock.elapsedTime-lastLook>.8){const diff=Math.atan2(Math.sin(playerYaw-cameraYaw),Math.cos(playerYaw-cameraYaw));cameraYaw+=diff*(1+Math.cos(diff))/2*(1-Math.exp(-2.2*dt))}}
  if((shiftLock||settings.firstPerson)&&!moving){playerYaw=cameraYaw;const lockTurn=Math.atan2(Math.sin(playerYaw-player.rotation.y),Math.cos(playerYaw-player.rotation.y));player.rotation.y+=lockTurn*(1-Math.exp(-15*dt))}
  player.position.x=THREE.MathUtils.clamp(player.position.x,-82,82);player.position.z=THREE.MathUtils.clamp(player.position.z,-82,82);if(player.userData.vy){player.position.y+=player.userData.vy*dt;player.userData.vy-=16*dt;if(player.position.y<0){player.position.y=0;player.userData.vy=0}}if(keys.Space&&player.position.y<.01)player.userData.vy=6.5;player.moving=moving;animateDrone(player,clock.elapsedTime,moveAmount,dt);assets.setState(player,moving?'walk':'idle');playCloudAnimation(player.userData,player.userData.attackTimer>0?'attack':moving?'walk':'idle');if(!player.userData.cloudActions||Object.keys(player.userData.cloudActions).length===0)updateCloudProceduralAnimation(player.userData,clock.elapsedTime,moveAmount);assets.update(dt);player.position.y=Math.max(0,player.position.y);
- if(net.role!=='guest')for(const e of enemies){if(e.alive&&gameStarted)updateEnemy(e,dt)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}animateDeaths(clock.elapsedTime);
+ if(net.role!=='guest')for(const e of enemies){if(!e.alive||!gameStarted)continue;updateEnemy(e,dt);const p=e.mesh.position;e.safe??=e.home.clone();if(blocked(p.x,p.z,.3))p.copy(e.safe);else e.safe.copy(p)}else for(const e of enemies){if(e.alive)animateEnemy(e.mesh,clock.elapsedTime,e.moving?1:0)}animateDeaths(clock.elapsedTime);
  coopUpdate(dt);
  for(const p of pickups)if(p.active)p.mesh.rotation.y+=dt*1.5;for(const n of npcs){n.mesh.rotation.y=Math.sin(clock.elapsedTime*.5)*.15;animateDrone(n.mesh,clock.elapsedTime,0,dt)}
- updateEffects(dt);updateHold(dt);updateWorldEvents(dt);updateBossBar();if(net.role!=='guest')for(const p of pickups)if(p.active&&p.loot&&Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)<1.6)collectLoot(p);followCamera(dt);updateGuide(dt);
+ updateEffects(dt);updateHold(dt);if(net.role!=='guest'&&quests[quest.stage]?.type==='clear'&&stageFoes.filter(e=>!e.alive).length!==quest.progress)updateQuest();updateWorldEvents(dt);updateBossBar();if(net.role!=='guest')for(const p of pickups)if(p.active&&p.loot&&Math.hypot(p.mesh.position.x-player.position.x,p.mesh.position.z-player.position.z)<1.6)collectLoot(p);followCamera(dt);updateGuide(dt);
  const near=nearestInteract();$('interactionHint').classList.toggle('hidden',!near||dialogueOpen);if(near&&near.pickup)$('interactionHint').innerHTML='PRESS <b>E</b> TO COLLECT';else $('interactionHint').innerHTML='PRESS <b>E</b> TO INTERACT';
  const pos=snow.geometry.attributes.position;for(let i=0;i<pos.count;i++){let y=pos.getY(i)+dt*MAP.drift;if(y<0)y=35;else if(y>35)y=0;pos.setY(i,y)}pos.needsUpdate=true;if(clock.elapsedTime-lastMap>.12){drawMap();lastMap=clock.elapsedTime}
 }
@@ -1786,8 +1864,52 @@ const enemyLab=createEnemyLab({THREE,renderer,home:$('game'),makeEnemy,animateEn
 $('animLabBtn')?.addEventListener('click',lab.open);
 $('weaponLabBtn')?.addEventListener('click',weaponLab.open);
 $('enemyLabBtn')?.addEventListener('click',enemyLab.open);
-addEventListener('copper9:owner-lost',()=>{lab.close();weaponLab.close();enemyLab.close()});
-function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(enemyLab.active){enemyLab.frame(dt);return}if(weaponLab.active){weaponLab.frame(dt);return}if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
+// Owner-only map editor (pause menu).
+function placeEnemy(e,x,z){clearWarning(e);e.home.set(x,0,z);e.mesh.position.set(x,0,z);e.engaged=false}
+function removeSpawn(s){clearWarning(s.enemy);assets.detach(s.enemy.mesh);scene.remove(s.enemy.mesh);enemies.splice(enemies.indexOf(s.enemy),1);spawns.splice(spawns.indexOf(s),1)}
+const editorWorld={
+ start:[0,7],
+ // Kill objectives need enough enemies to be completable.
+ minEnemies:Math.max(1,...quests.filter(q=>q.type==='kill').map(q=>q.goal)),
+ buildings:()=>buildings,
+ spawns:()=>spawns,
+ boss:()=>[chosenBoss.home.x,chosenBoss.home.z],
+ addBuilding:buildBuilding,
+ removeBuilding,
+ rebuild(record,spec){const shape=record.shape;removeBuilding(record);return buildBuilding(shape?[...spec,shape]:spec)},
+ blocked:(x,z)=>blocked(x,z,1),
+ // Places the editor must leave clear so every mission can still be finished.
+ reserved:MANSION_MAP?[...MANSION.doorways.map(([x,z])=>({x,z,w:4,d:4})),{x:MANSION.key[0],z:MANSION.key[1],w:4,d:4}]
+  :[...houses,...quests.flatMap(q=>q.points||[]).map(([x,z])=>({x,z,w:3,d:3}))],
+ slide(record,x,z){record.group.position.x+=x-record.x;record.group.position.z+=z-record.z;record.x=x;record.z=z},
+ addSpawn(x,z,type){const s={x,z,type,enemy:addEnemy(x,z,false,type)};spawns.push(s);return s},
+ removeSpawn,
+ moveSpawn(s,x,z){s.x=x;s.z=z;placeEnemy(s.enemy,x,z)},
+ moveBoss(x,z){placeEnemy(chosenBoss,x,z)},
+ apply(layout){
+  while(buildings.length)removeBuilding(buildings[0]);
+  layout.buildings.forEach(buildBuilding);
+  while(spawns.length)removeSpawn(spawns[0]);
+  for(const spec of layout.enemies)editorWorld.addSpawn(...spec);
+  placeEnemy(chosenBoss,...layout.boss);
+ }
+};
+const mapEditor=createMapEditor({THREE,scene,renderer,client:cloudModels,map:MAP.name,original:ORIGINAL_LAYOUT,world:editorWorld,
+ onOpen(){thirdPersonView();snow.visible=false;$('pauseScreen').classList.add('hidden')},
+ onClose(dirty){
+  snow.visible=!MANSION_MAP;
+  // Don't leave the player stuck inside a building that was just moved.
+  if(blocked(player.position.x,player.position.z,.62)){const [x,z]=safeQuestSpot(player.position.x,player.position.z);player.position.set(x,0,z)}
+  followCamera(0,true);drawMap();$('pauseScreen').classList.remove('hidden');
+  if(dirty)toast('MAP CHANGES NOT SAVED FOR EVERYONE');
+ }});
+$('mapEditBtn').addEventListener('click',()=>{
+ // Both players must share one layout, so editing is single-player only.
+ if(net.role){toast('LEAVE CO-OP TO EDIT THE MAP');return}
+ mapEditor.open();
+});
+addEventListener('copper9:owner-lost',()=>{mapEditor.close();lab.close();weaponLab.close();enemyLab.close()});
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mapEditor.active){mapEditor.frame();return}if(enemyLab.active){enemyLab.frame(dt);return}if(weaponLab.active){weaponLab.frame(dt);return}if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
 function saveRun(checkpoint=true){
  progress.run={level,xp,scrap};
@@ -1838,16 +1960,16 @@ function targets(){
 }
 const me=()=>({t:'me',skin:selectedSkin,x:player.position.x,y:player.position.y,z:player.position.z,yaw:player.rotation.y,moving:player.moving||false,down:downed>0||health<=0});
 function sendState(){
- net.send({t:'world',stage:quest.stage,progress:quest.progress,collected,kills,bossDown,
+ net.send({t:'world',desc:quests[quest.stage]?.desc,stage:quest.stage,progress:quest.progress,collected,kills,bossDown,
   enemies:enemies.map(e=>({x:e.mesh.position.x,z:e.mesh.position.z,ry:e.mesh.rotation.y,hp:e.hp,max:e.maxHp,alive:e.alive,rage:e.enraged,on:e.engaged,r:e.warning?e.warning.geometry.parameters.radius:0,wx:e.warning?.position.x,wz:e.warning?.position.z})),
-  pickups:pickups.filter(p=>p.active).map(p=>({id:p.id,type:p.type,loot:p.loot,x:p.mesh.position.x,z:p.mesh.position.z}))});
+  pickups:pickups.filter(p=>p.active).map(p=>({id:p.id,type:p.type,loot:p.loot,role:p.role,color:p.color,x:p.mesh.position.x,z:p.mesh.position.z}))});
 }
 function syncPickups(list){
  const wanted=new Map(list.map(p=>[p.id,p]));
  for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];if(p.fromHost&&wanted.has(p.id)){wanted.delete(p.id);continue}scene.remove(p.mesh);pickups.splice(i,1)}
  for(const d of wanted.values()){
   if(d.loot){dropLoot(new THREE.Vector3(d.x,0,d.z),d.loot)}else addPickup(d.x,d.z,d.type);
-  const p=pickups[pickups.length-1];p.id=d.id;p.fromHost=true;if(d.type==='target')p.mesh.scale.setScalar(1.6);
+  const p=pickups[pickups.length-1];p.id=d.id;p.fromHost=true;if(d.type==='target'){p.role=d.role;p.color=LEVER[d.color]?d.color:undefined;dressMarker(p)}
  }
 }
 function applyWorld(d){
@@ -1860,7 +1982,7 @@ function applyWorld(d){
  syncPickups(d.pickups);
  collected=d.collected;kills=d.kills;bossDown=d.bossDown;hud();
  if(d.stage>=quests.length){if(quest.stage<quests.length){quest.stage=d.stage;winMap()}}
- else{quest.stage=d.stage;quest.progress=d.progress;updateQuest()}
+ else{quest.stage=d.stage;quest.progress=d.progress;if(quests[d.stage]&&typeof d.desc==='string')quests[d.stage].desc=d.desc;updateQuest()}
 }
 function coopData(d){
  if(d.t==='me'){
@@ -1898,7 +2020,7 @@ function giveFriend(p){
  if(!p||!friend||Math.hypot(p.mesh.position.x-friend.target.x,p.mesh.position.z-friend.target.z)>4)return;
  p.active=false;p.mesh.visible=false;net.send({t:'got',type:p.type,loot:p.loot});
  if(p.loot){if(p.loot==='scrap'){collected+=2;updateQuest()}}
- else if(p.type==='target'){quest.progress++;updateQuest()}
+ else if(p.type==='target')useMarker(p);
  else if(p.type==='beacon'){if(quest.stage===0){quest.progress=1;updateQuest()}}
  else{collected++;updateQuest()}
 }
