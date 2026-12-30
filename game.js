@@ -139,6 +139,15 @@ progress.cynUnlocked=progress.cynUnlocked===true;
 progress.tessaUnlocked=progress.tessaUnlocked===true;
 try{if(localStorage.getItem('copper9-estate-unlocked')==='true')progress.secretUnlocked=true}catch(e){}
 progress.secretUnlocked=progress.secretUnlocked===true;
+// Keep unlocks in a separate durable record so ordinary progress/checkpoint updates cannot erase them.
+try{const savedUnlocks=JSON.parse(localStorage.getItem('copper9-unlocks')||'null');if(savedUnlocks&&typeof savedUnlocks==='object'){progress.unlocked=Math.max(Number(progress.unlocked)||1,Number(savedUnlocks.unlocked)||1);progress.cynUnlocked=progress.cynUnlocked||savedUnlocks.cynUnlocked===true;progress.tessaUnlocked=progress.tessaUnlocked||savedUnlocks.tessaUnlocked===true;progress.secretUnlocked=progress.secretUnlocked||savedUnlocks.secretUnlocked===true;}}catch(e){}
+// Restore the unlocks lost in the recent progression regression. This is intentionally a one-time
+// baseline for this release; subsequent unlock records remain independently persisted.
+progress.unlocked=MAPS.length;
+progress.cynUnlocked=true;
+progress.tessaUnlocked=true;
+progress.secretUnlocked=true;
+try{localStorage.setItem('copper9-estate-unlocked','true');localStorage.setItem('copper9-unlocks',JSON.stringify({unlocked:progress.unlocked,cynUnlocked:true,tessaUnlocked:true,secretUnlocked:true}));}catch(e){}
 // The secret estate is an independently unlocked bonus map, not part of the normal campaign count.
 if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
@@ -146,7 +155,7 @@ if(progress.questVersion!==3){progress.checkpoints={};progress.questVersion=3;tr
 if(!progress.cynUnlocked&&progress.skin==='cyn')progress.skin='worker';if(!progress.tessaUnlocked&&progress.skin==='tessa')progress.skin='worker';
 // Reload to apply a new map or setting, without sitting through the intro again.
 function reloadToMenu(){try{sessionStorage.setItem('copper9-skip-intro','1')}catch(e){}location.reload()}
-function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
+function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress));localStorage.setItem('copper9-unlocks',JSON.stringify({unlocked:progress.unlocked,cynUnlocked:progress.cynUnlocked===true,tessaUnlocked:progress.tessaUnlocked===true,secretUnlocked:progress.secretUnlocked===true}));if(progress.secretUnlocked)localStorage.setItem('copper9-estate-unlocked','true')}catch(e){}}
 // The standalone terminal in index.html writes the unlock to localStorage.
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
 const mapIndex=joinCode&&MAPS[joinMap]?joinMap:(MAPS[progress.map]?.freeRoam?progress.map:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1)));
