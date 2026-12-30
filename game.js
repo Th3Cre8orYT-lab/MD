@@ -141,13 +141,9 @@ try{if(localStorage.getItem('copper9-estate-unlocked')==='true')progress.secretU
 progress.secretUnlocked=progress.secretUnlocked===true;
 // Keep unlocks in a separate durable record so ordinary progress/checkpoint updates cannot erase them.
 try{const savedUnlocks=JSON.parse(localStorage.getItem('copper9-unlocks')||'null');if(savedUnlocks&&typeof savedUnlocks==='object'){progress.unlocked=Math.max(Number(progress.unlocked)||1,Number(savedUnlocks.unlocked)||1);progress.cynUnlocked=progress.cynUnlocked||savedUnlocks.cynUnlocked===true;progress.tessaUnlocked=progress.tessaUnlocked||savedUnlocks.tessaUnlocked===true;progress.secretUnlocked=progress.secretUnlocked||savedUnlocks.secretUnlocked===true;}}catch(e){}
-// Restore the unlocks lost in the recent progression regression. This is intentionally a one-time
-// baseline for this release; subsequent unlock records remain independently persisted.
-progress.unlocked=MAPS.length;
-progress.cynUnlocked=true;
-progress.tessaUnlocked=true;
-progress.secretUnlocked=true;
-try{localStorage.setItem('copper9-estate-unlocked','true');localStorage.setItem('copper9-unlocks',JSON.stringify({unlocked:progress.unlocked,cynUnlocked:true,tessaUnlocked:true,secretUnlocked:true}));}catch(e){}
+// Restore the unlocks lost in the recent progression regression once, then rely on the
+// separate unlock record so normal saves cannot roll them back.
+try{if(localStorage.getItem('copper9-unlocks-restored')!=='1'){progress.unlocked=MAPS.length;progress.cynUnlocked=true;progress.tessaUnlocked=true;progress.secretUnlocked=true;localStorage.setItem('copper9-unlocks-restored','1');localStorage.setItem('copper9-estate-unlocked','true');localStorage.setItem('copper9-unlocks',JSON.stringify({unlocked:progress.unlocked,cynUnlocked:true,tessaUnlocked:true,secretUnlocked:true}));}}catch(e){}
 // The secret estate is an independently unlocked bonus map, not part of the normal campaign count.
 if(progress.secretUnlocked){progress.unlocked=Math.max(Number(progress.unlocked)||1,MAPS.length);try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // Mission definitions changed; clear only old per-map checkpoints, not unlocked maps or characters.
@@ -2031,7 +2027,7 @@ $('qualitySelect').value=QUALITY[settings.quality]?settings.quality:'medium';$('
 addEventListener('resize',applyQuality);applyQuality();
 $('sfxRange').value=sfxVolume;$('sfxRange').oninput=e=>{sfxVolume=Number(e.target.value);try{localStorage.setItem('copper9-sfx',sfxVolume)}catch(err){}};
 $('difficultySelect').value=progress.difficulty;$('difficultySelect').onchange=e=>{progress.difficulty=e.target.value;saveRun(false);reloadToMenu()};
-$('eraseBtn').onclick=()=>{if(!confirm('Erase ALL saved progress? This cannot be undone.'))return;try{localStorage.removeItem('copper9-progress')}catch(e){}progress.erased=true;reloadToMenu()};
+$('eraseBtn').onclick=()=>{if(!confirm('Erase ALL saved progress? This cannot be undone.'))return;try{localStorage.removeItem('copper9-progress');localStorage.removeItem('copper9-unlocks');localStorage.removeItem('copper9-estate-unlocked');localStorage.setItem('copper9-unlocks-restored','1')}catch(e){}progress.erased=true;reloadToMenu()};
 hud();updateQuest();drawMap();renderUpgrades();
 if(assetProblems.length)toast(assetProblems[0]);
 
