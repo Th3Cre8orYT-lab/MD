@@ -1270,7 +1270,7 @@ const uziModelInput=$('uziModelFile');if(uziModelInput)uziModelInput.addEventLis
 const nModelInput=$('nModelFile');if(nModelInput)nModelInput.addEventListener('change',async()=>{const file=nModelInput.files?.[0];if(!file)return;const status=$('nModelStatus');try{if(!/\.glb$/i.test(file.name))throw new Error('Please choose a .glb file');if(file.size>40*1024*1024)throw new Error('GLB must be under 40 MB');if(status)status.textContent='IMPORTING N MODEL…';await saveNModelFile(file);await installImportedNModel(await file.arrayBuffer());if(selectedSkin!=='n')document.querySelector('.skin-choice[data-skin="n"]')?.click();}catch(err){console.error(err);if(status)status.textContent=err.message||'IMPORT FAILED';}finally{nModelInput.value='';}});
 let playerYaw=Math.PI, cameraYaw=Math.PI,cameraPitch=.28,health=maxHp(),xp=progress.run.xp,level=progress.run.level,scrap=progress.run.scrap,kills=saved.kills,stamina=maxStamina(),sprinting=false,stepTimer=0,selectedSlot=0,attackCooldown=0,empCooldown=0,repairCooldown=0,gameStarted=false,paused=false,dialogueOpen=false;
 // ---- Settings (remembered between visits) ----
-const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false,firstPerson:false};
+const settings={sensitivity:1,invertY:false,autoFollow:true,distance:6,showMap:false,firstPerson:false,pixelMode:false};
 try{Object.assign(settings,JSON.parse(localStorage.getItem('copper9-settings')||'{}'))}catch(e){}
 function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringify(settings))}catch(e){}}
 let inMenu=true,lastLook=-10;
@@ -2002,7 +2002,7 @@ $('mapEditBtn').addEventListener('click',()=>{
 });
 addEventListener('copper9:owner-lost',()=>{mapEditor.close();lab.close();weaponLab.close();enemyLab.close()});
 function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);if(mapEditor.active){mapEditor.frame();return}if(enemyLab.active){enemyLab.frame(dt);return}if(weaponLab.active){weaponLab.frame(dt);return}if(lab.active){lab.frame(dt);return}update(dt);if(!gameStarted)assets.update(dt);if(inMenu)menuCamera(clock.elapsedTime);renderer.render(scene,camera)}animate();
-addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyPixelRender()});
 function saveRun(checkpoint=true){
  progress.run={level,xp,scrap};
  if(checkpoint&&!wasGuest&&quest.stage<quests.length)progress.checkpoints[MAP.name]={stage:quest.stage,collected,kills};
@@ -2022,8 +2022,11 @@ let sprintHeld=false;const sprintBtn=$('sprintBtn');
 sprintBtn.addEventListener('pointerdown',e=>{e.preventDefault();sprintHeld=true;sprintBtn.setPointerCapture(e.pointerId)});
 for(const ev of ['pointerup','pointercancel','lostpointercapture'])sprintBtn.addEventListener(ev,()=>sprintHeld=false);
 const QUALITY={low:{ratio:1,shadows:false,flakes:200},medium:{ratio:1.3,shadows:true,flakes:500},high:{ratio:1.7,shadows:true,flakes:900}};
-function applyQuality(){const q=QUALITY[settings.quality]||QUALITY.medium;renderer.setPixelRatio(Math.min(devicePixelRatio,q.ratio));sun.castShadow=q.shadows;snowGeo.setDrawRange(0,q.flakes)}
-$('qualitySelect').value=QUALITY[settings.quality]?settings.quality:'medium';$('qualitySelect').onchange=e=>{settings.quality=e.target.value;saveSettings();applyQuality()};
+function applyPixelRender(){const q=QUALITY[settings.quality]||QUALITY.medium;const canvas=renderer.domElement;if(settings.pixelMode){renderer.setPixelRatio(1);renderer.setSize(Math.max(320,Math.floor(innerWidth/3)),Math.max(180,Math.floor(innerHeight/3)),false);canvas.style.width='100%';canvas.style.height='100%';canvas.style.imageRendering='pixelated';document.body.classList.add('pixel-mode')}else{renderer.setPixelRatio(Math.min(devicePixelRatio,q.ratio));renderer.setSize(innerWidth,innerHeight);canvas.style.width='';canvas.style.height='';canvas.style.imageRendering='auto';document.body.classList.remove('pixel-mode')}}
+function updatePixelButtons(){const label=settings.pixelMode?'▣ PIXEL MODE: ON':'▣ PIXEL MODE: OFF';for(const id of ['pixelModeBtn','pausePixelModeBtn']){const b=$(id);if(b)b.textContent=label}}
+function togglePixelMode(){settings.pixelMode=!settings.pixelMode;saveSettings();applyPixelRender();updatePixelButtons();toast(settings.pixelMode?'PIXEL MODE ENABLED':'PIXEL MODE DISABLED')}
+function applyQuality(){const q=QUALITY[settings.quality]||QUALITY.medium;sun.castShadow=q.shadows;snowGeo.setDrawRange(0,q.flakes);applyPixelRender();updatePixelButtons()}
+$('qualitySelect').value=QUALITY[settings.quality]?settings.quality:'medium';$('qualitySelect').onchange=e=>{settings.quality=e.target.value;saveSettings();applyQuality()};$('pixelModeBtn')?.addEventListener('click',togglePixelMode);$('pausePixelModeBtn')?.addEventListener('click',togglePixelMode);
 addEventListener('resize',applyQuality);applyQuality();
 $('sfxRange').value=sfxVolume;$('sfxRange').oninput=e=>{sfxVolume=Number(e.target.value);try{localStorage.setItem('copper9-sfx',sfxVolume)}catch(err){}};
 $('difficultySelect').value=progress.difficulty;$('difficultySelect').onchange=e=>{progress.difficulty=e.target.value;saveRun(false);reloadToMenu()};
