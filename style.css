@@ -393,3 +393,20 @@ body.editing-map :is(.topbar,.hud-left,.quest-panel,.minimap-wrap,.hotbar,.mobil
 .arcade-achievement{font:8px Orbitron;color:#a9c2d2;border:1px solid #75e8f244;padding:6px 8px}
 .arcade-achievement.unlocked{color:#6effba;border-color:#6effba77}
 @media(max-width:600px){.arcade-shell{padding:15px}.arcade-games{grid-template-columns:1fr}.arcade-game{min-height:0;display:grid;grid-template-columns:42px 1fr;column-gap:8px;align-items:center}.arcade-game .arcade-icon{grid-row:span 2;margin:0}.arcade-game small{margin-top:3px}.arcade-stats{gap:5px}.arcade-stat{padding:8px 4px}.arcade-stat b{font-size:17px}}
+
+/* Pixel mode renders the 3D world at a deliberately low resolution and scales it crisply. */
+#game canvas{image-rendering:auto}
+body.pixel-mode #game canvas{image-rendering:pixelated}
+body.pixel-mode .panel,body.pixel-mode .start-card,body.pixel-mode .pause-card{border-radius:0}
+.dash-board{height:210px;position:relative;overflow:hidden;border:1px solid #75e8f255;background:linear-gradient(#071421,#0b2130)}
+.dash-lanes{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,1fr)}
+.dash-lanes i{border-right:1px dashed #75e8f244}
+.dash-player,.dash-hazard{position:absolute;transform:translateX(-50%);font-size:25px;text-shadow:0 0 14px currentColor}
+.dash-player{bottom:8px;color:#75e8f2;left:50%;transition:left .12s}
+.dash-hazards{position:absolute;inset:0}
+.dash-hazard{color:#ff637d}
+.dash-controls{display:flex;justify-content:center;gap:10px;margin-top:8px}
+.sweep-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:390px;margin:12px auto}
+.sweep-cell{aspect-ratio:1;background:#0b1b2b;border:1px solid #75e8f244;color:#fff;font-size:clamp(22px,6vw,34px);touch-action:manipulation}
+.sweep-cell.solver{background:#421827;border-color:#ff637d;color:#ff8294;box-shadow:inset 0 0 20px #ff637d33}
+.sweep-cell.friendly{background:#123844;border-color:#75e8f2;color:#a8f8ff;box-shadow:inset 0 0 20px #75e8f233}
