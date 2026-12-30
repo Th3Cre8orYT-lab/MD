@@ -322,7 +322,7 @@ summary.studio-part-title{display:list-item;cursor:pointer;padding:8px 0;margin:
   #joystick.joystick{display:block!important;position:relative!important;flex:0 0 82px!important;width:82px!important;height:82px!important;min-width:82px!important;max-width:82px!important;min-height:82px!important;max-height:82px!important;aspect-ratio:1/1!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:visible!important;}
   #joystick.joystick::before{content:"";position:absolute;left:50%;top:50%;width:82px!important;height:82px!important;box-sizing:border-box;border:1px solid #8bddeb99;border-radius:50%!important;background:#07152388;transform:translate(-50%,-50%);pointer-events:none;}
   #joystick.joystick #stick{position:absolute!important;left:50%!important;top:50%!important;width:39px!important;height:39px!important;margin:0!important;border-radius:50%!important;transform:translate(-50%,-50%);}
-  .action-buttons{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;flex:1 1 0!important;min-width:0!important;width:0!important;gap:3px!important;align-items:end!important;}
+  .action-buttons{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;flex:1 1 0!important;min-width:0!important;width:0!important;gap:3px!important;align-items:end!important;}
   .action-buttons .action-btn{box-sizing:border-box!important;width:100%!important;min-width:0!important;height:43px!important;padding:2px 0!important;font-size:15px!important;white-space:normal!important;}
   .action-buttons .action-btn small{font-size:6px!important;letter-spacing:0!important;line-height:1.05!important;}
   .action-buttons .action-btn.attack{height:48px!important;width:100%!important;}
@@ -438,4 +438,4 @@ body.pixel2d-open{overflow:hidden}
 #pixel2d.battle-active .pixel2d-battle-choices{display:grid}
 .pixel2d-battle-choices button{min-width:0;padding:10px 4px;background:#20384d;color:#eaf5ff;border:1px solid #557186;border-radius:5px;font:700 10px monospace;overflow:hidden;text-overflow:ellipsis}
 .pixel2d-battle-choices button.chosen{background:#75e8f2;color:#07131e;border-color:#d7fbff}
-@media(max-width:600px){.pixel2d-battle-choices{gap:4px}.pixel2d-battle-choices button{font-size:8px;padding:10px 2px}}
+@media(max-width:600px){.pixel2d-battle-choices{gap:3px}.pixel2d-battle-choices button{font-size:7px;padding:10px 1px}}
