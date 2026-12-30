@@ -1,7 +1,7 @@
 // Optional Copper-9 side activities. All progress is local to this browser.
 const $a = id => document.getElementById(id);
 const KEY = 'copper9-arcade-v1';
-const fresh = () => ({tokens:0,totalRuns:0,bests:{memory:0,signal:0,scrap:0},dailyDate:'',dailyRuns:0,dailyClaimed:false,achievements:[]});
+const fresh = () => ({tokens:0,totalRuns:0,bests:{memory:0,signal:0,scrap:0,dash:0,sweep:0},dailyDate:'',dailyRuns:0,dailyClaimed:false,achievements:[]});
 let stats = fresh(), currentCleanup = null, returnTarget = 'menu';
 try { stats = {...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}')}; } catch (_) {}
 function save(){ try{localStorage.setItem(KEY,JSON.stringify(stats));}catch(_){} }
@@ -14,7 +14,9 @@ const achievements=[
  ['memory','SHARP MEMORY','Clear the memory grid.'],
  ['signal','SIGNAL MASTER','Reach a sequence of 8.'],
  ['scrap','SCRAP MAGNET','Collect 25 scrap in Scrap Rush.'],
- ['daily','DAILY DUTY','Finish today’s two-run directive.']
+ ['daily','DAILY DUTY','Finish today’s two-run directive.'],
+ ['dash','DODGE PROTOCOL','Score 20 or more in Drone Dash.'],
+ ['sweep','SIGNAL PURGE','Score 15 or more in Solver Sweep.']
 ];
 const overlay=document.createElement('div');overlay.id='activityHub';overlay.innerHTML=`
  <section class="arcade-shell" role="dialog" aria-modal="true" aria-label="Copper-9 Arcade">
@@ -25,6 +27,8 @@ const overlay=document.createElement('div');overlay.id='activityHub';overlay.inn
    <button class="arcade-game" data-game="memory"><span class="arcade-icon">▦</span><b>DRONE MEMORY</b><small>Match all 8 pairs with as few moves as possible.</small></button>
    <button class="arcade-game" data-game="signal"><span class="arcade-icon">◈</span><b>SIGNAL TRACE</b><small>Repeat the growing signal sequence. How far can you get?</small></button>
    <button class="arcade-game" data-game="scrap"><span class="arcade-icon">✦</span><b>SCRAP RUSH</b><small>Collect as many drifting scrap nodes as you can in 20 seconds.</small></button>
+   <button class="arcade-game" data-game="dash"><span class="arcade-icon">▰</span><b>DRONE DASH</b><small>Dodge Solver hazards across three lanes and survive for 30 seconds.</small></button>
+   <button class="arcade-game" data-game="sweep"><span class="arcade-icon">⌁</span><b>SOLVER SWEEP</b><small>Tap corrupted Solver signals. Avoid friendly drone signals for 20 seconds.</small></button>
   </div>
   <div class="arcade-view" id="arcadeView"><h3>SELECT AN ACTIVITY</h3><p>Three quick activities are available. Your best records and arcade tokens save on this device.</p></div>
   <div class="arcade-achievements" id="arcadeAchievements"></div>
@@ -48,6 +52,8 @@ function finish(kind,score,extra={}){
  if(kind==='memory'&&extra.cleared)unlock('memory');
  if(kind==='signal'&&score>=8)unlock('signal');
  if(kind==='scrap'&&score>=25)unlock('scrap');
+ if(kind==='dash'&&score>=20)unlock('dash');
+ if(kind==='sweep'&&score>=15)unlock('sweep');
  if(stats.dailyRuns>=2&&!stats.dailyClaimed){stats.dailyClaimed=true;stats.tokens+=30;unlock('daily');}
  save();renderStats();
 }
@@ -85,6 +91,34 @@ function startScrap(){
  $a('scrapStart').addEventListener('click',()=>{if(timer)return;ended=false;left=20;spawn();spawner=setInterval(spawn,520);timer=setInterval(()=>{left--;$a('scrapTime').textContent=left;if(left<=0)end();},1000);});
  currentCleanup=()=>{ended=true;clearInterval(timer);clearInterval(spawner);};
 }
+
+function startDash(){
+ stopGame();let lane=1,score=0,left=30,ended=false,tickTimer=null,clockTimer=null,rows=[];
+ view(`<h3>DRONE DASH</h3><p>Dodge the Solver hazards. Score: <b id="dashScore">0</b> · Time: <b id="dashTime">30</b>s</p><div class="dash-board" id="dashBoard"><div class="dash-lanes"><i></i><i></i><i></i></div><div class="dash-player" id="dashPlayer">◆</div><div class="dash-hazards" id="dashHazards"></div></div><div class="dash-controls"><button class="arcade-secondary" id="dashLeft">◀ LEFT</button><button class="arcade-secondary" id="dashRight">RIGHT ▶</button></div><div class="arcade-result" id="dashResult">READY // DODGE TO SURVIVE</div><button class="arcade-action" id="dashStart">START RUN</button>`);
+ const board=$a('dashBoard'),player=$a('dashPlayer'),hazards=$a('dashHazards');
+ function draw(){player.style.left=(lane*33.333+16.666)+'%';hazards.innerHTML=rows.map(h=>'<span class="dash-hazard" style="left:'+(h.lane*33.333+16.666)+'%;top:'+(h.row*24+4)+'%">✕</span>').join('')}
+ function move(n){if(ended)return;lane=Math.max(0,Math.min(2,lane+n));draw()}
+ const key=e=>{if(e.key==='ArrowLeft'||e.key.toLowerCase()==='a'){e.preventDefault();move(-1)}if(e.key==='ArrowRight'||e.key.toLowerCase()==='d'){e.preventDefault();move(1)}};
+ document.addEventListener('keydown',key);
+ $a('dashLeft').onclick=()=>move(-1);$a('dashRight').onclick=()=>move(1);
+ function end(hit=false){if(ended)return;ended=true;clearInterval(tickTimer);clearInterval(clockTimer);$a('dashResult').textContent=(hit?'SIGNAL HIT // ':'RUN COMPLETE // ')+score+' DODGES';finish('dash',score)}
+ function tick(){if(ended)return;for(const h of rows)h.row++;if(rows.some(h=>h.row>=3&&h.lane===lane)){end(true);return}rows=rows.filter(h=>h.row<4);if(Math.random()<.9)rows.push({lane:Math.floor(Math.random()*3),row:0});score+=1;$a('dashScore').textContent=score;draw()}
+ $a('dashStart').onclick=()=>{if(tickTimer)return;ended=false;score=0;left=30;rows=[];draw();tickTimer=setInterval(tick,520);clockTimer=setInterval(()=>{left--;$a('dashTime').textContent=left;if(left<=0)end()},1000)};
+ currentCleanup=()=>{ended=true;clearInterval(tickTimer);clearInterval(clockTimer);document.removeEventListener('keydown',key)};
+}
+function startSweep(){
+ stopGame();let score=0,left=20,ended=false,timer=null,spawnTimer=null,active=-1,serial=0;
+ view(`<h3>SOLVER SWEEP</h3><p>Tap red corrupted signals (+1). Avoid cyan friendly drones (-2). Score: <b id="sweepScore">0</b> · Time: <b id="sweepTime">20</b>s</p><div class="sweep-grid" id="sweepGrid">${Array.from({length:9},(_,i)=>'<button class="sweep-cell" data-cell="'+i+'" aria-label="Signal slot"></button>').join('')}</div><div class="arcade-result" id="sweepResult">READY // WAIT FOR THE RED SIGNAL</div><button class="arcade-action" id="sweepStart">START SWEEP</button>`);
+ const cells=[...$a('sweepGrid').querySelectorAll('[data-cell]')];
+ function clear(){cells.forEach(b=>{b.className='sweep-cell';b.textContent='';b.dataset.kind=''});active=-1}
+ function spawn(){if(ended)return;clear();active=Math.floor(Math.random()*9);const b=cells[active],friendly=Math.random()<.28;b.dataset.kind=friendly?'friendly':'solver';b.classList.add(friendly?'friendly':'solver');b.textContent=friendly?'◆':'✕';const stamp=++serial;setTimeout(()=>{if(!ended&&stamp===serial)clear()},620)}
+ function tap(e){const b=e.currentTarget;if(ended||!b.dataset.kind)return;if(b.dataset.kind==='solver')score++;else score=Math.max(0,score-2);$a('sweepScore').textContent=score;clear();serial++}
+ cells.forEach(b=>b.addEventListener('click',tap));
+ function end(){if(ended)return;ended=true;clearInterval(timer);clearInterval(spawnTimer);clear();$a('sweepResult').textContent='SWEEP COMPLETE // '+score+' POINTS';finish('sweep',score)}
+ $a('sweepStart').onclick=()=>{if(timer)return;ended=false;score=0;left=20;serial++;$a('sweepScore').textContent='0';spawn();spawnTimer=setInterval(spawn,760);timer=setInterval(()=>{left--;$a('sweepTime').textContent=left;if(left<=0)end()},1000)};
+ currentCleanup=()=>{ended=true;clearInterval(timer);clearInterval(spawnTimer);serial++;cells.forEach(b=>b.removeEventListener('click',tap))};
+}
+
 function open(target){
  returnTarget=target;stopGame();renderStats();overlay.classList.add('open');document.body.classList.add('arcade-open');
  view('<h3>SELECT AN ACTIVITY</h3><p>Play an arcade activity to earn tokens, build your streak and unlock achievement stamps. These rewards are separate from combat scrap.</p>');
@@ -94,7 +128,7 @@ document.addEventListener('click',e=>{
  if(e.target.closest('#activityHubBtn'))open('menu');
  if(e.target.closest('#pauseActivityBtn'))open('pause');
  if(e.target.closest('#arcadeClose')||e.target===overlay)close();
- const game=e.target.closest('[data-game]');if(game){if(game.dataset.game==='memory')startMemory();if(game.dataset.game==='signal')startSignal();if(game.dataset.game==='scrap')startScrap();}
+ const game=e.target.closest('[data-game]');if(game){if(game.dataset.game==='memory')startMemory();if(game.dataset.game==='signal')startSignal();if(game.dataset.game==='scrap')startScrap();if(game.dataset.game==='dash')startDash();if(game.dataset.game==='sweep')startSweep();}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))close();});
 renderStats();
