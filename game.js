@@ -131,6 +131,8 @@ const MAPS=[
 MAPS.push({name:'ABANDONED LABORATORY',info:'A sealed research wing where the Solver escaped containment',sky:0x100b20,fog:.021,ground:0x242536,patch:0x792b9f,peak:0x171323,building:0x343047,flake:0xc58cff,drift:.2,theme:'stalker-lab',bossHp:430,power:1.7,find:'Reach the containment chamber and activate the violet research beacon.',buildings:[[-32,-24,18,22,16],[32,-24,18,22,16],[-44,22,16,22,12],[44,22,16,22,12],[-18,52,22,12,10],[18,52,22,12,10],[-52,-52,14,14,20],[52,-52,14,14,20]],enemies:[[14,-8],[-14,10],[36,2],[-36,2],[8,-42],[-8,35],[-50,30],[50,30]],boss:[0,-68]});
 MAPS.push({name:'FORGOTTEN OUTPOST',info:'A quiet worker shelter hiding a corrupted Solver specimen',sky:0x100b20,fog:.018,ground:0x25252d,patch:0x67258d,peak:0x171321,building:0x343047,flake:0xd49aff,drift:.16,theme:'forgotten-worker',bossHp:560,power:1.75,find:'Activate the shelter beacon, then approach the lone worker.' ,buildings:[[-28,-24,18,18,14],[28,-24,18,18,14],[-42,20,16,20,12],[42,20,16,20,12],[-16,48,22,12,10],[16,48,22,12,10]],enemies:[[14,-8],[-14,10],[36,2],[-36,2],[8,-42],[-8,35]],boss:[0,-62]});
 MAPS.push(ESTATE_MAP);
+// Safe social space: no combat objectives, bosses or hostile spawns.
+MAPS.push({name:'COLONY HUB',info:'A quiet worker settlement — explore, talk and take a break',theme:'hub',freeRoam:true,sky:0x182b3a,fog:.009,ground:0x657d88,patch:0x75e8f2,peak:0x273c4b,building:0x405765,flake:0xccefff,drift:.12,bossHp:1,power:1,find:'Explore the settlement and meet the residents.',buildings:[[-38,-18,18,22,12],[38,-18,18,22,12],[-38,30,18,20,11],[38,30,18,20,11]],enemies:[],boss:[0,-76]});
 const progress={unlocked:1,map:0,skin:'worker',cynUnlocked:false,tessaUnlocked:false,secretUnlocked:false};
 try{Object.assign(progress,JSON.parse(localStorage.getItem('copper9-progress')||'{}'))}catch(e){}
 progress.cynUnlocked=progress.cynUnlocked===true;
@@ -147,7 +149,7 @@ function reloadToMenu(){try{sessionStorage.setItem('copper9-skip-intro','1')}cat
 function saveProgress(){if(progress.erased)return;try{localStorage.setItem('copper9-progress',JSON.stringify(progress))}catch(e){}}
 // The standalone terminal in index.html writes the unlock to localStorage.
 const joinParams=new URLSearchParams(location.search),joinCode=joinParams.get('join'),joinMap=Number(joinParams.get('map'));
-const mapIndex=joinCode&&MAPS[joinMap]?joinMap:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1));
+const mapIndex=joinCode&&MAPS[joinMap]?joinMap:(MAPS[progress.map]?.freeRoam?progress.map:Math.max(0,Math.min(progress.map,progress.unlocked-1,MAPS.length-1)));
 const MAP=MAPS[mapIndex];
 // A layout published from the map editor replaces the built-in one.
 const enemyTypeAt=i=>['crawler','sentry','brute'][i%3];
@@ -218,7 +220,29 @@ else{
  const names=(MAP_QUESTS[MAP.theme]||MAP_QUESTS.lab).houses;
  houseSites(MAP.theme==='factory'?buildings.concat([{x:-18,z:2,w:9,d:72},{x:22,z:2,w:9,d:72}]):buildings,keepClear,MAP.theme==='city').forEach((site,i)=>houses.push(buildHouse({THREE,scene,addWall,mats,site,name:names[i]})));
 }
-let secretDoor=null;
+if(MAP.freeRoam){
+ // Central settlement plaza, fountain, notice board, workshop and signal tower.
+ const plaza=new THREE.Mesh(new THREE.CircleGeometry(18,48),new THREE.MeshStandardMaterial({color:0x536e7c,roughness:.88}));plaza.rotation.x=-Math.PI/2;plaza.position.set(0,.035,0);scene.add(plaza);
+ const trim=new THREE.MeshStandardMaterial({color:0x75e8f2,emissive:0x174e5a,metalness:.45,roughness:.35});
+ const stone=new THREE.MeshStandardMaterial({color:0x263b49,roughness:.9});
+ const wood=new THREE.MeshStandardMaterial({color:0x725a48,roughness:.85});
+ // Fountain and benches.
+ cylinder(0,.28,0,2.4,2.4,.55,stone);cylinder(0,.62,0,1.9,1.9,.16,trim);
+ const water=new THREE.Mesh(new THREE.CylinderGeometry(1.65,1.65,.08,32),new THREE.MeshStandardMaterial({color:0x3eacc2,emissive:0x124b5b,metalness:.4,roughness:.2}));water.position.set(0,.75,0);scene.add(water);
+ for(const [x,z,rot] of [[-10,-3,0],[10,-3,0],[-4,11,Math.PI/2],[4,11,Math.PI/2]]){const b=box(x,.45,z,4,.45,1,wood,rot);box(x,.78,z-.35,4,.25,.25,stone,rot);}
+ // Market stalls.
+ for(const x of [-25,25]){box(x,1.1,-4,8,2.2,5,wood);box(x,2.45,-4,9,.35,6,trim);for(const dx of [-3.4,3.4])for(const dz of [-1.8,1.8])cylinder(x+dx,1.2,-4+dz,.12,.12,2.4,stone);}
+ // Workshop sign and notice board.
+ box(-23,3,18,8,3,.35,stone);box(-23,4.8,17.75,6,.35,.18,trim);
+ box(23,2.2,18,5,3,.5,wood);box(23,3.9,17.7,4,.35,.15,trim);
+ // Signal tower to the north, with animated-looking cyan rings.
+ cylinder(0,5,-38,.65,.9,10,stone);cylinder(0,10.4,-38,1.2,1.2,.25,trim);cylinder(0,12,-38,.12,.12,3,trim);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.12,8,36),trim);ring.position.set(0,9.5,-38);scene.add(ring);
+ for(const x of [-32,32])for(let z=-35;z<=35;z+=18){cylinder(x,3,z,.12,.18,6,stone);box(x,6,z,.7,.25,.7,trim);}
+ // Practice yard: three static target pylons.
+ for(const x of [-7,0,7]){cylinder(x,1.3,30,.55,.55,2.6,stone);const orb=new THREE.Mesh(new THREE.IcosahedronGeometry(.8,1),trim);orb.position.set(x,3,30);scene.add(orb);}
+ } 
+ let secretDoor=null;
 if(MANSION_MAP){secretDoor=buildSecretDoor({THREE,scene});walls.push(secretDoor);cameraBlockers.push(secretDoor.group.children[0])}
 function openSecretDoor(){
  if(!secretDoor)return;
@@ -1237,7 +1261,7 @@ function saveSettings(){try{localStorage.setItem('copper9-settings',JSON.stringi
 let inMenu=true,lastLook=-10;
 const npcs=[];function addNPC(name,x,z,role){
  if(MANSION_MAP){if(name==='THAD')[x,z]=[-6,4];else if(name==='LIZZY')[x,z]=[6,4];else return}
- [x,z]=freeSpot(x,z,1);const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}addNPC('FORGOTTEN WORKER',MAP.theme==='forgotten-worker'?0:24,MAP.theme==='forgotten-worker'?-9:24,'mystery');addNPC('THAD',-7,2,'scout');addNPC('LIZZY',13,4,'mechanic');addNPC('V',-19,-27,'hunter')
+ [x,z]=freeSpot(x,z,1);const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}if(!MAP.freeRoam)addNPC('FORGOTTEN WORKER',MAP.theme==='forgotten-worker'?0:24,MAP.theme==='forgotten-worker'?-9:24,'mystery');addNPC('THAD',MAP.freeRoam?-12:-7,MAP.freeRoam?3:2,'scout');addNPC('LIZZY',MAP.freeRoam?12:13,MAP.freeRoam?3:4,'mechanic');addNPC('V',MAP.freeRoam?0:-19,MAP.freeRoam?-18:-27,'hunter');if(MAP.freeRoam){addNPC('N',-23,17,'resident');addNPC('UZI',23,17,'resident');}
 // Each enemy type has its own shape, toughness, speed and bite.
 const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'forgotten-worker':{hp:0,speed:2.9,damage:19},'eldritch-j':{hp:0,speed:2.25,damage:18},'solver-stalker':{hp:0,speed:2.65,damage:21},shadow:{hp:0,speed:3,damage:18}};
 // A box with softened edges: pull each corner in, then push it back out along a curve.
@@ -1538,14 +1562,14 @@ const bossChoices=['boss','eldritch-j','solver-stalker','forgotten-worker'];
 const chosenBossType=MANSION_MAP?'shadow':bossChoices[Math.floor(Math.random()*bossChoices.length)];
 const chosenBoss=addEnemy(...MAP.boss,true,chosenBossType);
 // Put the selected encounter close enough to the spawn area to be seen and engaged immediately.
-chosenBoss.home.copy(chosenBoss.mesh.position);chosenBoss.engaged=false;chosenBoss.alive=true;chosenBoss.dormant=false;chosenBoss.mesh.visible=true;
+chosenBoss.home.copy(chosenBoss.mesh.position);chosenBoss.engaged=false;chosenBoss.alive=!MAP.freeRoam;chosenBoss.dormant=!!MAP.freeRoam;chosenBoss.mesh.visible=!MAP.freeRoam;
 // The Lone Worker is an active boss encounter too; never substitute a hidden NPC for the boss.
 const loneWorkerNpc=npcs.find(n=>n.name==='FORGOTTEN WORKER');if(loneWorkerNpc)loneWorkerNpc.mesh.visible=false;
 const pickups=[];function addPickup(x,z,type='scrap'){const g=new THREE.Mesh(new THREE.OctahedronGeometry(type==='eventCache'?.7:.42),type==='beacon'||type==='eventCache'?mats.cyan:mats.yellow);g.position.set(x,.8,z);g.castShadow=true;scene.add(g);pickups.push({mesh:g,type,active:true,id:nextPickupId++});}
 // Timed world events add optional exploration/reward moments between story objectives.
 let worldEventClock=55, worldEventActive=false, worldEventSerial=0;
 function startWorldEvent(){
- if(MANSION_MAP||worldEventActive||quest.stage>=quests.length||net.role==='guest')return;
+ if(MAP.freeRoam||MANSION_MAP||worldEventActive||quest.stage>=quests.length||net.role==='guest')return;
  worldEventActive=true;worldEventSerial++;
  const angle=Math.random()*Math.PI*2,dist=18+Math.random()*10;
  const ex=THREE.MathUtils.clamp(player.position.x+Math.cos(angle)*dist,-68,68);
@@ -1562,17 +1586,17 @@ function startWorldEvent(){
  }else toast('DISTRESS SIGNAL — A SUPPLY CACHE HAS APPEARED');
 }
 function updateWorldEvents(dt){
- if(!gameStarted||paused||worldEventActive||quest.stage>=quests.length)return;
+ if(MAP.freeRoam||!gameStarted||paused||worldEventActive||quest.stage>=quests.length)return;
  worldEventClock-=dt;
  if(worldEventClock<=0){worldEventClock=95+Math.random()*35;startWorldEvent()}
 }
-for(let i=0,n=0;n<15&&i<600;i++){
+for(let i=0,n=0;n<(MAP.freeRoam?0:15)&&i<600;i++){
  const a=MANSION.area,x=MANSION_MAP?a.x1+Math.random()*(a.x2-a.x1):(Math.random()-.5)*75,z=MANSION_MAP?a.z1+Math.random()*(a.z2-a.z1):(Math.random()-.5)*75;
  if(!blocked(x,z)){addPickup(x,z);n++}
 }
 const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDown=false,staged=-1,holdZone=null,holdTime=0,reinforce=0;
 const mission=MAP_QUESTS[MAP.theme]||MAP_QUESTS.lab;
-const quests=(MANSION_MAP?ELLIOTT_QUESTS:mission.quests).map(q=>({...q,desc:q.desc.replace(/\{(\d)\}/g,(_,i)=>houses[i]?.name||mission.houses[i])}));
+const quests=(MAP.freeRoam?[]:(MANSION_MAP?ELLIOTT_QUESTS:mission.quests)).map(q=>({...q,desc:q.desc.replace(/\{(\d)\}/g,(_,i)=>houses[i]?.name||mission.houses[i])}));
 const LEVER={RED:0xff3b4e,BLUE:0x3b8bff,YELLOW:0xffd23b};
 let stageFoes=[];
 // A glowing marker the player can use. role says what it does.
@@ -1675,7 +1699,31 @@ function hud(){$('healthText').textContent=`${Math.ceil(health)} / ${maxHp()}`;$
 function gainXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;health=Math.min(maxHp(),health+25);toast('LEVEL UP — LV '+level);sfx('level',selectedSkin)}hud();saveRun()}
 function openDialogue(name,text,choices){dialogueOpen=true;if(document.pointerLockElement)document.exitPointerLock();$('dialogueName').textContent=name;$('dialogueText').textContent=text;const root=$('dialogueChoices');root.innerHTML='';choices.forEach(c=>{const b=document.createElement('button');b.className='choice-btn';b.textContent=c.label;b.onclick=()=>{c.action();closeDialogue()};root.appendChild(b)});$('dialogue').classList.remove('hidden')}
 function closeDialogue(){dialogueOpen=false;$('dialogue').classList.add('hidden')}$('dialogueClose').onclick=closeDialogue;
-function talk(npc){if(npc.name==='FORGOTTEN WORKER'){
+function talk(npc){if(MAP.freeRoam){
+  const dailyKey='copper9-hub-daily-'+new Date().toISOString().slice(0,10);
+  if(npc.name==='THAD'){openDialogue('THAD — SETTLEMENT SCOUT','Welcome to the colony hub. The settlement is safe for now. The market, central plaza and practice yard are open. Want a small supply run?',[
+   {label:'Take the supply run (+5 scrap)',action:()=>{if(localStorage.getItem(dailyKey+'-thad')){toast('THAD: You already collected today’s supply run.')}else{localStorage.setItem(dailyKey+'-thad','1');scrap+=5;gainXP(35);hud();toast('SUPPLY RUN COMPLETE — +5 SCRAP, +35 XP')}}},
+   {label:'Where should I explore?',action:()=>toast('THAD: Check the market stalls, the signal tower and the practice yard. Talk to everyone.')},
+   {label:'How do I get back to survival?',action:()=>toast('THAD: Return to the main menu and select a survival map.')}
+  ]);return}
+  if(npc.name==='LIZZY'){openDialogue('LIZZY — SETTLEMENT MECHANIC','No hostiles, no pressure. I can fully repair your drone while you are here.',[
+   {label:'Free full repair',action:()=>{health=maxHp();hud();toast('LIZZY: Good as new. Try not to break it again.')}},
+   {label:'Tell me about the workshop',action:()=>toast('LIZZY: I keep the settlement gear running. The workbench is beside the market.')},
+   {label:'Can I upgrade here?',action:()=>toast('LIZZY: Combat upgrades are still available from the pause menu.')}
+  ]);return}
+  if(npc.name==='V'){openDialogue('V — OFF-DUTY','Don’t get used to the peace. I’m only relaxing because there is nothing here worth stabbing.',[
+   {label:'Want to spar?',action:()=>toast('V: Not in the settlement. Try the arcade or head back to a survival map.')},
+   {label:'Any gossip?',action:()=>toast('V: N keeps trying to organize group activities. It is embarrassing.')}
+  ]);return}
+  if(npc.name==='N'){openDialogue('N — SETTLEMENT GREETER','Hi! It’s nice to have somewhere safe to hang out. I’ve got a little welcome package for visitors.',[
+   {label:'Claim welcome package (+3 scrap)',action:()=>{if(localStorage.getItem(dailyKey+'-n'))toast('N: You already picked up today’s package!');else{localStorage.setItem(dailyKey+'-n','1');scrap+=3;gainXP(20);hud();toast('WELCOME PACKAGE — +3 SCRAP, +20 XP')}}},
+   {label:'What can I do here?',action:()=>toast('N: Explore, meet everyone, visit the market, or play the Copper-9 Arcade from the menu!')}
+  ]);return}
+  if(npc.name==='UZI'){openDialogue('UZI — SETTLEMENT RESIDENT','I found a bunch of weird signal fragments around the tower. Probably nothing. Definitely not cursed.',[
+   {label:'Tell me about the signal tower',action:()=>toast('UZI: It’s the tall cyan structure north of the plaza. Go check it out.')},
+   {label:'Anything to read?',action:()=>toast('UZI: The notice board has settlement notices. I may have added some graffiti.')}
+  ]);return}
+ }if(npc.name==='FORGOTTEN WORKER'){
  const boss=enemies.find(e=>e.boss&&e.type==='forgotten-worker');
  if(!boss||boss.alive){openDialogue('FORGOTTEN WORKER','...please... help me... the voice is still inside my head.',[{label:'Back away.',action:()=>toast('A metallic shriek echoes through the shelter.')}]);return}
  openDialogue('LONE WORKER','I found something beneath this shelter. It keeps whispering my name. Can you help me?',[{label:'I will help you.',action:()=>{const decoy=npcs.find(n=>n.name==='FORGOTTEN WORKER');if(decoy){boss.mesh.position.copy(decoy.mesh.position);decoy.mesh.visible=false;}boss.dormant=false;boss.alive=true;boss.hp=boss.maxHp;boss.mesh.visible=true;boss.engaged=true;boss.phase=1;toast('IT WAS NEVER A WORKER — THE FORGOTTEN ONE AWAKENS!');ringEffect(boss.mesh.position.clone().setY(.3),13,0x9b35ff);}}]);
@@ -1782,7 +1830,7 @@ document.querySelectorAll('[data-skin]').forEach(button=>button.addEventListener
 $('startBtn').addEventListener('click', startGame);
 window.addEventListener('copper9:designs-updated',()=>{if(SKINS[selectedSkin])applySkin(selectedSkin)});
 if(SKINS[progress.skin]&&(progress.skin!=='cyn'||progress.cynUnlocked)&&(progress.skin!=='tessa'||progress.tessaUnlocked)){applySkin(progress.skin);$('skinDescription').textContent=SKINS[progress.skin].detail}
-MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=isSecret?!progress.secretUnlocked:i>=progress.unlocked;const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
+MAPS.forEach((m,i)=>{const isSecret=m.secret===true||m.theme==='elliott';const locked=m.freeRoam?false:(isSecret?!progress.secretUnlocked:i>=progress.unlocked);const b=document.createElement('button');b.className='map-choice'+(i===mapIndex?' chosen':'');b.disabled=false;
  b.innerHTML=`<b>${m.name}</b><small>${isSecret?(locked?'🔒 CLASSIFIED SIGNAL':m.info):(locked?'🔒 Beat the map before':m.info)}</small>`;
  b.onclick=()=>{if(isSecret&&locked){const status=$('secretMapStatus');if(status)status.textContent='CLASSIFIED SIGNAL // ACCESS REQUIRED';$('secretMapCode')?.focus();document.querySelector('.secret-code-panel')?.scrollIntoView({behavior:'smooth',block:'center'});return}if(locked||i===mapIndex)return;progress.map=i;saveProgress();reloadToMenu()};$('mapGrid').appendChild(b)});
 // Each map is built when the page loads, so moving on reloads and then carries straight on.
