@@ -1719,12 +1719,12 @@ function talk(npc){if(MAP.freeRoam){
     {label:'Back outside',action:()=>{}}
    ]);return}
    if(npc.name==='COPPER ARCADE'){openDialogue('COPPER-9 ARCADE','A small arcade packed with signal games, memory challenges and scrap-hunting contests.',[
-    {label:'Enter the arcade',action:()=>{$('activityHubBtn')?.click();$('pauseActivityBtn')?.click()}},
+    {label:'Enter the arcade',action:()=>{$('pauseActivityBtn')?.click()}},
     {label:'Back outside',action:()=>{}}
    ]);return}
    if(npc.name==='COLONY ARMORY'){const weapon=equippedWeapon();openDialogue('COLONY ARMORY — WEAPON LOCKER',`Current loadout: ${weapon.name}. Damage: ${weapon.damage}. Range: ${weapon.range}m. Your weapon follows your selected character.`,[
     {label:'Open combat upgrades',action:()=>{paused=true;$('pauseScreen').classList.remove('hidden');renderUpgrades();}},
-    {label:'Inspect current weapon',action:()=>toast('ARMORY: ${weapon.name} is equipped and ready.')},
+    {label:'Inspect current weapon',action:()=>toast('ARMORY: '+weapon.name+' is equipped and ready.')},
     {label:'Back outside',action:()=>{}}
    ]);return}
   const dailyKey='copper9-hub-daily-'+new Date().toISOString().slice(0,10);
