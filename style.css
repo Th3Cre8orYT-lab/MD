@@ -351,3 +351,45 @@ body.first-person:not(.in-menu) #crosshair{display:block}
 
 /* Map editor: clear the HUD so the whole map can be seen. */
 body.editing-map :is(.topbar,.hud-left,.quest-panel,.minimap-wrap,.hotbar,.mobile-controls,.interaction-hint,.toast,#vignette,#crosshair,#bossBar){display:none!important}
+
+
+/* COPPER-9 ARCADE — optional side activities, usable from menu or pause. */
+#activityHub{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(2,6,15,.88);backdrop-filter:blur(12px);overflow:auto;touch-action:pan-y}
+#activityHub.open{display:flex}
+.arcade-shell{width:min(760px,100%);max-height:min(92vh,900px);overflow:auto;padding:22px;background:linear-gradient(145deg,#102238,#070d18);border:1px solid #75e8f277;box-shadow:0 0 55px #000b;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));touch-action:pan-y}
+.arcade-top{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #75e8f233;padding-bottom:13px}
+.arcade-kicker{font:9px Orbitron;letter-spacing:2px;color:var(--cyan)}
+.arcade-title{font:700 clamp(22px,5vw,32px) Orbitron;margin:7px 0 3px}
+.arcade-sub{color:#9eb5c6;font-size:13px;margin:0}
+.arcade-close{border:1px solid #75e8f266;background:#102336;color:var(--cyan);font:22px Arial;width:38px;height:38px;flex:0 0 auto}
+.arcade-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.arcade-stat{background:#071421;border:1px solid #ffffff18;padding:10px;text-align:center}
+.arcade-stat b{display:block;font:700 20px Orbitron;color:var(--cyan)}
+.arcade-stat small{font:8px Orbitron;color:#91a9bb;letter-spacing:1px}
+.arcade-daily{border:1px solid #d6b66b66;background:#332a1938;padding:12px 14px;margin:12px 0 16px}
+.arcade-daily b{font:10px Orbitron;color:#ffd98b;letter-spacing:1px}
+.arcade-daily p{margin:5px 0 0;color:#c6d4df;font-size:13px}
+.arcade-games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.arcade-game{background:#0a1726;border:1px solid #75e8f244;padding:14px 12px;text-align:left;color:#eaf5ff;min-height:142px;cursor:pointer}
+.arcade-game:active,.arcade-game:hover{border-color:var(--cyan);background:#10283a}
+.arcade-game .arcade-icon{font-size:27px;display:block;margin-bottom:8px}
+.arcade-game b{font:10px Orbitron;letter-spacing:.6px;color:var(--cyan)}
+.arcade-game small{display:block;color:#9cb2c3;font-size:12px;line-height:1.3;margin-top:6px}
+.arcade-view{margin-top:14px;border:1px solid #75e8f233;background:#06111e;padding:15px;min-height:190px}
+.arcade-view h3{font:14px Orbitron;color:var(--cyan);margin:0 0 8px}
+.arcade-view p{color:#a9bdcc;font-size:13px}
+.arcade-action{background:#75e8f2;color:#07131e;border:0;padding:10px 15px;font:700 10px Orbitron;letter-spacing:1px;cursor:pointer;margin:4px 5px 4px 0}
+.arcade-secondary{background:#12263a;color:#d5eaf4;border:1px solid #75e8f255;padding:9px 13px;font:9px Orbitron;cursor:pointer;margin:4px 5px 4px 0}
+.memory-board{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;max-width:430px;margin:12px auto}
+.memory-card{aspect-ratio:1;background:#13283b;border:1px solid #75e8f255;color:#75e8f2;font-size:clamp(22px,6vw,34px);cursor:pointer;border-radius:4px}
+.memory-card.matched{background:#183b3b;border-color:#6effba;color:#6effba}
+.signal-pads{display:grid;grid-template-columns:repeat(2,minmax(90px,140px));gap:8px;justify-content:center;margin:15px auto}
+.signal-pad{height:78px;border:2px solid #ffffff22;border-radius:8px;opacity:.82}
+.signal-pad.lit{filter:brightness(1.8);box-shadow:0 0 25px currentColor;opacity:1;transform:scale(.97)}
+.scrap-field{height:220px;position:relative;overflow:hidden;border:1px solid #75e8f255;background:radial-gradient(ellipse,#102b3c,#050c16)}
+.scrap-target{position:absolute;width:43px;height:43px;border-radius:50%;border:1px solid #b4faff;background:radial-gradient(circle,#cfffff 0 12%,#75e8f2 18%,#1b6075 70%);box-shadow:0 0 18px #75e8f2aa;cursor:pointer}
+.arcade-result{font:11px Orbitron;color:#ffd98b;margin:9px 0}
+.arcade-achievements{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.arcade-achievement{font:8px Orbitron;color:#a9c2d2;border:1px solid #75e8f244;padding:6px 8px}
+.arcade-achievement.unlocked{color:#6effba;border-color:#6effba77}
+@media(max-width:600px){.arcade-shell{padding:15px}.arcade-games{grid-template-columns:1fr}.arcade-game{min-height:0;display:grid;grid-template-columns:42px 1fr;column-gap:8px;align-items:center}.arcade-game .arcade-icon{grid-row:span 2;margin:0}.arcade-game small{margin-top:3px}.arcade-stats{gap:5px}.arcade-stat{padding:8px 4px}.arcade-stat b{font-size:17px}}
