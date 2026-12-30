@@ -410,3 +410,25 @@ body.pixel-mode .panel,body.pixel-mode .start-card,body.pixel-mode .pause-card{b
 .sweep-cell{aspect-ratio:1;background:#0b1b2b;border:1px solid #75e8f244;color:#fff;font-size:clamp(22px,6vw,34px);touch-action:manipulation}
 .sweep-cell.solver{background:#421827;border-color:#ff637d;color:#ff8294;box-shadow:inset 0 0 20px #ff637d33}
 .sweep-cell.friendly{background:#123844;border-color:#75e8f2;color:#a8f8ff;box-shadow:inset 0 0 20px #75e8f233}
+
+/* Full standalone 2D pixel-art mode; returning reveals the exact 3D menu/pause state. */
+#pixel2d{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;background:#080d18;color:#e8f5ff;font-family:monospace;touch-action:pan-y}
+#pixel2d.open{display:flex}
+body.pixel2d-open{overflow:hidden}
+.pixel2d-top{width:min(960px,100%);display:flex;align-items:center;gap:12px;justify-content:space-between;font-size:12px;color:#75e8f2}
+.pixel2d-top small{display:block;color:#829eb1;font-size:9px;letter-spacing:2px;margin-top:4px}
+#pixel2dBest{font-size:10px;color:#ffd36d}
+#pixel2dClose,.pixel2d-actions button,.pixel2d-touch button{border:1px solid #75e8f277;background:#10263a;color:#e9f8ff;padding:10px 12px;font:bold 10px monospace;touch-action:manipulation}
+.pixel2d-stage{width:min(960px,100%);aspect-ratio:16/9;background:#101c2b;border:2px solid #75e8f2;box-shadow:0 0 30px #75e8f222;overflow:hidden}
+#pixel2dCanvas{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges}
+.pixel2d-bottom{width:min(960px,100%);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pixel2d-touch{display:flex;flex-direction:column;align-items:center;gap:4px}
+.pixel2d-touch>div{display:flex;gap:4px}
+.pixel2d-touch button{min-width:42px;min-height:38px;padding:6px}
+.pixel2d-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+#pixel2dStart{background:#75e8f2;color:#07131e}
+#pixel2dAttack{background:#491b2b;border-color:#ff637d;color:#ffdce2;min-width:74px;min-height:54px}
+.pixel2d-help{margin:0;color:#819caf;text-align:center;font-size:10px}
+@media(hover:hover) and (pointer:fine){.pixel2d-touch{opacity:.45}}
+@media(max-width:600px){#pixel2d{padding:8px;gap:9px}.pixel2d-top{font-size:10px}.pixel2d-top button{font-size:8px;padding:8px}.pixel2d-bottom{align-items:flex-end}.pixel2d-touch button{min-width:37px;min-height:34px}.pixel2d-actions{gap:4px}.pixel2d-actions button{padding:9px 8px;font-size:9px}.pixel2d-help{font-size:8px}}
+@media(orientation:landscape) and (max-height:500px){#pixel2d{gap:5px;padding:5px}.pixel2d-top small,.pixel2d-help{display:none}.pixel2d-stage{width:auto;height:min(70vh,calc(100vw * .5625));max-width:78vw}.pixel2d-bottom{max-width:960px}}
