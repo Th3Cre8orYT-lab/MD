@@ -1262,6 +1262,7 @@ let inMenu=true,lastLook=-10;
 const npcs=[];function addNPC(name,x,z,role){
  if(MANSION_MAP){if(name==='THAD')[x,z]=[-6,4];else if(name==='LIZZY')[x,z]=[6,4];else return}
  [x,z]=freeSpot(x,z,1);const g=makeDrone('npc',0xb6c7d0);g.position.set(x,0,z);scene.add(g);assets.attach(g,name.toLowerCase());npcs.push({name,x,z,role,mesh:g});}if(!MAP.freeRoam)addNPC('FORGOTTEN WORKER',MAP.theme==='forgotten-worker'?0:24,MAP.theme==='forgotten-worker'?-9:24,'mystery');addNPC('THAD',MAP.freeRoam?-12:-7,MAP.freeRoam?3:2,'scout');addNPC('LIZZY',MAP.freeRoam?12:13,MAP.freeRoam?3:4,'mechanic');addNPC('V',MAP.freeRoam?0:-19,MAP.freeRoam?-18:-27,'hunter');if(MAP.freeRoam){addNPC('N',-23,17,'resident');addNPC('UZI',23,17,'resident');}
+if(MAP.freeRoam){addNPC('THE LAST BYTE',-25,-10,'interior-bar');addNPC('WORKER QUARTERS',-38,18,'interior-quarters');addNPC('COPPER ARCADE',25,-10,'interior-arcade');addNPC('COLONY ARMORY',38,18,'interior-armory');}
 // Each enemy type has its own shape, toughness, speed and bite.
 const ENEMY_TYPES={crawler:{hp:40,speed:3.6,damage:6},sentry:{hp:55,speed:2.8,damage:8},brute:{hp:90,speed:1.9,damage:12},boss:{hp:0,speed:2.5,damage:15},'forgotten-worker':{hp:0,speed:2.9,damage:19},'eldritch-j':{hp:0,speed:2.25,damage:18},'solver-stalker':{hp:0,speed:2.65,damage:21},shadow:{hp:0,speed:3,damage:18}};
 // A box with softened edges: pull each corner in, then push it back out along a curve.
@@ -1707,6 +1708,25 @@ function gainXP(n){xp+=n;while(xp>=level*100){xp-=level*100;level++;health=Math.
 function openDialogue(name,text,choices){dialogueOpen=true;if(document.pointerLockElement)document.exitPointerLock();$('dialogueName').textContent=name;$('dialogueText').textContent=text;const root=$('dialogueChoices');root.innerHTML='';choices.forEach(c=>{const b=document.createElement('button');b.className='choice-btn';b.textContent=c.label;b.onclick=()=>{c.action();closeDialogue()};root.appendChild(b)});$('dialogue').classList.remove('hidden')}
 function closeDialogue(){dialogueOpen=false;$('dialogue').classList.add('hidden')}$('dialogueClose').onclick=closeDialogue;
 function talk(npc){if(MAP.freeRoam){
+   if(npc.name==='THE LAST BYTE'){openDialogue('THE LAST BYTE — COLONY BAR','The settlement’s little bar. The lights are warm, the music is low, and nobody is trying to dismantle you.',[
+    {label:'Order a hot oil special (restore 25 integrity)',action:()=>{health=Math.min(maxHp(),health+25);hud();toast('THE LAST BYTE: One hot oil special. +25 INTEGRITY.')}} ,
+    {label:'Hear the latest gossip',action:()=>toast('BARTENDER: V says she is not relaxing. She has been sitting here for two hours.')},
+    {label:'Back outside',action:()=>{}}
+   ]);return}
+   if(npc.name==='WORKER QUARTERS'){openDialogue('WORKER QUARTERS — REST AREA','A quiet bunkroom for colony residents. Take a breather and get your systems back online.',[
+    {label:'Rest and fully repair',action:()=>{health=maxHp();hud();toast('REST COMPLETE — INTEGRITY RESTORED')}},
+    {label:'Check the notice board',action:()=>toast('QUARTERS NOTICE: Arcade tournament tonight. Ask N about the settlement schedule.')},
+    {label:'Back outside',action:()=>{}}
+   ]);return}
+   if(npc.name==='COPPER ARCADE'){openDialogue('COPPER-9 ARCADE','A small arcade packed with signal games, memory challenges and scrap-hunting contests.',[
+    {label:'Enter the arcade',action:()=>{$('activityHubBtn')?.click();$('pauseActivityBtn')?.click()}},
+    {label:'Back outside',action:()=>{}}
+   ]);return}
+   if(npc.name==='COLONY ARMORY'){const weapon=equippedWeapon();openDialogue('COLONY ARMORY — WEAPON LOCKER',`Current loadout: ${weapon.name}. Damage: ${weapon.damage}. Range: ${weapon.range}m. Your weapon follows your selected character.`,[
+    {label:'Open combat upgrades',action:()=>{paused=true;$('pauseScreen').classList.remove('hidden');renderUpgrades();}},
+    {label:'Inspect current weapon',action:()=>toast('ARMORY: ${weapon.name} is equipped and ready.')},
+    {label:'Back outside',action:()=>{}}
+   ]);return}
   const dailyKey='copper9-hub-daily-'+new Date().toISOString().slice(0,10);
   if(npc.name==='THAD'){openDialogue('THAD — SETTLEMENT SCOUT','Welcome to the colony hub. The settlement is safe for now. The market, central plaza and practice yard are open. Want a small supply run?',[
    {label:'Take the supply run (+5 scrap)',action:()=>{if(localStorage.getItem(dailyKey+'-thad')){toast('THAD: You already collected today’s supply run.')}else{localStorage.setItem(dailyKey+'-thad','1');scrap+=5;gainXP(35);hud();toast('SUPPLY RUN COMPLETE — +5 SCRAP, +35 XP')}}},
