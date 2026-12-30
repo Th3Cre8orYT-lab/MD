@@ -261,7 +261,7 @@ else if(MAP.theme==='plant'){box(0,.6,-12,10,1.2,4,mats.dark);for(let x=-3;x<=3;
 else if(MAP.theme==='lab'||MAP.theme==='stalker-lab'){cylinder(0,.5,-12,4,4,1,mats.dark);for(let a=0;a<6;a++){const p=box(Math.cos(a*Math.PI/3)*3,2,-12+Math.sin(a*Math.PI/3)*3,.3,4,.3,mats.red);p.rotation.z=.2}}
 else if(MAP.theme==='absolute'){cylinder(0,.5,-12,5,5,1,mats.black);const seal=new THREE.Mesh(new THREE.TorusGeometry(4,.35,10,48),mats.red);seal.rotation.x=Math.PI/2;seal.position.set(0,1.2,-12);scene.add(seal);}
 else{cylinder(0,.4,-12,3.4,4,.8,mats.dark);cylinder(0,2,-12,.6,1.4,2.6,mats.metal);}
-if(!MANSION_MAP){cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon=new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon)}
+if(!MANSION_MAP&&!MAP.freeRoam){cylinder(0,4,-12,.18,.18,2,mats.cyan);const beacon=new THREE.PointLight(0x65eaff,3,22);beacon.position.set(0,4,-12);scene.add(beacon)}
 for(let i=0;i<22;i++){const x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18||MAP.theme!=='city')continue;const h=1+Math.random()*3;const a=box(x,h/2,z,.5+Math.random()*1.2,h,.5+Math.random()*1.2,mats.dark,Math.random()*2);a.rotation.z=(Math.random()-.5)*.5;}
 // Distant mountains
 for(let i=0;i<(MAP.theme==='citadel'?0:26);i++){const a=i/26*Math.PI*2;const r=91;const m=new THREE.Mesh(new THREE.ConeGeometry(8+Math.random()*8,15+Math.random()*20,5),mats.peak);m.position.set(Math.cos(a)*r,5,Math.sin(a)*r);m.castShadow=true;scene.add(m)}
@@ -1598,6 +1598,13 @@ const quest={stage:saved.stage,progress:0};let collected=saved.collected,bossDow
 const mission=MAP_QUESTS[MAP.theme]||MAP_QUESTS.lab;
 const quests=(MAP.freeRoam?[]:(MANSION_MAP?ELLIOTT_QUESTS:mission.quests)).map(q=>({...q,desc:q.desc.replace(/\{(\d)\}/g,(_,i)=>houses[i]?.name||mission.houses[i])}));
 const LEVER={RED:0xff3b4e,BLUE:0x3b8bff,YELLOW:0xffd23b};
+if(MAP.freeRoam){
+ $('questTitle').textContent='COLONY HUB // FREE ROAM';
+ $('questDesc').textContent='A safe settlement on Copper-9. Meet the residents, explore the market, visit the signal tower and practice yard, or play the arcade.';
+ $('questCount').textContent='NO ACTIVE MISSION';
+ $('questFill').style.width='100%';
+ $('questStep').textContent='SAFE ZONE';
+}
 let stageFoes=[];
 // A glowing marker the player can use. role says what it does.
 function addMarker(x,z,role,color){
