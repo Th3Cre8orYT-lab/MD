@@ -433,3 +433,9 @@ body.pixel2d-open{overflow:hidden}
 @media(hover:hover) and (pointer:fine){.pixel2d-joystick{opacity:.65}}
 @media(max-width:600px){#pixel2d{padding:8px;gap:9px}.pixel2d-top{font-size:10px}.pixel2d-top button{font-size:8px;padding:8px}.pixel2d-bottom{align-items:flex-end}.pixel2d-joystick{width:96px;height:96px;flex-basis:96px}.pixel2d-stick{width:36px;height:36px}.pixel2d-actions{gap:4px}.pixel2d-actions button{padding:9px 8px;font-size:9px}.pixel2d-help{font-size:8px}}
 @media(orientation:landscape) and (max-height:500px){#pixel2d{gap:5px;padding:5px}.pixel2d-top small,.pixel2d-help{display:none}.pixel2d-stage{width:auto;height:min(70vh,calc(100vw * .5625));max-width:78vw}.pixel2d-bottom{max-width:960px}.pixel2d-joystick{width:78px;height:78px;flex-basis:78px}.pixel2d-stick{width:30px;height:30px}}
+
+.pixel2d-battle-choices{display:none;width:min(960px,100%);grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#pixel2d.battle-active .pixel2d-battle-choices{display:grid}
+.pixel2d-battle-choices button{min-width:0;padding:10px 4px;background:#20384d;color:#eaf5ff;border:1px solid #557186;border-radius:5px;font:700 10px monospace;overflow:hidden;text-overflow:ellipsis}
+.pixel2d-battle-choices button.chosen{background:#75e8f2;color:#07131e;border-color:#d7fbff}
+@media(max-width:600px){.pixel2d-battle-choices{gap:4px}.pixel2d-battle-choices button{font-size:8px;padding:10px 2px}}
