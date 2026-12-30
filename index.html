@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090d18" />
   <meta name="description" content="Copper-9 Survival — a 3D mobile-friendly sci-fi adventure." />
   <title>Murder Drones: Copper-9 Survival</title>
-  <link rel="stylesheet" href="style.css?v=111" />
+  <link rel="stylesheet" href="style.css?v=112" />
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body class="in-menu">
@@ -152,7 +152,7 @@
         <button id="closeCharacterStudio" class="secondary-btn" type="button">CLOSE MANAGER</button>
       </section>
 <button id="activityHubBtn" class="secondary-btn" type="button">▦ COPPER-9 ARCADE // ACTIVITIES</button>
-      <button id="pixel2dOpen" class="secondary-btn" type="button">▣ PLAY 2D PIXEL VERSION</button>
+      <button id="pixel2dOpen" class="secondary-btn" type="button" onclick="window.Copper9Pixel2D?.open()">▣ PLAY 2D PIXEL VERSION</button>
       <button id="pixelModeBtn" class="secondary-btn" type="button">▣ PIXEL MODE: OFF</button>
       <button id="startBtn" class="primary-btn">INITIALIZE SURVIVAL <span>→</span></button>
       <button id="muteBtn" class="secondary-btn">MUSIC: ON</button>
@@ -218,7 +218,7 @@
       </div>
       <button id="mapEditBtn" class="secondary-btn hidden" type="button" hidden>✎ MAP EDITOR</button>
       <button id="pauseActivityBtn" class="secondary-btn" type="button">▦ OPEN ARCADE</button>
-      <button id="pausePixel2dOpen" class="secondary-btn" type="button">▣ SWITCH TO 2D PIXEL GAME</button>
+      <button id="pausePixel2dOpen" class="secondary-btn" type="button" onclick="window.Copper9Pixel2D?.open()">▣ SWITCH TO 2D PIXEL GAME</button>
       <button id="pausePixelModeBtn" class="secondary-btn" type="button">▣ PIXEL MODE: OFF</button>
       <button id="resumeBtn" class="primary-btn">RESUME <span>→</span></button>
       <button id="quitBtn" class="secondary-btn">QUIT TO MENU</button>
@@ -437,7 +437,7 @@
  <p class="pixel2d-help">PC: WASD / ARROWS to move · SPACE to attack · ESC to return. Mobile: use the D-pad and ATTACK.</p>
 </section>
 
-<script src="pixel2d.js?v=1"></script>
+<script src="pixel2d.js?v=2"></script>
 <div id="crosshair" aria-hidden="true"></div>
 </body>
 </html>
